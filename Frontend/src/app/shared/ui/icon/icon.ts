@@ -1,4 +1,5 @@
-import { booleanAttribute, Component, input, numberAttribute } from '@angular/core';
+import { booleanAttribute, Component, computed, input, numberAttribute } from '@angular/core';
+import { ICON_NAMES } from '../../../core/icons';
 import { LucideDynamicIcon } from '@lucide/angular';
 
 @Component({
@@ -6,7 +7,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
   imports: [LucideDynamicIcon],
   template: `
     <svg
-      [lucideIcon]="name()"
+      [lucideIcon]="safeName()"
       [size]="size()"
       [attr.aria-hidden]="label() ? null : 'true'"
       [attr.aria-label]="label() ?? null"
@@ -23,4 +24,11 @@ export class Icon {
   /** Only for an icon that stands alone and means something. Icons next to text get no label. */
   readonly label = input<string>();
   readonly filled = input(false, { transform: booleanAttribute });
+
+  protected readonly safeName = computed(() => {
+    const name = this.name();
+    if (ICON_NAMES.has(name)) return name;
+    console.warn(`Icon '${name}' is not registered in core/icons.ts`);
+    return 'circle';
+  });
 }

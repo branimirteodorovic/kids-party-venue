@@ -55,35 +55,43 @@ interface Cell {
         <span>{{ d }}</span>
       }
     </div>
-    <div class="grid grid-cols-7 gap-0.5">
+    <div class="grid grid-cols-7 gap-y-0.5">
       @for (cell of cells(); track $index) {
         @if (cell) {
-          @let selected = cell.iso === value();
+          @let edge = cell.iso === value() || cell.iso === rangeEnd();
+          @let inside = isInside(cell.iso);
           @let full = cell.availability === 'full' || cell.availability === 'closed';
-          <button
-            type="button"
-            class="flex h-12 flex-col items-center justify-center rounded-full"
-            [class]="
-              selected
-                ? 'bg-primary-600 font-bold text-white'
-                : cell.past
-                  ? 'text-text-disabled'
-                  : full
-                    ? 'text-text-disabled line-through'
-                    : cell.availability === 'free'
-                      ? 'font-semibold hover:bg-primary-50'
-                      : 'hover:bg-surface-sunken'
-            "
-            [disabled]="cell.past || (full && !allowFull())"
-            [attr.aria-pressed]="selected"
-            [attr.aria-label]="label(cell)"
-            (click)="value.set(cell.iso)"
+          <span
+            class="flex h-12 items-center justify-center"
+            [style.background]="bandFor(cell.iso)"
           >
-            {{ cell.day }}
-            @if (cell.availability === 'free' && !selected && !cell.past) {
-              <span class="size-[5px] rounded-full bg-success-fg"></span>
-            }
-          </button>
+            <button
+              type="button"
+              class="flex size-[46px] flex-col items-center justify-center rounded-full"
+              [class]="
+                edge
+                  ? 'bg-primary-600 font-bold text-white'
+                  : cell.past
+                    ? 'text-text-disabled'
+                    : full
+                      ? 'text-text-disabled line-through'
+                      : cell.availability === 'free'
+                        ? 'font-semibold hover:bg-primary-50'
+                        : inside
+                          ? 'hover:bg-primary-200'
+                          : 'hover:bg-surface-sunken'
+              "
+              [disabled]="cell.past || (full && !allowFull() && mode() === 'single')"
+              [attr.aria-pressed]="edge || inside"
+              [attr.aria-label]="label(cell)"
+              (click)="pick(cell.iso)"
+            >
+              {{ cell.day }}
+              @if (cell.availability === 'free' && !edge && !cell.past) {
+                <span class="size-[5px] rounded-full bg-success-fg"></span>
+              }
+            </button>
+          </span>
         } @else {
           <span></span>
         }
@@ -107,6 +115,9 @@ interface Cell {
 })
 export class MonthCalendar {
   readonly value = model<string>();
+  /** Last day, in range mode. */
+  readonly rangeEnd = model<string>();
+  readonly mode = input<'single' | 'range'>('single');
   readonly availability = input<Record<string, DayAvailability>>({});
   readonly minDate = input(todayIso());
   readonly showLegend = input(true);
@@ -132,6 +143,39 @@ export class MonthCalendar {
     }
     return result;
   });
+
+  protected pick(iso: string) {
+    if (this.mode() === 'single') {
+      this.value.set(iso);
+      return;
+    }
+    const start = this.value();
+    if (!start || this.rangeEnd() || iso < start) {
+      this.value.set(iso);
+      this.rangeEnd.set(undefined);
+    } else if (iso === start) {
+      this.rangeEnd.set(undefined);
+    } else {
+      this.rangeEnd.set(iso);
+    }
+  }
+
+  protected isInside(iso: string): boolean {
+    const start = this.value();
+    const end = this.rangeEnd();
+    return !!start && !!end && iso > start && iso < end;
+  }
+
+  /** The lavender band behind a range: half on the edges, full inside. */
+  protected bandFor(iso: string): string | null {
+    const start = this.value();
+    const end = this.rangeEnd();
+    if (!start || !end) return null;
+    const band = 'var(--color-primary-100)';
+    if (iso === start) return `linear-gradient(to right, transparent 50%, ${band} 50%)`;
+    if (iso === end) return `linear-gradient(to right, ${band} 50%, transparent 50%)`;
+    return iso > start && iso < end ? band : null;
+  }
 
   protected label(cell: Cell): string {
     const note =

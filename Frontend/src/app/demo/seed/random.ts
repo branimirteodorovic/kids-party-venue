@@ -35,7 +35,7 @@ export function token(key: string): string {
   let out = '';
   for (let i = 0; i < 10; i++) {
     out += alphabet[h % alphabet.length];
-    h = Math.floor(h / alphabet.length) ^ hashString(key + i);
+    h = (Math.floor(h / alphabet.length) ^ hashString(key + i)) >>> 0;
   }
   return out;
 }

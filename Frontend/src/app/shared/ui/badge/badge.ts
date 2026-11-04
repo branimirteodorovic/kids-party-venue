@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { Icon } from '../icon/icon';
 
 export type BadgeTone =
@@ -69,5 +69,5 @@ export class Badge {
   },
 })
 export class SponsoredLabel {
-  readonly overlay = input(false);
+  readonly overlay = input(false, { transform: booleanAttribute });
 }

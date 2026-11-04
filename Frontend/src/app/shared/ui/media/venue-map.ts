@@ -56,6 +56,7 @@ export class VenueMap {
   private readonly el = viewChild.required<ElementRef<HTMLElement>>('map');
   private map?: L.Map;
   private layer?: L.LayerGroup;
+  private lastKey = '';
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -74,19 +75,35 @@ export class VenueMap {
       this.map.attributionControl.setPrefix('Leaflet');
       this.layer = L.layerGroup().addTo(this.map);
       this.render();
-      this.fit();
+      setTimeout(() => {
+        this.map?.invalidateSize();
+        this.fit();
+      }, 60);
     });
     effect(() => {
       this.markers();
       this.selectedId();
       this.render();
     });
+    effect(() => {
+      // A new set of pins (new search): zoom to fit them.
+      const key = this.markers()
+        .map((m) => m.id)
+        .join();
+      if (this.map && key !== this.lastKey) {
+        this.lastKey = key;
+        this.fit();
+      }
+    });
     destroyRef.onDestroy(() => this.map?.remove());
   }
 
   /** Call after the container changes size (e.g. a tab became visible). */
   invalidate() {
-    setTimeout(() => this.map?.invalidateSize());
+    setTimeout(() => {
+      this.map?.invalidateSize();
+      this.fit();
+    }, 30);
   }
 
   private fit() {

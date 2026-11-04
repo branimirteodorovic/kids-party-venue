@@ -16,15 +16,15 @@ import { DemoStore } from '../demo/demo-store';
         class="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-4 pr-1 pl-4 tablet:h-[72px] tablet:px-6 desktop:px-8"
       >
         <a routerLink="/" class="no-underline hover:text-text" aria-label="Slavljenik.rs, početna">
-          <app-logo [size]="32" [textSize]="20" class="desktop:hidden" />
-          <app-logo [size]="40" [textSize]="24" class="hidden desktop:inline-flex" />
+          <span class="desktop:hidden"><app-logo [size]="32" [textSize]="20" /></span>
+          <span class="hidden desktop:inline"><app-logo [size]="40" [textSize]="24" /></span>
         </a>
         <nav aria-label="Glavna" class="flex items-center gap-1">
           @if (favorites() > 0) {
             <a
               routerLink="/sacuvano"
               routerLinkActive="bg-primary-50"
-              [class]="navLink + ' hidden tablet:inline-flex'"
+              [class]="navLink + ' hidden desktop:inline-flex'"
             >
               <app-icon name="heart" [size]="20" />Sačuvano ({{ favorites() }})
             </a>
@@ -32,7 +32,7 @@ import { DemoStore } from '../demo/demo-store';
           <a
             routerLink="/moje-proslave"
             routerLinkActive="bg-primary-50"
-            [class]="navLink + ' px-2.5 tablet:px-3.5'"
+            [class]="navLink + ' inline-flex px-2.5 tablet:px-3.5'"
           >
             <app-icon name="calendar-days" [size]="20" />Moje proslave
           </a>
@@ -159,7 +159,7 @@ export class PublicShell {
   protected readonly openCities = computed(() => this.store.cities().filter((c) => c.open));
 
   protected readonly navLink =
-    'h-12 items-center gap-2 rounded-md px-3.5 font-semibold text-text no-underline hover:bg-surface-sunken hover:text-text inline-flex';
+    'h-12 items-center gap-2 rounded-md px-3.5 font-semibold whitespace-nowrap text-text no-underline hover:bg-surface-sunken hover:text-text';
   protected readonly menuLink =
     'flex min-h-14 items-center gap-3 border-b border-surface-sunken text-body-lg font-semibold text-text no-underline hover:text-primary-700';
 

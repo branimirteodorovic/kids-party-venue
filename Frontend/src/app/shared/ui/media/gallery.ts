@@ -9,7 +9,7 @@ import { Sheet } from '../feedback/sheet';
   imports: [Photo, Icon, Sheet],
   template: `
     <!-- Phone / tablet -->
-    <div class="relative desktop:hidden">
+    <div class="relative tablet:hidden">
       <div
         #strip
         class="flex snap-x snap-mandatory [scrollbar-width:none] gap-2 overflow-x-auto"
@@ -35,18 +35,23 @@ import { Sheet } from '../feedback/sheet';
 
     <!-- Desktop mosaic -->
     <div
-      class="hidden h-[440px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-lg desktop:grid"
+      class="hidden h-[340px] grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-lg tablet:grid desktop:h-[420px] desktop:grid-cols-4"
     >
       @for (photo of mosaic(); track $index) {
         <button
           type="button"
           class="relative overflow-hidden"
-          [class]="$index === 0 ? 'col-span-2 row-span-2' : ''"
+          [class]="
+            $index === 0 ? 'col-span-2 row-span-2' : $index > 2 ? 'hidden desktop:block' : ''
+          "
           (click)="openAt($index)"
         >
           <app-photo [photo]="photo" class="size-full" [iconSize]="$index === 0 ? 32 : 24" />
-          @if ($index === 4 && photos().length > 5) {
-            <span class="absolute inset-0 flex items-center justify-center">
+          @if (($index === 4 || $index === 2) && photos().length > 5) {
+            <span
+              class="absolute inset-0 flex items-end justify-end p-3"
+              [class]="$index === 2 ? 'desktop:hidden' : ''"
+            >
               <span
                 class="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-white px-3 text-caption font-semibold text-text"
               >
