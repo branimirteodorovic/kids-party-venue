@@ -1,3 +1,13 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
 @import './styles/base.css';
+
+/* Leaflet: price markers are plain divIcons styled with Tailwind; drop Leaflet's default box. */
+.leaflet-div-icon {
+  border: 0;
+  background: transparent;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+}

@@ -22,8 +22,20 @@ export interface InquiryStatusMeta {
   icon: string;
 }
 
+/** Statuses that still hold a slot in the calendar. */
+export const ACTIVE_STATUSES: readonly InquiryStatus[] = [
+  'New',
+  'Seen',
+  'AwaitingDeposit',
+  'DepositPaid',
+  'PaidInFull',
+];
+
+/** Statuses that are a confirmed booking. */
+export const BOOKED_STATUSES: readonly InquiryStatus[] = ['DepositPaid', 'PaidInFull', 'Completed'];
+
 export const INQUIRY_STATUS_META: Record<InquiryStatus, InquiryStatusMeta> = {
-  New: { label: 'Novi upit', parentLabel: 'Upit je poslat', tone: 'info', icon: 'inbox' },
+  New: { label: 'Novi upit', parentLabel: 'Upit je poslat', tone: 'info', icon: 'mail' },
   Seen: { label: 'Pročitan', parentLabel: 'Vlasnik je pročitao upit', tone: 'info', icon: 'eye' },
   AwaitingDeposit: {
     label: 'Čeka se kapara',
@@ -56,7 +68,12 @@ export const INQUIRY_STATUS_META: Record<InquiryStatus, InquiryStatusMeta> = {
     tone: 'danger',
     icon: 'circle-x',
   },
-  Declined: { label: 'Odbijeno', parentLabel: 'Termin nije dostupan', tone: 'muted', icon: 'ban' },
-  Expired: { label: 'Isteklo', parentLabel: 'Isteklo', tone: 'muted', icon: 'timer-off' },
+  Declined: {
+    label: 'Odbijeno',
+    parentLabel: 'Termin nije dostupan',
+    tone: 'muted',
+    icon: 'circle-minus',
+  },
+  Expired: { label: 'Isteklo', parentLabel: 'Isteklo', tone: 'muted', icon: 'clock' },
   Archived: { label: 'Arhivirano', parentLabel: 'Arhivirano', tone: 'muted', icon: 'archive' },
 };

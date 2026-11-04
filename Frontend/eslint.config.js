@@ -34,7 +34,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['src/app/shared/ui/button/**/*.ts'],
+    files: ['src/app/shared/ui/button/**/*.ts', 'src/app/shared/ui/chip/**/*.ts'],
     rules: {
       '@angular-eslint/component-selector': [
         'error',

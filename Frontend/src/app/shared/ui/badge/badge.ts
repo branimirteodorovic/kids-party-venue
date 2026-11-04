@@ -10,21 +10,31 @@ export type BadgeTone =
   | 'refunded'
   | 'danger'
   | 'muted'
-  | 'accent';
+  | 'accent'
+  | 'primary'
+  | 'neutral'
+  | 'dark';
 
-const BASE =
-  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-caption font-semibold';
+export type BadgeSize = 'md' | 'sm';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  info: 'border-info-border bg-info-bg text-info-fg whitespace-nowrap',
-  warning: 'border-warning-border bg-warning-bg text-warning-fg whitespace-nowrap',
-  success: 'border-success-border bg-success-bg text-success-fg whitespace-nowrap',
-  paid: 'border-paid-border bg-paid-bg text-paid-fg whitespace-nowrap',
-  completed: 'border-completed-border bg-completed-bg text-completed-fg whitespace-nowrap',
-  refunded: 'border-refunded-border bg-refunded-bg text-refunded-fg whitespace-nowrap',
-  danger: 'border-danger-border bg-danger-bg text-danger-fg whitespace-nowrap',
-  muted: 'border-dashed border-border-input bg-surface text-text-muted whitespace-nowrap',
-  accent: 'border-accent-200 bg-accent-50 text-accent-800 whitespace-nowrap',
+  info: 'border-info-border bg-info-bg text-info-fg',
+  warning: 'border-warning-border bg-warning-bg text-warning-fg',
+  success: 'border-success-border bg-success-bg text-success-fg',
+  paid: 'border-paid-border bg-paid-bg text-paid-fg',
+  completed: 'border-completed-border bg-completed-bg text-completed-fg',
+  refunded: 'border-refunded-border bg-refunded-bg text-refunded-fg',
+  danger: 'border-danger-border bg-danger-bg text-danger-fg',
+  muted: 'border-dashed border-border-input bg-surface text-text-muted',
+  accent: 'border-accent-200 bg-accent-50 text-accent-800',
+  primary: 'border-primary-200 bg-primary-50 text-primary-700',
+  neutral: 'border-transparent bg-surface-sunken text-text-secondary',
+  dark: 'border-transparent bg-ink text-white',
+};
+
+const SIZE_CLASSES: Record<BadgeSize, string> = {
+  md: 'h-8 gap-1.5 pr-3 pl-2.5 font-semibold',
+  sm: 'h-7 gap-1.5 pr-2.5 pl-2 text-caption font-bold',
 };
 
 @Component({
@@ -32,7 +42,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   imports: [Icon],
   template: `
     @if (icon()) {
-      <app-icon [name]="icon()!" [size]="16" />
+      <app-icon [name]="icon()!" [size]="size() === 'md' ? 18 : 16" />
     }
     <ng-content />
   `,
@@ -40,6 +50,24 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 })
 export class Badge {
   readonly tone = input<BadgeTone>('info');
+  readonly size = input<BadgeSize>('md');
   readonly icon = input<string>();
-  protected readonly classes = computed(() => `${BASE} ${TONE_CLASSES[this.tone()]}`);
+
+  protected readonly classes = computed(
+    () =>
+      `inline-flex items-center self-start whitespace-nowrap rounded-full border ${SIZE_CLASSES[this.size()]} ${TONE_CLASSES[this.tone()]}`,
+  );
+}
+
+/** "Sponzorisano" label. `overlay` sits on top of a photo. */
+@Component({
+  selector: 'app-sponsored-label',
+  template: `Sponzorisano`,
+  host: {
+    '[class]':
+      'overlay() ? "inline-flex h-7 items-center rounded-full bg-white/95 px-2.5 text-caption font-bold text-accent-800 shadow-[0_1px_4px_rgb(31_27_24/0.2)]" : "inline-flex h-7 items-center rounded-full border border-accent-200 bg-accent-50 px-2.5 text-caption font-bold text-accent-800"',
+  },
+})
+export class SponsoredLabel {
+  readonly overlay = input(false);
 }

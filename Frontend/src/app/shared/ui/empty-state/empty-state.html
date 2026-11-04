@@ -1,19 +1,21 @@
-<div class="flex flex-col items-center justify-center gap-4 text-center">
-  @if (icon(); as iconName) {
-    <app-icon [name]="iconName" size="48" class="text-primary-600" />
-  }
+@if (illustration(); as name) {
+  <app-illustration [name]="name" />
+} @else if (icon(); as iconName) {
+  <app-icon [name]="iconName" [size]="48" class="text-primary-600" />
+}
 
-  @switch (headingLevel()) {
-    @case ('h2') {
-      <h2 class="text-h2 desktop:text-h2-lg">{{ heading() }}</h2>
-    }
-    @case ('h3') {
-      <h3 class="text-h3">{{ heading() }}</h3>
-    }
+@switch (headingLevel()) {
+  @case ('h2') {
+    <h2 class="text-h3 desktop:text-h2">{{ heading() }}</h2>
   }
+  @case ('h3') {
+    <h3 class="font-sans text-h3 font-bold">{{ heading() }}</h3>
+  }
+}
 
-  @if (message()) {
-    <p class="text-text-muted">{{ message() }}</p>
-  }
+@if (message()) {
+  <p class="max-w-80 text-text-muted">{{ message() }}</p>
+}
+<div class="flex w-full max-w-[300px] flex-col gap-2 empty:hidden">
   <ng-content />
 </div>

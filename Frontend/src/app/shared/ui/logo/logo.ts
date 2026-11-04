@@ -1,37 +1,53 @@
-import { Component } from '@angular/core';
+import { booleanAttribute, Component, input } from '@angular/core';
 
+/** The balloon mark. `inverse` is the white square for dark surfaces. */
+@Component({
+  selector: 'app-logo-mark',
+  template: `
+    <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 64 64" aria-hidden="true">
+      @if (inverse()) {
+        <rect width="64" height="64" rx="18" fill="#FFFFFF" />
+        <ellipse cx="32" cy="27" rx="13" ry="15" fill="#5B3CC4" />
+        <path d="M29 41.5h6l-3 4z" fill="#5B3CC4" />
+      } @else {
+        <rect width="64" height="64" rx="18" fill="#5B3CC4" />
+        <ellipse cx="32" cy="27" rx="13" ry="15" fill="#FF8A4C" />
+        <ellipse cx="27" cy="21" rx="3" ry="5" fill="#FFFFFF" opacity="0.55" />
+        <path d="M29 41.5h6l-3 4z" fill="#FF8A4C" />
+        <path
+          d="M32 45.5c-3 3 3 5 0 9"
+          stroke="#FFFFFF"
+          stroke-width="2.5"
+          fill="none"
+          stroke-linecap="round"
+        />
+      }
+    </svg>
+  `,
+  host: { class: 'inline-flex shrink-0' },
+})
+export class LogoMark {
+  readonly size = input(32);
+  readonly inverse = input(false, { transform: booleanAttribute });
+}
+
+/** Mark + "Slavljenik.rs". */
 @Component({
   selector: 'app-logo',
+  imports: [LogoMark],
   template: `
-    <svg viewBox="0 0 32 40" class="h-9 w-auto" aria-hidden="true">
-      <path
-        class="text-primary-600"
-        fill="currentColor"
-        d="M16 2C9.4 2 4 7.4 4 14c0 7.6 6 13.6 12 15.4C22 27.6 28 21.6 28 14 28 7.4 22.6 2 16 2Z"
-      />
-      <ellipse
-        cx="11.5"
-        cy="10.5"
-        rx="2.4"
-        ry="4"
-        fill="#fff"
-        opacity=".35"
-        transform="rotate(-20 11.5 10.5)"
-      />
-      <path class="text-primary-700" fill="currentColor" d="M14 29h4l-1 2.6h-2z" />
-      <path
-        class="text-accent-500"
-        d="M16 31.6c-2 2.4 2 3.6 0 6.4"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-      />
-    </svg>
-    <span class="font-heading text-h3 font-extrabold tracking-tight text-text">
-      Slavljenik<span class="text-primary-600">.rs</span>
-    </span>
+    <app-logo-mark [size]="size()" [inverse]="inverse()" />
+    <span
+      class="font-heading font-extrabold tracking-tight"
+      [class.text-white]="inverse()"
+      [style.font-size.px]="textSize()"
+      >Slavljenik.rs</span
+    >
   `,
-  host: { class: 'inline-flex items-center gap-2' },
+  host: { class: 'inline-flex items-center gap-2.5 text-text' },
 })
-export class Logo {}
+export class Logo {
+  readonly size = input(40);
+  readonly textSize = input(24);
+  readonly inverse = input(false, { transform: booleanAttribute });
+}

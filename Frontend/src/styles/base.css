@@ -8,6 +8,22 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  a {
+    color: var(--color-primary-600);
+  }
+
+  a:hover {
+    color: var(--color-primary-800);
+  }
+
   h1,
   h2,
   h3 {
@@ -24,6 +40,10 @@
   /* The page behind an open dialog doesn't scroll. */
   html:has(dialog[open]) {
     overflow: hidden;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 
   @media (prefers-reduced-motion: reduce) {

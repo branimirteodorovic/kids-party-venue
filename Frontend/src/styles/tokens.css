@@ -21,6 +21,9 @@
   --color-surface-muted: #faf6f1;
   --color-surface-sunken: #f2ede6;
   --color-ink: #1f1b18; /* dark surfaces: footer, toasts, admin sidebar. Dialog scrim: bg-ink/50 */
+  --color-ink-soft: #322d29; /* raised block on dark surfaces, nav text */
+  --color-toast-success: #8fd3a8;
+  --color-toast-warning: #ffb98a;
 
   /* Borders */
   --color-border: #e4ddd4;
@@ -120,4 +123,17 @@
   --shadow-raised: 0 1px 2px rgb(31 27 24 / 0.06), 0 4px 12px rgb(31 27 24 / 0.08);
   --shadow-sticky: 0 -2px 16px rgb(31 27 24 / 0.1);
   --shadow-window: 0 16px 40px rgb(31 27 24 / 0.18);
+  --shadow-popover: 0 1px 2px rgb(31 27 24 / 0.06), 0 8px 24px rgb(31 27 24 / 0.14);
+  --shadow-marker: 0 2px 6px rgb(31 27 24 / 0.18);
+
+  /* Skeleton shimmer */
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  @keyframes shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: 0 0;
+    }
+  }
 }

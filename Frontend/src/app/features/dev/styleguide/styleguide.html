@@ -1,27 +1,27 @@
-<main class="mx-auto max-w-page space-y-12 p-4 tablet:p-6 desktop:p-8">
-  <h1 class="text-h1 desktop:text-h1-lg">Styleguide</h1>
+<main class="mx-auto flex max-w-[1240px] flex-col gap-14 px-4 pt-12 pb-24 tablet:px-8">
+  <header class="flex flex-col gap-2">
+    <span class="text-caption font-bold tracking-[1px] text-primary-600 uppercase"
+      >Dizajn sistem</span
+    >
+    <h1 class="text-h1 desktop:text-h1-lg">Slavljenik.rs — komponente</h1>
+    <p class="max-w-[760px] text-text-muted">Svaka deljena komponenta u svim stanjima koja ima.</p>
+  </header>
 
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Boje</h2>
-    <div class="grid grid-cols-2 gap-4 tablet:grid-cols-4 desktop:grid-cols-6">
+  <!-- Colors, type -->
+  <section class="flex flex-col gap-6 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+    <h2 class="text-h2-lg">Boje i tipografija</h2>
+    <div class="grid grid-cols-3 gap-3 tablet:grid-cols-6">
       @for (swatch of swatches; track swatch.name) {
-        <figure>
-          <div class="h-16 rounded-md border border-border" [class]="swatch.className"></div>
-          <figcaption class="mt-2">
-            <span class="block text-caption font-semibold">{{ swatch.name }}</span>
-            <span class="block font-mono text-caption text-text-muted">{{ swatch.hex }}</span>
-          </figcaption>
+        <figure class="flex flex-col gap-1.5">
+          <div class="h-14 rounded-md border border-border" [class]="swatch.className"></div>
+          <figcaption class="text-caption font-semibold">{{ swatch.name }}</figcaption>
         </figure>
       }
     </div>
-  </section>
-
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Tipografija</h2>
-    <ul class="space-y-4">
+    <ul class="flex flex-col gap-3">
       @for (style of typeStyles; track style.token) {
         <li
-          class="flex flex-col gap-1 border-b border-border pb-4 desktop:flex-row desktop:items-baseline desktop:gap-6"
+          class="flex flex-col gap-1 border-b border-surface-sunken pb-3 desktop:flex-row desktop:items-baseline desktop:gap-6"
         >
           <span class="w-56 shrink-0 text-caption text-text-muted"
             >{{ style.token }} · {{ style.size }}</span
@@ -30,150 +30,453 @@
         </li>
       }
     </ul>
-  </section>
-
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Zaobljenja i senke</h2>
-    <div class="grid gap-6 tablet:grid-cols-3">
-      <div class="rounded-lg bg-surface p-6 shadow-raised">shadow-raised</div>
-      <div class="rounded-lg bg-surface p-6 shadow-sticky">shadow-sticky</div>
-      <div class="rounded-lg bg-surface p-6 shadow-window">shadow-window</div>
-    </div>
-    <div class="mt-6 flex flex-wrap gap-4">
-      <div class="size-16 rounded-sm bg-primary-100"></div>
-      <div class="size-16 rounded-md bg-primary-100"></div>
-      <div class="size-16 rounded-lg bg-primary-100"></div>
-      <div class="size-16 rounded-xl bg-primary-100"></div>
+    <div class="flex flex-wrap items-center gap-6">
+      <app-logo [size]="56" [textSize]="30" />
+      <span class="rounded-lg bg-ink p-4"><app-logo inverse /></span>
+      <app-logo-mark [size]="24" />
     </div>
   </section>
 
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Logo i ikone</h2>
-    <app-logo />
-
-    <ul class="mt-6 flex flex-wrap gap-4">
-      @for (iconName of iconNames; track iconName) {
-        <li class="flex w-28 flex-col items-center gap-2 rounded-md border border-border p-3">
-          <app-icon [name]="iconName" [size]="32" />
-          <span class="text-caption text-text-muted">{{ iconName }}</span>
-        </li>
-      }
-    </ul>
-
-    <p class="mt-6 flex items-center gap-2 text-body">
-      Ikona sa oznakom:
-      <app-icon name="x" label="Zatvori" />
-    </p>
-  </section>
-
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Dugmad</h2>
-
-    <div class="space-y-6">
-      @for (size of buttonSizes; track size) {
-        <div>
-          <h3 class="mb-3 text-h3">Veličina: {{ size }}</h3>
-          <div class="flex flex-wrap items-center gap-4">
-            @for (variant of buttonVariants; track variant) {
-              <button appButton [variant]="variant" [size]="size" type="button">
-                {{ variant }}
-              </button>
-            }
-          </div>
+  <!-- Buttons -->
+  <section class="flex flex-col gap-6 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+    <div>
+      <h2 class="text-h2-lg">Dugmad</h2>
+      <p class="text-text-muted">
+        Visina 48 px (veliko 56), uglovi 12. Glagol na početku. Na ekranu najviše jedno primarno
+        dugme.
+      </p>
+    </div>
+    @for (variant of buttonVariants; track variant) {
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="w-32 font-bold">{{ variant }}</span>
+        @for (size of buttonSizes; track size) {
+          <button appButton [variant]="variant" [size]="size">Pošalji upit</button>
+        }
+        <button appButton [variant]="variant" loading>Šaljem…</button>
+        <button appButton [variant]="variant" disabled>Neaktivno</button>
+      </div>
+    }
+    <div class="flex flex-wrap items-center gap-3">
+      <button appButton variant="secondary" icon="phone">Pozovi</button>
+      <button appButton size="lg" trailingIcon="arrow-right">Pošalji upit</button>
+      <button appIconButton icon="heart" aria-label="Sačuvaj u omiljene" variant="outline"></button>
+      <button appIconButton icon="x" aria-label="Zatvori" variant="filled"></button>
+      <button appIconButton icon="share-2" aria-label="Podeli"></button>
+    </div>
+    <div class="max-w-[360px] rounded-lg bg-surface-muted p-4">
+      <div class="flex items-center gap-3 rounded-t-lg bg-surface px-4 pt-3 pb-5 shadow-sticky">
+        <div class="flex min-w-0 flex-1 flex-col">
+          <span class="font-heading text-xl leading-[26px] font-extrabold">30.000 din</span>
+          <span class="text-caption text-text-muted">sub, 14.11. · 17:00–19:00</span>
         </div>
-      }
-
-      <div>
-        <h3 class="mb-3 text-h3">Stanja</h3>
-        <div class="flex flex-wrap items-center gap-4">
-          <button appButton loading type="button">Učitavanje</button>
-          <button appButton disabled type="button">Onemogućeno</button>
-        </div>
-      </div>
-
-      <div>
-        <h3 class="mb-3 text-h3">Preko cele širine (kutija 320 px)</h3>
-        <div class="w-80 rounded-md border border-dashed border-border p-4">
-          <button appButton fullWidth type="button">Pošalji upit</button>
-        </div>
+        <button appButton size="lg">Nastavi</button>
       </div>
     </div>
   </section>
 
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Statusi</h2>
-    <div class="grid gap-6 tablet:grid-cols-2">
-      <div>
-        <h3 class="mb-3 text-h3">Pružalac</h3>
-        <ul class="space-y-3">
-          @for (status of statuses; track status) {
-            <li><app-inquiry-status-badge [status]="status" audience="provider" /></li>
-          }
-        </ul>
-      </div>
-      <div>
-        <h3 class="mb-3 text-h3">Roditelj</h3>
-        <ul class="space-y-3">
-          @for (status of statuses; track status) {
-            <li><app-inquiry-status-badge [status]="status" audience="parent" /></li>
-          }
-        </ul>
-      </div>
-    </div>
-    <p class="mt-6">
-      <app-badge tone="accent">Sponzorisano</app-badge>
-    </p>
-  </section>
-
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Formati</h2>
-    <dl class="space-y-2">
-      <div class="flex gap-4">
-        <dt class="w-40 shrink-0 text-caption text-text-muted">din pipe</dt>
-        <dd>{{ 30000 | din }}</dd>
-      </div>
-      <div class="flex gap-4">
-        <dt class="w-40 shrink-0 text-caption text-text-muted">Dugi datum</dt>
-        <dd>{{ longDate }}</dd>
-      </div>
-      <div class="flex gap-4">
-        <dt class="w-40 shrink-0 text-caption text-text-muted">Kratki datum</dt>
-        <dd>{{ shortDate }}</dd>
-      </div>
-      <div class="flex gap-4">
-        <dt class="w-40 shrink-0 text-caption text-text-muted">Množina (1, 2, 5)</dt>
-        <dd>
-          @for (plural of plurals; track plural) {
-            <span class="block">{{ plural }}</span>
-          }
-        </dd>
-      </div>
-    </dl>
-  </section>
-
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Ponuđači</h2>
-    <div class="grid grid-cols-1 gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
-      @for (d of providerCardsData; track d.slug) {
-        <app-provider-card
-          [data]="d"
-          [isFavorite]="favourites().has(d.slug)"
-          (favoriteToggle)="onFavoriteToggle($event)"
+  <!-- Fields -->
+  <section class="grid gap-6 desktop:grid-cols-2">
+    <div class="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Polja za unos</h2>
+      <app-field label="Ime deteta" for="sg-name" hint="Popunjeno · sačuvano automatski">
+        <input
+          appInput
+          id="sg-name"
+          placeholder="npr. Mia"
+          [value]="childName()"
+          (input)="childName.set($any($event.target).value)"
         />
-      }
+      </app-field>
+      <app-field
+        label="Ime deteta"
+        for="sg-name-err"
+        error="Upišite ime deteta da bismo ga stavili na pozivnicu."
+      >
+        <input appInput id="sg-name-err" invalid />
+      </app-field>
+      <app-field
+        label="Adresa prostora"
+        for="sg-addr"
+        hint="Neaktivno · menja se samo preko podrške"
+        disabled
+      >
+        <input appInput id="sg-addr" value="Bulevar despota Stefana 7" disabled />
+      </app-field>
+      <app-field label="Poruka vlasniku" for="sg-msg" optional hint="0 / 500">
+        <textarea
+          appInput
+          multiline
+          id="sg-msg"
+          rows="3"
+          placeholder="npr. Dete je alergično na kikiriki"
+        ></textarea>
+      </app-field>
+      <app-field label="Deo grada" for="sg-district">
+        <app-select selectId="sg-district" [options]="districtOptions" [(value)]="district" />
+      </app-field>
+    </div>
+    <div class="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Broj telefona i SMS kod</h2>
+      <app-field
+        label="Vaš broj mobilnog"
+        for="sg-phone"
+        hint="Poslaćemo vam SMS sa kodom. Ne treba lozinka."
+        [error]="phoneError()"
+      >
+        <app-phone-input inputId="sg-phone" [(value)]="phone" [invalid]="!!phoneError()" />
+      </app-field>
+      <div class="flex flex-col gap-2">
+        <span class="font-semibold">Poslali smo kod na +381 64 123 4567</span>
+        <app-otp-input [(value)]="otp" [state]="otpState()" (completed)="onOtp($event)" />
+        @if (otpState() === 'error') {
+          <span class="flex items-start gap-1.5 text-danger-fg"
+            ><app-icon name="circle-alert" [size]="20" />Kod nije tačan. Proverite SMS i pokušajte
+            ponovo.</span
+          >
+        } @else if (otpState() === 'success') {
+          <span class="flex items-center gap-1.5 text-success-fg"
+            ><app-icon name="check" [size]="20" />Broj je potvrđen. Šaljemo upit…</span
+          >
+        } @else {
+          <span class="text-caption text-text-muted"
+            >Bilo kojih 6 cifara prolazi; 000000 pokazuje grešku.</span
+          >
+        }
+        <button
+          appButton
+          variant="text"
+          class="self-start"
+          (click)="otp.set(''); otpState.set('idle')"
+        >
+          Obriši kod
+        </button>
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2 class="mb-4 text-h2 desktop:text-h2-lg">Prazno stanje</h2>
-    <div class="grid grid-cols-1 gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
-      <app-empty-state
-        heading="Nema slobodnih termina za taj datum"
-        message="Probajte drugi datum ili uklonite neki filter."
-        icon="search"
+  <!-- Counter, toggle, checkbox -->
+  <section class="grid gap-6 desktop:grid-cols-3">
+    <div class="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Brojač</h2>
+      <app-counter
+        label="Broj dece"
+        [(value)]="kids"
+        [max]="40"
+        [softMax]="25"
+        decreaseLabel="Manje dece"
+        increaseLabel="Više dece"
+      />
+      @if (kids() > 25) {
+        <span class="flex items-start gap-1.5 text-danger-fg"
+          ><app-icon name="circle-alert" [size]="20" />Ovaj prostor prima najviše 25 dece.</span
+        >
+      }
+      <app-counter
+        label="Broj odraslih"
+        [(value)]="adults"
+        decreaseLabel="Manje odraslih"
+        increaseLabel="Više odraslih"
+      />
+    </div>
+    <div class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Prekidač</h2>
+      <app-toggle [(checked)]="acceptSaturday" onText="Uključeno" offText="Isključeno"
+        >Primam upite za subotu</app-toggle
       >
-        <button type="button" appButton variant="secondary">Promeni datum</button>
+      <app-toggle
+        [(checked)]="acceptSunday"
+        onText="Uključeno"
+        offText="Isključeno — roditelji vide „Ne radi tog dana“"
+        >Primam upite za nedelju</app-toggle
+      >
+      <app-toggle [(checked)]="sms">SMS kad stigne novi upit</app-toggle>
+      <app-toggle disabled offText="Neaktivno — uskoro">Online plaćanje kartice</app-toggle>
+    </div>
+    <div class="flex flex-col gap-1 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="mb-2 text-h2-lg">Kvačica</h2>
+      <app-checkbox [(checked)]="cake"
+        >Torta <span class="text-text-muted">(+ 4.500 din)</span></app-checkbox
+      >
+      <app-checkbox [(checked)]="animator"
+        >Animator <span class="text-text-muted">(+ 6.000 din)</span></app-checkbox
+      >
+      <app-checkbox disabled>Dekoracija balonima · nije dostupno</app-checkbox>
+      <app-checkbox
+        [(checked)]="terms"
+        [error]="terms() ? null : 'Potrebna je vaša saglasnost da bismo poslali upit.'"
+      >
+        Slažem se sa <a href="#">uslovima rezervacije</a>
+      </app-checkbox>
+    </div>
+  </section>
+
+  <!-- Radio cards, date, slots -->
+  <section class="grid gap-6 desktop:grid-cols-2">
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Radio kartice</h2>
+      <app-radio-cards [options]="packageOptions" [(value)]="pkg" label="Paket" />
+    </div>
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Izbor datuma</h2>
+      <div class="flex flex-wrap gap-2">
+        @for (d of quickDates; track d) {
+          <button appChip [selected]="date() === d" (click)="date.set(d)">
+            {{ $index === 0 ? 'Ove subote' : 'Sledeće subote' }} · {{ formatShort(d) }}
+          </button>
+        }
+      </div>
+      <app-month-calendar class="max-w-[380px]" [(value)]="date" [availability]="availability" />
+    </div>
+  </section>
+
+  <section class="grid gap-6 desktop:grid-cols-2">
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Termini</h2>
+      <app-slot-picker [slots]="slots" [(value)]="slot" />
+    </div>
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Filter čipovi</h2>
+      <div class="flex flex-wrap gap-2">
+        <button appChip icon="sliders-horizontal" [count]="chips().length" [pressable]="false">
+          Filteri
+        </button>
+        @for (name of chipNames; track name) {
+          <button appChip [selected]="chips().includes(name)" (click)="toggleChip(name)">
+            {{ name }}
+          </button>
+        }
+        <button appChip disabled>Bazen (0)</button>
+      </div>
+      <span class="font-semibold">Aktivni filteri</span>
+      <div class="flex flex-wrap items-center gap-2">
+        @for (name of chips(); track name) {
+          <button
+            appRemovableChip
+            [attr.aria-label]="'Ukloni filter ' + name"
+            (click)="toggleChip(name)"
+          >
+            {{ name }}
+          </button>
+        }
+        @if (chips().length) {
+          <button appButton variant="text" (click)="chips.set([])">Obriši sve</button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Statuses -->
+  <section class="flex flex-col gap-5 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+    <h2 class="text-h2-lg">Statusi</h2>
+    <div class="flex flex-wrap gap-2">
+      @for (status of statuses; track status) {
+        <app-inquiry-status-badge [status]="status" />
+      }
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @for (status of statuses; track status) {
+        <app-inquiry-status-badge [status]="status" size="sm" audience="parent" />
+      }
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <app-sponsored-label />
+      <app-badge tone="primary" icon="badge-check">Proveren profil</app-badge>
+      <app-badge tone="neutral">Novo</app-badge>
+    </div>
+  </section>
+
+  <!-- Progress, steps -->
+  <section class="grid gap-6 desktop:grid-cols-2">
+    <div class="flex flex-col gap-6 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Traka napretka</h2>
+      <app-progress [value]="progress()" label="Profil prostora je popunjen">
+        <span class="text-text-muted"
+          >Dodajte još 3 fotografije i cenu za vikend — tada se prikazujete roditeljima.</span
+        >
+      </app-progress>
+      <app-progress [value]="100" label="Profil je spreman" tone="success" />
+      <app-progress [value]="40" label="Slanje je prekinuto" tone="danger" />
+      <input
+        type="range"
+        min="0"
+        max="100"
+        [value]="progress()"
+        (input)="progress.set(+$any($event.target).value)"
+        aria-label="Napredak"
+      />
+    </div>
+    <div class="flex flex-col gap-6 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Koraci</h2>
+      <app-steps-compact
+        class="max-w-[360px] border-b border-border pb-3"
+        [steps]="steps"
+        [current]="step()"
+        (back)="step.set(step() > 0 ? step() - 1 : 0)"
+      />
+      <app-steps [steps]="steps" [current]="step()" (stepSelect)="step.set($event)" />
+      <div class="flex gap-2">
+        <button appButton variant="secondary" (click)="step.set(step() > 0 ? step() - 1 : 0)">
+          Nazad
+        </button>
+        <button appButton (click)="step.set(step() < 2 ? step() + 1 : 2)">Dalje</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Banners, toasts, dialogs -->
+  <section class="grid gap-6 desktop:grid-cols-2">
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Baneri</h2>
+      <app-banner tone="danger" heading="Termin je u međuvremenu zauzet">
+        Neko je pre 2 minuta rezervisao 17:00–19:00. Vaši podaci su sačuvani.
+        <button appButton bannerActions>Izaberi drugi termin</button>
+      </app-banner>
+      <app-banner tone="warning" heading="2 upita čekaju vaš odgovor">
+        Ako ne odgovorite do sutra u 12:00, upiti ističu.
+        <a bannerActions href="#" class="inline-flex min-h-12 items-center font-semibold"
+          >Pogledaj upite</a
+        >
+      </app-banner>
+      <app-banner tone="info" heading="Ne treba vam nalog" dismissible
+        >Potvrdićemo vaš broj SMS kodom, i to je sve.</app-banner
+      >
+    </div>
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Toast i prozori</h2>
+      <div class="flex flex-wrap gap-2">
+        <button appButton variant="secondary" (click)="showToast(true)">Toast sa „Poništi“</button>
+        <button appButton variant="secondary" (click)="showToast(false)">Kratka potvrda</button>
+        <button appButton variant="secondary" (click)="showWarning()">Upozorenje</button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button appButton variant="secondary" (click)="sheetOpen.set(true)">
+          Bottom sheet / bočni panel
+        </button>
+        <button appButton variant="secondary" (click)="bottomOpen.set(true)">
+          Bottom sheet / prozor
+        </button>
+        <button appButton variant="danger-outline" icon="circle-x" (click)="confirmOpen.set(true)">
+          Otkaži rezervaciju
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <app-sheet [(open)]="sheetOpen" heading="Filteri">
+    <div class="flex flex-col gap-4">
+      <span class="font-semibold">Deo grada</span>
+      <div class="flex flex-wrap gap-2">
+        <button appChip size="sm" selected>Liman</button><button appChip size="sm">Centar</button
+        ><button appChip size="sm">Grbavica</button>
+      </div>
+    </div>
+    <ng-container sheetFooter>
+      <button appButton variant="quiet" size="lg" (click)="sheetOpen.set(false)">Obriši</button>
+      <button appButton size="lg" class="flex-1" (click)="sheetOpen.set(false)">
+        Prikaži 12 prostora
+      </button>
+    </ng-container>
+  </app-sheet>
+
+  <app-sheet [(open)]="bottomOpen" heading="Izaberite grad" variant="bottom">
+    <p>Na telefonu dolazi odozdo, na većem ekranu je prozor na sredini.</p>
+  </app-sheet>
+
+  <app-confirm-dialog
+    [(open)]="confirmOpen"
+    heading="Otkazati rezervaciju za 14. novembar?"
+    confirmLabel="Da, otkaži rezervaciju"
+    cancelLabel="Ne, zadrži rezervaciju"
+  >
+    Otkazujete manje od 7 dana pre proslave, pa se kapara od 10.000 din ne vraća. Ovo se ne može
+    poništiti.
+  </app-confirm-dialog>
+
+  <!-- Empty, success, skeleton -->
+  <section class="grid gap-6 desktop:grid-cols-3">
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Prazno stanje</h2>
+      <app-empty-state
+        heading="Nema slobodnih prostora za subotu, 14.11."
+        message="Za nedelju, 15.11. ima 6 slobodnih. Ili probajte bez filtera „Dvorište“."
+        illustration="empty-calendar"
+      >
+        <button appButton>Prikaži nedelju, 15.11.</button>
+        <button appButton variant="text">Ukloni filtere</button>
       </app-empty-state>
+    </div>
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Ekran uspeha</h2>
+      <app-success-panel
+        heading="Upit je poslat!"
+        [steps]="[
+          'Vlasnik odgovara najkasnije do sutra u 12:00.',
+          'Javićemo vam SMS-om na +381 64 123 4567.',
+          'Kad prihvati, uplaćujete kaparu i termin je vaš.',
+        ]"
+      >
+        <button appButton variant="secondary" class="mt-1">Dodaj tortu ili animatora</button>
+      </app-success-panel>
+    </div>
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Učitavanje</h2>
+      <div class="overflow-hidden rounded-lg border border-border">
+        <app-skeleton class="h-[150px] rounded-none!" />
+        <div class="flex flex-col gap-2.5 p-4">
+          <app-skeleton class="h-5 w-[70%]" />
+          <app-skeleton class="h-3.5 w-[45%]" />
+          <div class="flex gap-2">
+            <app-skeleton class="h-7 w-20 rounded-full!" /><app-skeleton
+              class="h-7 w-16 rounded-full!"
+            />
+          </div>
+          <app-skeleton class="h-[22px] w-1/2" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Price, rating -->
+  <section class="grid gap-6 desktop:grid-cols-2">
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Cena</h2>
+      <app-price [amount]="1200" unit="po detetu" from large />
+      <app-price [amount]="15000" unit="za 2 sata" large />
+      <app-price-summary
+        [lines]="[
+          { label: '15 dece × 1.800 din', amount: 27000 },
+          { label: 'Torta', amount: 4500 },
+        ]"
+        [deposit]="10000"
+      />
+    </div>
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Ocena</h2>
+      <app-rating [value]="4.8" [count]="36" />
+      <app-rating [value]="4.5" full [size]="24" />
+      <app-rating-input [(value)]="rating" label="Kako je prošla proslava?" />
+    </div>
+  </section>
+
+  <!-- Gallery, map -->
+  <section class="grid gap-6 desktop:grid-cols-2">
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Galerija</h2>
+      <app-gallery [photos]="photos" />
+      <div class="grid grid-cols-3 gap-2">
+        @for (p of photos.slice(0, 3); track p.label) {
+          <app-photo [photo]="p" class="aspect-4/3 rounded-md" />
+        }
+      </div>
+    </div>
+    <div class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 tablet:p-8">
+      <h2 class="text-h2-lg">Mapa</h2>
+      <app-venue-map
+        class="h-[400px] rounded-lg border border-border"
+        [markers]="markers"
+        [(selectedId)]="selectedMarker"
+      />
+      <span class="text-caption text-text-muted">Izabrano: {{ selectedMarker() ?? '—' }}</span>
     </div>
   </section>
 </main>
