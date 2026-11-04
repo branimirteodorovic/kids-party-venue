@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
-import { Styleguide } from './features/dev/styleguide/styleguide';
+import { RouterOutlet } from '@angular/router';
+import { Toaster } from './shared/ui/feedback/toast';
+import { DemoSwitcher } from './demo/demo-switcher';
 
 @Component({
-  imports: [Styleguide],
+  imports: [RouterOutlet, Toaster, DemoSwitcher],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

@@ -1,0 +1,212 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { Sheet, ConfirmDialog } from '../shared/ui/feedback/sheet';
+import { Icon } from '../shared/ui/icon/icon';
+import { SessionService } from '../core/session';
+import { DemoStore } from './demo-store';
+import { DemoRole } from '../core/models';
+import { ToastService } from '../shared/ui/feedback/toast';
+import { formatFull } from '../shared/util/dates';
+
+interface Jump {
+  label: string;
+  link: string;
+  query?: Record<string, string>;
+}
+
+/** A small tab on the left edge: switch between parent, owner and admin, jump to key screens, reset. */
+@Component({
+  selector: 'app-demo-switcher',
+  imports: [Sheet, ConfirmDialog, Icon, RouterLink],
+  template: `
+    <button
+      type="button"
+      class="fixed top-1/2 right-0 z-50 flex h-12 w-9 -translate-y-1/2 items-center justify-center rounded-l-full bg-ink/80 text-white shadow-window backdrop-blur hover:w-11 hover:bg-ink"
+      aria-label="Demo: promeni ulogu"
+      title="Demo: promeni ulogu"
+      (click)="open.set(true)"
+    >
+      <app-icon name="wand-sparkles" [size]="18" />
+    </button>
+
+    <app-sheet [(open)]="open" heading="Demo" variant="sheet">
+      <div class="flex flex-col gap-6 pb-2">
+        <p class="text-caption text-text-muted">
+          Svi podaci su izmišljeni i čuvaju se samo u ovom pregledaču. Datumi se računaju od danas
+          ({{ today }}).
+        </p>
+
+        <section class="flex flex-col gap-2" aria-labelledby="demo-role">
+          <h2 id="demo-role" class="font-sans text-label font-bold">Uloga</h2>
+          @for (r of roles; track r.id) {
+            <button
+              type="button"
+              class="flex items-center gap-3 rounded-lg p-3.5 text-left"
+              [class]="
+                role() === r.id
+                  ? 'border-2 border-primary-600 bg-primary-50'
+                  : 'border-[1.5px] border-border-strong hover:border-primary-300'
+              "
+              (click)="switchTo(r.id)"
+            >
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-primary-700"
+              >
+                <app-icon [name]="r.icon" [size]="22" />
+              </span>
+              <span class="flex flex-1 flex-col">
+                <strong>{{ r.label }}</strong>
+                <span class="text-caption text-text-muted">{{
+                  r.id === 'owner' ? ownerLine() : r.note
+                }}</span>
+              </span>
+              @if (role() === r.id) {
+                <app-icon name="check" [size]="20" class="text-primary-600" />
+              }
+            </button>
+          }
+          @if (role() === 'owner') {
+            <div class="flex flex-wrap gap-2 pt-1">
+              @for (o of owners(); track o.id) {
+                <button
+                  type="button"
+                  class="h-10 rounded-full px-3.5 text-caption font-semibold"
+                  [class]="
+                    o.id === session.owner().id
+                      ? 'border-2 border-primary-600 bg-primary-50 text-primary-700'
+                      : 'border-[1.5px] border-border-input'
+                  "
+                  (click)="switchOwner(o.id)"
+                >
+                  {{ o.fullName }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="flex flex-col gap-1" aria-labelledby="demo-jump">
+          <h2 id="demo-jump" class="font-sans text-label font-bold">Brzi skokovi</h2>
+          @for (j of jumps(); track j.label) {
+            <a
+              [routerLink]="j.link"
+              [queryParams]="j.query"
+              class="flex min-h-11 items-center justify-between border-b border-surface-sunken font-semibold text-text no-underline hover:text-primary-700"
+              (click)="open.set(false)"
+            >
+              {{ j.label }}<app-icon name="chevron-right" [size]="18" class="text-text-muted" />
+            </a>
+          }
+        </section>
+
+        <button
+          type="button"
+          class="flex h-12 items-center justify-center gap-2 rounded-md border-2 border-danger-border font-semibold text-danger-fg hover:bg-danger-bg"
+          (click)="confirmReset.set(true)"
+        >
+          <app-icon name="rotate-ccw" [size]="20" />Resetuj demo podatke
+        </button>
+      </div>
+    </app-sheet>
+
+    <app-confirm-dialog
+      [(open)]="confirmReset"
+      heading="Vratiti demo na početak?"
+      confirmLabel="Da, resetuj podatke"
+      cancelLabel="Ne, zadrži"
+      (confirmed)="reset()"
+    >
+      Poslati upiti, izmene kalendara i profila se brišu. Ovo se ne može poništiti.
+    </app-confirm-dialog>
+  `,
+})
+export class DemoSwitcher {
+  protected readonly session = inject(SessionService);
+  private readonly store = inject(DemoStore);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  protected readonly open = signal(false);
+  protected readonly confirmReset = signal(false);
+  protected readonly role = this.session.role;
+  protected readonly owners = this.store.owners;
+  protected readonly today = formatFull(this.store.snapshot().seedDate);
+
+  protected readonly roles: { id: DemoRole; label: string; note: string; icon: string }[] = [
+    {
+      id: 'parent',
+      label: 'Roditelj',
+      note: 'Javni sajt: pretraga, profil, upit, praćenje',
+      icon: 'users',
+    },
+    { id: 'owner', label: 'Vlasnik', note: '', icon: 'store' },
+    {
+      id: 'admin',
+      label: 'Admin portala',
+      note: 'Provera profila, ponuđači, gradovi, uplate',
+      icon: 'shield-check',
+    },
+  ];
+
+  protected readonly ownerLine = computed(() => {
+    const o = this.session.owner();
+    return `${o.fullName} · ${this.session.activeProvider().name}`;
+  });
+
+  protected readonly jumps = computed<Jump[]>(() => {
+    switch (this.role()) {
+      case 'owner':
+        return [
+          { label: 'Početna panela', link: '/panel' },
+          { label: 'Upiti', link: '/panel/upiti' },
+          { label: 'Kalendar', link: '/panel/kalendar' },
+          { label: 'Prvo podešavanje kalendara', link: '/panel/kalendar/podesavanje' },
+          { label: 'Profil (čarobnjak)', link: '/panel/profil' },
+          { label: 'Statistika', link: '/panel/statistika' },
+          { label: 'Pretplata', link: '/panel/pretplata' },
+          { label: 'Poziv za preuzimanje profila', link: '/poziv/demo' },
+        ];
+      case 'admin':
+        return [
+          { label: 'Pregled', link: '/admin' },
+          { label: 'Na proveri', link: '/admin/na-proveri' },
+          { label: 'Ponuđači', link: '/admin/ponudjaci' },
+          { label: 'Gradovi', link: '/admin/gradovi' },
+        ];
+      default:
+        return [
+          { label: 'Početna', link: '/' },
+          { label: 'Rezultati pretrage', link: '/pretraga' },
+          { label: 'Profil: Lunapark Liman', link: '/prostor/lunapark-liman' },
+          { label: 'Profil: Igraonica Balončić', link: '/prostor/igraonica-baloncic' },
+          { label: 'Moje proslave', link: '/moje-proslave' },
+          { label: 'Za ponuđače', link: '/za-ponudjace' },
+        ];
+    }
+  });
+
+  protected switchTo(role: DemoRole) {
+    if (role === 'owner') {
+      this.session.signInOwner();
+      this.router.navigateByUrl('/panel');
+    } else {
+      this.session.setRole(role);
+      this.router.navigateByUrl(role === 'admin' ? '/admin' : '/');
+    }
+    this.open.set(false);
+  }
+
+  protected switchOwner(ownerId: string) {
+    this.session.signInOwner(ownerId);
+    this.router.navigateByUrl('/panel');
+  }
+
+  protected reset() {
+    this.store.reset();
+    this.open.set(false);
+    this.toast.show('Demo je vraćen na početak.');
+    this.router.navigateByUrl(
+      this.role() === 'owner' ? '/panel' : this.role() === 'admin' ? '/admin' : '/',
+    );
+  }
+}
