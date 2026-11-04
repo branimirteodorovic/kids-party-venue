@@ -1,0 +1,758 @@
+@if (provider(); as p) {
+  <div
+    class="mx-auto max-w-[1240px] pb-36 tablet:px-6 tablet:pt-4 desktop:px-8 desktop:pt-6 desktop:pb-16"
+  >
+    <!-- Breadcrumb + actions (tablet/desktop) -->
+    <div class="mb-3 hidden items-center justify-between gap-4 tablet:flex">
+      <nav
+        aria-label="Putanja"
+        class="flex flex-wrap items-center gap-1 text-caption text-text-muted"
+      >
+        <a
+          routerLink="/pretraga"
+          [queryParams]="{ datum: date(), deca: kids() }"
+          class="inline-flex items-center gap-1 font-semibold"
+        >
+          <app-icon name="chevron-left" [size]="16" />Nazad na rezultate
+        </a>
+        <span>·</span>
+        <a [routerLink]="['/rodjendaonice', city()?.slug]">{{ categoryLabel() }}</a> ›
+        @if (district(); as d) {
+          <a [routerLink]="['/rodjendaonice', city()?.slug, d.slug]">{{ d.name }}</a> ›
+        }
+        <span aria-current="page">{{ p.name }}</span>
+      </nav>
+      <span class="flex gap-2">
+        <button
+          type="button"
+          class="inline-flex h-11 items-center gap-2 rounded-md px-3 font-semibold hover:bg-surface-sunken"
+          (click)="share()"
+        >
+          <app-icon name="share-2" [size]="20" />Podeli
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-11 items-center gap-2 rounded-md px-3 font-semibold hover:bg-surface-sunken"
+          [attr.aria-pressed]="favorite()"
+          (click)="session.toggleFavorite(p.id)"
+        >
+          <app-icon
+            name="heart"
+            [size]="20"
+            [filled]="favorite()"
+            [class.text-danger-fg]="favorite()"
+          />{{ favorite() ? 'Sačuvano' : 'Sačuvaj' }}
+        </button>
+      </span>
+    </div>
+
+    <!-- Gallery -->
+    <div class="relative">
+      <app-gallery
+        [photos]="p.photos"
+        [rounded]="false"
+        class="block tablet:overflow-hidden tablet:rounded-[20px]"
+      />
+      <a
+        routerLink="/pretraga"
+        [queryParams]="{ datum: date(), deca: kids() }"
+        aria-label="Nazad na rezultate"
+        class="absolute top-3 left-3 flex size-12 items-center justify-center rounded-full bg-white/95 text-text shadow-[0_1px_4px_rgb(31_27_24/0.2)] tablet:hidden"
+      >
+        <app-icon name="chevron-left" [size]="24" />
+      </a>
+      <span class="absolute top-3 right-3 flex gap-2 tablet:hidden">
+        <button
+          type="button"
+          aria-label="Podeli"
+          class="flex size-12 items-center justify-center rounded-full bg-white/95 shadow-[0_1px_4px_rgb(31_27_24/0.2)]"
+          (click)="share()"
+        >
+          <app-icon name="share-2" [size]="22" />
+        </button>
+        <button
+          type="button"
+          [attr.aria-label]="favorite() ? 'Sačuvano' : 'Sačuvaj'"
+          [attr.aria-pressed]="favorite()"
+          class="flex size-12 items-center justify-center rounded-full bg-white/95 shadow-[0_1px_4px_rgb(31_27_24/0.2)]"
+          [class.text-danger-fg]="favorite()"
+          (click)="session.toggleFavorite(p.id)"
+        >
+          <app-icon name="heart" [size]="22" [filled]="favorite()" />
+        </button>
+      </span>
+    </div>
+
+    <div
+      class="flex flex-col gap-10 px-4 pt-5 desktop:flex-row desktop:items-start desktop:px-0 desktop:pt-8"
+    >
+      <!-- Main column -->
+      <main id="main" class="flex min-w-0 flex-1 flex-col gap-8 desktop:gap-10">
+        <!-- Title -->
+        <div class="flex flex-col gap-1.5">
+          <h1 class="text-[28px] leading-[34px] desktop:text-[36px] desktop:leading-[44px]">
+            {{ p.name }}
+          </h1>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <a
+              href="#recenzije"
+              class="inline-flex min-h-8 items-center gap-1 font-bold text-text no-underline hover:text-text"
+            >
+              <app-icon name="star" [size]="18" filled class="text-accent-600" />{{
+                p.rating.toFixed(1).replace('.', ',')
+              }}
+              <span class="font-normal text-text-secondary underline">{{
+                reviewLabel(p.reviewCount)
+              }}</span>
+            </a>
+            <span class="flex gap-1.5 text-text-secondary"
+              ><app-icon name="map-pin" [size]="18" class="mt-0.5" />{{ p.area }} ·
+              {{ p.address }}</span
+            >
+          </div>
+          <p class="mt-1 text-[17px] leading-[26px]">{{ p.tagline }}</p>
+        </div>
+
+        <!-- Facts -->
+        <section
+          aria-label="Osnovno"
+          class="-mt-3 grid grid-cols-2 gap-x-3 gap-y-3.5 rounded-lg border border-border bg-surface p-4 text-[15px] tablet:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] tablet:p-5"
+        >
+          @for (f of amenityFacts(); track f.title) {
+            <span class="flex gap-2 leading-5">
+              <app-icon [name]="f.icon" [size]="22" class="shrink-0 text-primary-600" />
+              <span
+                ><strong>{{ f.title }}</strong
+                ><br /><span class="text-text-muted">{{ f.note }}</span></span
+              >
+            </span>
+          }
+        </section>
+
+        <!-- Slots -->
+        <section id="termini" aria-labelledby="vp-slots" class="flex scroll-mt-24 flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 id="vp-slots" class="text-[22px] desktop:text-h2-lg">Slobodni termini</h2>
+            <button
+              type="button"
+              class="inline-flex min-h-12 items-center font-semibold text-primary-600 hover:underline"
+              (click)="calendarOpen.set(true)"
+            >
+              Ceo kalendar
+            </button>
+          </div>
+          <div
+            class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-0.5 desktop:mx-0 desktop:px-0"
+          >
+            @for (d of days(); track d.iso) {
+              @let on = d.iso === date();
+              <button
+                type="button"
+                class="flex h-20 w-[66px] shrink-0 flex-col items-center justify-center rounded-[14px] leading-[19px] desktop:w-[76px]"
+                [class]="
+                  on
+                    ? 'bg-primary-600 text-white'
+                    : d.closed
+                      ? 'bg-surface-muted text-disabled-fg'
+                      : 'border-[1.5px] border-border bg-surface hover:border-primary-600'
+                "
+                [attr.aria-pressed]="on"
+                (click)="pickDay(d.iso)"
+              >
+                <span class="text-caption" [class.text-text-muted]="!on && !d.closed">{{
+                  d.weekday
+                }}</span>
+                <strong class="text-body-lg" [class.line-through]="d.closed">{{ d.label }}</strong>
+                <span
+                  class="text-xs font-bold"
+                  [class]="on || d.closed ? '' : d.free ? 'text-success-fg' : 'text-text-muted'"
+                >
+                  {{ d.closed ? 'Zatvoreno' : d.free ? d.free + ' slob.' : 'puno' }}
+                </span>
+              </button>
+            }
+          </div>
+          @if (slots().length) {
+            <app-slot-picker
+              [slots]="slots()"
+              [value]="slotId()"
+              (valueChange)="slotId.set($event)"
+              [label]="'Termini za ' + short(date())"
+            />
+          } @else {
+            <app-empty-state
+              heading="Ne radi tog dana"
+              message="Izaberite drugi dan iznad ili otvorite ceo kalendar."
+              icon="calendar-x"
+            />
+          }
+        </section>
+
+        <!-- Packages -->
+        <section aria-labelledby="vp-packages" class="flex flex-col gap-3.5">
+          <h2 id="vp-packages" class="text-[22px] desktop:text-h2-lg">Paketi i cene</h2>
+          <div class="grid gap-4 tablet:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+            @for (pk of p.packages; track pk.id) {
+              @let chosen = pk.id === packageId();
+              <article
+                class="flex flex-col gap-2.5 rounded-lg"
+                [class]="
+                  chosen
+                    ? 'border-[2.5px] border-primary-600 bg-primary-50 p-[15px]'
+                    : 'border border-border bg-surface p-4'
+                "
+              >
+                @if (pk.popular) {
+                  <span
+                    class="inline-flex h-[26px] items-center self-start rounded-full bg-primary-600 px-2.5 text-[13px] font-bold text-white"
+                    >Najčešći izbor</span
+                  >
+                }
+                <div class="flex items-baseline justify-between gap-2">
+                  <h3 class="font-sans text-[19px] font-bold">{{ pk.name }}</h3>
+                  <span class="text-right leading-5 whitespace-nowrap">
+                    <strong class="font-heading text-xl">{{ din(pk.price) }}</strong>
+                    <span class="text-caption text-text-muted">{{
+                      pk.pricing === 'perChild' ? ' po detetu' : ' paket'
+                    }}</span>
+                  </span>
+                </div>
+                <span class="-mt-1.5 text-caption text-text-muted">
+                  {{
+                    pk.pricing === 'perChild'
+                      ? 'minimum ' + pk.minKids + ' dece'
+                      : 'do ' + (pk.maxKids ?? p.kidsCapacity) + ' dece'
+                  }}
+                  · {{ pk.durationHours }} sata
+                </span>
+                <ul class="flex flex-col gap-1">
+                  @for (inc of pk.includes; track inc) {
+                    <li class="flex gap-2">
+                      <app-icon name="check" [size]="20" class="mt-0.5 text-success-fg" />{{ inc }}
+                    </li>
+                  }
+                </ul>
+                <button
+                  type="button"
+                  class="mt-auto flex h-12 items-center justify-center gap-1.5 rounded-md font-bold"
+                  [class]="
+                    chosen
+                      ? 'bg-primary-600 text-white'
+                      : 'border-2 border-primary-200 bg-surface text-primary-700 hover:bg-primary-50'
+                  "
+                  [attr.aria-pressed]="chosen"
+                  (click)="choosePackage(pk.id)"
+                >
+                  @if (chosen) {
+                    <app-icon name="check" [size]="20" />Izabrano
+                  } @else {
+                    Izaberi
+                  }
+                </button>
+              </article>
+            }
+          </div>
+          @if (p.extras.length) {
+            <div
+              class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface text-[15px]"
+            >
+              <span class="bg-surface-muted px-4 py-3 font-bold">Dodatno, po želji</span>
+              @for (e of p.extras; track e.id) {
+                <div class="flex justify-between border-t border-surface-sunken px-4 py-2.5">
+                  <span>{{ e.name }}{{ e.note ? ', ' + e.note : '' }}</span
+                  ><strong class="tabular-nums">{{ din(e.price) }}</strong>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Calculator -->
+        <section id="kalkulator" aria-labelledby="vp-calc" class="flex scroll-mt-24 flex-col gap-3">
+          <h2 id="vp-calc" class="text-[22px] desktop:text-h2-lg">Koliko će koštati?</h2>
+          <div
+            class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 desktop:p-5"
+          >
+            <app-select
+              [options]="packageOptions()"
+              [value]="packageId()"
+              (valueChange)="packageId.set($event ?? packageId())"
+            />
+            <div class="flex items-center justify-between">
+              <span class="font-semibold">Deca</span>
+              <app-counter
+                [value]="kids()"
+                (valueChange)="kids.set($event)"
+                [min]="1"
+                [max]="p.kidsCapacity"
+                decreaseLabel="Manje dece"
+                increaseLabel="Više dece"
+              />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex flex-col leading-5"
+                ><span class="font-semibold">Odrasli</span
+                ><span class="text-caption text-text-muted"
+                  >besplatno, do {{ p.adultsCapacity }}</span
+                ></span
+              >
+              <app-counter
+                [value]="adults()"
+                (valueChange)="adults.set($event)"
+                [max]="p.adultsCapacity"
+                decreaseLabel="Manje odraslih"
+                increaseLabel="Više odraslih"
+              />
+            </div>
+            @if (p.extras.length) {
+              <div class="flex flex-wrap gap-2">
+                @for (e of p.extras; track e.id) {
+                  <button
+                    appChip
+                    size="sm"
+                    [selected]="extras().includes(e.id)"
+                    (click)="toggleExtra(e.id)"
+                  >
+                    {{ extras().includes(e.id) ? '' : '+ '
+                    }}{{ e.name.split(' ')[0] === 'Torta' ? 'Torta' : e.name }}
+                  </button>
+                }
+              </div>
+            }
+            @if (quote(); as q) {
+              <div aria-live="polite" class="flex flex-col gap-2 rounded-md bg-surface-muted p-3.5">
+                @for (line of q.lines; track $index) {
+                  <div class="flex justify-between gap-3">
+                    <span>{{ line.label }}</span
+                    ><span class="tabular-nums">{{ din(line.amount) }}</span>
+                  </div>
+                }
+                @if (q.adultsNote) {
+                  <div class="flex justify-between gap-3 text-text-secondary">
+                    <span>{{ q.adultsNote }}</span
+                    ><span>0 din</span>
+                  </div>
+                }
+                <div class="flex items-baseline justify-between border-t border-border pt-2">
+                  <strong>Ukupno</strong
+                  ><strong class="font-heading text-[26px] tabular-nums">{{ din(q.total) }}</strong>
+                </div>
+                <div class="flex justify-between gap-3 text-text-secondary">
+                  <span>Kapara posle prihvatanja</span
+                  ><span class="tabular-nums">{{ din(q.deposit) }}</span>
+                </div>
+              </div>
+              @if (belowMinimum(); as min) {
+                <div
+                  role="status"
+                  class="flex gap-2.5 rounded-md border border-warning-border bg-warning-bg px-3.5 py-3 text-warning-fg"
+                >
+                  <app-icon name="triangle-alert" [size]="20" class="mt-0.5 text-warning-icon" />
+                  <span
+                    ><strong>Plaća se minimum {{ min }} dece.</strong> Prijavili ste {{ kids() }},
+                    pa računamo {{ min }}. Još {{ min - kids() }}
+                    {{ min - kids() === 1 ? 'dete' : 'dece' }} možete dovesti bez doplate.</span
+                  >
+                </div>
+              } @else if (q.minimumNote) {
+                <span class="text-caption text-text-muted">{{ q.minimumNote }}</span>
+              }
+            }
+          </div>
+        </section>
+
+        <!-- Rules -->
+        <section aria-labelledby="vp-rules" class="flex flex-col gap-3">
+          <h2 id="vp-rules" class="text-[22px] desktop:text-h2-lg">Pravila</h2>
+          <ul
+            class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface desktop:grid desktop:grid-cols-2 desktop:gap-3 desktop:overflow-visible desktop:border-0 desktop:bg-transparent"
+          >
+            @for (r of p.rules; track r.label; let last = $last) {
+              <li
+                class="flex gap-3 px-3.5 py-3 desktop:rounded-md desktop:border desktop:border-border desktop:bg-surface"
+                [class.border-b]="!last"
+                [class.border-surface-sunken]="!last"
+              >
+                <span
+                  class="flex size-[30px] shrink-0 items-center justify-center rounded-full"
+                  [class]="
+                    r.allowed === true
+                      ? 'bg-success-bg text-success-fg'
+                      : r.allowed === false
+                        ? 'bg-danger-bg text-danger-fg'
+                        : 'bg-info-bg text-info-fg'
+                  "
+                >
+                  <app-icon
+                    [name]="r.allowed === true ? 'check' : r.allowed === false ? 'x' : 'info'"
+                    [size]="16"
+                  />
+                </span>
+                <span
+                  >{{ r.label }}
+                  @if (r.note) {
+                    <span class="text-text-muted"> ({{ r.note }})</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <!-- Deposit and cancellation -->
+        @if (terms(); as t) {
+          <section aria-labelledby="vp-deposit" class="flex flex-col gap-3">
+            <div>
+              <h2 id="vp-deposit" class="text-[22px] desktop:text-h2-lg">Kapara i otkazivanje</h2>
+              <span class="text-caption text-text-muted"
+                >Datumi važe za izabrani termin: {{ t.forWhat }}</span
+              >
+            </div>
+            <div
+              class="flex flex-col gap-3.5 rounded-lg border border-border bg-surface p-4 desktop:p-5"
+            >
+              <span class="flex gap-3">
+                <app-icon name="banknote" [size]="22" class="mt-0.5 shrink-0 text-warning-fg" />
+                <span
+                  ><strong>Kapara: {{ din(p.deposit.amount) }}</strong
+                  >, uplatiti u roku od {{ p.deposit.dueDays }} dana od prihvatanja upita. Do tada
+                  ne plaćate ništa.</span
+                >
+              </span>
+              <span class="flex gap-3">
+                <app-icon name="undo-2" [size]="22" class="mt-0.5 shrink-0 text-success-fg" />
+                <span
+                  ><strong>Besplatno otkazivanje {{ t.freeCancel }}.</strong> Posle toga kapara se
+                  ne vraća.</span
+                >
+              </span>
+              <span class="flex gap-3">
+                <app-icon name="users" [size]="22" class="mt-0.5 shrink-0 text-info-fg" />
+                <span
+                  ><strong>Broj dece možete promeniti {{ t.changeKids }}.</strong> Posle toga plaća
+                  se broj dece koji ste prijavili.</span
+                >
+              </span>
+              <span class="flex gap-3">
+                <app-icon
+                  name="party-popper"
+                  [size]="22"
+                  class="mt-0.5 shrink-0 text-primary-600"
+                />
+                <span
+                  ><strong>Proslava, {{ t.forWhat }}.</strong> Ostatak ({{
+                    din(t.rest > 0 ? t.rest : 0)
+                  }}) plaća se na dan proslave, {{ p.deposit.payOnDay }}.</span
+                >
+              </span>
+            </div>
+          </section>
+        }
+
+        <!-- Reviews -->
+        <section
+          id="recenzije"
+          aria-labelledby="vp-reviews"
+          class="flex scroll-mt-24 flex-col gap-3"
+        >
+          <h2 id="vp-reviews" class="text-[22px] desktop:text-h2-lg">Recenzije</h2>
+          <div
+            class="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 desktop:max-w-[520px]"
+          >
+            <span class="flex flex-col items-center">
+              <span class="font-heading text-[40px] leading-[44px] font-extrabold">{{
+                p.rating.toFixed(1).replace('.', ',')
+              }}</span>
+              <span class="text-caption text-text-muted">{{ reviewLabel(p.reviewCount) }}</span>
+            </span>
+            <div class="flex flex-1 flex-col gap-1 text-[13px]">
+              @for (row of distribution(); track row.stars) {
+                <span class="flex items-center gap-2">
+                  {{ row.stars }}
+                  <span class="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
+                    ><span
+                      class="block h-full rounded-full bg-accent-600"
+                      [style.width.%]="row.pct"
+                    ></span
+                  ></span>
+                </span>
+              }
+            </div>
+          </div>
+          <span class="flex gap-2 text-caption text-text-secondary">
+            <app-icon name="shield-check" [size]="18" class="mt-0.5 text-success-fg" />Recenzije
+            ostavljaju samo roditelji koji su imali proslavu ovde.
+          </span>
+          @for (r of reviews(); track r.id) {
+            <article class="flex flex-col gap-2 border-t border-border py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="flex size-10 items-center justify-center rounded-full bg-primary-100 font-bold text-primary-800"
+                  >{{ initials(r.author) }}</span
+                >
+                <span class="flex flex-1 flex-col leading-5">
+                  <strong>{{ r.author }}</strong>
+                  <span class="text-[13px] text-text-muted"
+                    >Proslava u {{ reviewDate(r.date) }} · {{ r.kids }} dece,
+                    {{ r.childAge }} god.</span
+                  >
+                </span>
+                <strong class="flex items-center gap-1"
+                  ><app-icon name="star" [size]="16" filled class="text-accent-600" />{{
+                    r.rating
+                  }}</strong
+                >
+              </div>
+              <p>{{ r.text }}</p>
+              @if (r.reply) {
+                <div class="ml-4 rounded-md bg-surface-muted px-3 py-2.5">
+                  <span class="text-[13px] font-bold">Odgovor vlasnika</span><br />{{ r.reply }}
+                </div>
+              }
+            </article>
+          }
+          <button
+            type="button"
+            class="flex h-12 items-center justify-center rounded-md border-2 border-primary-200 font-bold text-primary-700 hover:bg-primary-50 desktop:self-start desktop:px-6"
+          >
+            Sve recenzije ({{ p.reviewCount }})
+          </button>
+        </section>
+
+        <!-- Location -->
+        <section aria-labelledby="vp-location" class="flex flex-col gap-3">
+          <h2 id="vp-location" class="text-[22px] desktop:text-h2-lg">Lokacija</h2>
+          <app-venue-map
+            class="h-[180px] rounded-lg border border-border desktop:h-[280px]"
+            [markers]="marker()"
+            [zoom]="15"
+            [center]="[p.lat, p.lng]"
+          />
+          <div class="flex flex-col gap-1">
+            <span
+              ><strong>{{ p.address }}</strong
+              >, {{ p.area }}, {{ city()?.name }}</span
+            >
+            @if (p.parking) {
+              <span class="flex items-center gap-2 text-text-secondary"
+                ><app-icon name="square-parking" [size]="18" />{{ p.parking }}</span
+              >
+            }
+            @if (p.transit) {
+              <span class="flex items-center gap-2 text-text-secondary"
+                ><app-icon name="route" [size]="18" />{{ p.transit }}</span
+              >
+            }
+          </div>
+          <a
+            [href]="'https://www.google.com/maps/search/?api=1&query=' + p.lat + ',' + p.lng"
+            target="_blank"
+            rel="noopener"
+            class="flex h-12 items-center justify-center gap-2 rounded-md border-2 border-primary-200 font-bold text-primary-700 no-underline hover:bg-primary-50 desktop:self-start desktop:px-6"
+          >
+            <app-icon name="external-link" [size]="20" />Otvori u Google mapama
+          </a>
+        </section>
+
+        <!-- Similar -->
+        <section aria-labelledby="vp-similar" class="flex flex-col gap-3">
+          <h2 id="vp-similar" class="text-[22px] desktop:text-h2-lg">Slični prostori u blizini</h2>
+          <div
+            class="-mx-4 flex [scrollbar-width:none] gap-3 overflow-x-auto px-4 desktop:mx-0 desktop:grid desktop:grid-cols-4 desktop:gap-4 desktop:px-0"
+          >
+            @for (s of similar(); track s.provider.id) {
+              <a
+                [routerLink]="['/prostor', s.provider.slug]"
+                [queryParams]="{ datum: date(), deca: kids() }"
+                class="flex w-[220px] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-surface text-text no-underline hover:border-border-strong hover:text-text desktop:w-auto"
+              >
+                <app-photo
+                  [photo]="s.provider.photos[0]"
+                  [showLabel]="false"
+                  class="h-[110px]"
+                  [iconSize]="24"
+                />
+                <span class="flex flex-col px-3 py-2.5 leading-[21px]">
+                  <strong>{{ s.provider.name }}</strong>
+                  <span class="text-caption text-text-muted"
+                    >{{ s.provider.area }} · {{ s.provider.rating.toFixed(1).replace('.', ',') }} ·
+                    {{ distance(s.km) }}</span
+                  >
+                  @if (s.free) {
+                    <span class="text-caption font-bold text-success-fg"
+                      >Slobodno {{ short(date()) }} u {{ s.free.start }}</span
+                    >
+                  } @else {
+                    <span class="text-caption font-bold text-text-muted"
+                      >Popunjeno {{ short(date()) }}</span
+                    >
+                  }
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      </main>
+
+      <!-- Booking card (desktop) -->
+      <aside aria-label="Rezervacija" class="sticky top-4 hidden w-[380px] shrink-0 desktop:block">
+        <div
+          class="flex flex-col gap-3.5 rounded-[20px] border border-border bg-surface p-6 shadow-[0_1px_2px_rgb(31_27_24/0.06),0_12px_32px_rgb(31_27_24/0.1)]"
+        >
+          <div class="flex items-baseline justify-between gap-2">
+            @if (price(); as pr) {
+              <span>
+                @if (pr.from) {
+                  <span class="text-text-muted">od </span>
+                }
+                <strong class="font-heading text-2xl">{{ din(pr.amount) }}</strong
+                ><span class="text-text-muted"> {{ pr.unit }}</span>
+              </span>
+            }
+            <app-rating
+              [value]="p.rating"
+              [count]="p.reviewCount"
+              [size]="16"
+              class="text-caption"
+            />
+          </div>
+          <div
+            class="grid grid-cols-2 overflow-hidden rounded-[14px] border-[1.5px] border-border-input"
+          >
+            <button
+              type="button"
+              class="flex min-h-[60px] flex-col items-start justify-center border-r-[1.5px] border-border px-3.5 py-1.5 text-left leading-5 hover:bg-surface-muted"
+              (click)="calendarOpen.set(true)"
+            >
+              <span class="text-[13px] font-semibold text-text-muted">DATUM</span
+              ><strong>{{ short(date()) }}</strong>
+            </button>
+            <a
+              href="#termini"
+              class="flex min-h-[60px] flex-col items-start justify-center px-3.5 py-1.5 text-left leading-5 text-text no-underline hover:bg-surface-muted hover:text-text"
+            >
+              <span class="text-[13px] font-semibold text-text-muted">TERMIN</span>
+              <strong [class.text-primary-600]="!selectedSlot()">{{
+                selectedSlot() ? range(selectedSlot()!.start, selectedSlot()!.end) : 'Izaberite'
+              }}</strong>
+            </a>
+            <a
+              href="#kalkulator"
+              class="col-span-2 flex min-h-[60px] flex-col items-start justify-center border-t-[1.5px] border-border px-3.5 py-1.5 text-left leading-5 text-text no-underline hover:bg-surface-muted hover:text-text"
+            >
+              <span class="text-[13px] font-semibold text-text-muted">PAKET</span
+              ><strong>{{ pkg()?.name }}</strong>
+            </a>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">Deca</span>
+            <app-counter
+              [value]="kids()"
+              (valueChange)="kids.set($event)"
+              [min]="1"
+              [max]="p.kidsCapacity"
+              decreaseLabel="Manje dece"
+              increaseLabel="Više dece"
+            />
+          </div>
+          @if (quote(); as q) {
+            <div class="flex flex-col gap-1.5 border-t border-surface-sunken pt-3">
+              @for (line of q.lines; track $index) {
+                <div class="flex justify-between">
+                  <span class="text-text-secondary">{{ line.label }}</span
+                  ><span class="tabular-nums">{{ din(line.amount) }}</span>
+                </div>
+              }
+              <div class="flex items-baseline justify-between">
+                <strong>Ukupno</strong
+                ><strong class="font-heading text-[26px] tabular-nums">{{ din(q.total) }}</strong>
+              </div>
+            </div>
+          }
+          <button
+            type="button"
+            class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+            (click)="send()"
+          >
+            {{ selectedSlot() ? 'Pošalji upit' : 'Izaberite termin' }}
+          </button>
+          <span class="text-center text-caption leading-5 text-text-secondary">
+            Još ništa ne plaćate. Kapara {{ din(p.deposit.amount) }} tek kad vlasnik prihvati.
+            Vlasnik obično odgovori za {{ p.responseHours }} sata.
+          </span>
+          <a
+            routerLink="/plan"
+            class="flex h-12 items-center justify-center gap-2 rounded-md font-bold text-primary-600 no-underline hover:bg-primary-50"
+          >
+            <app-icon name="plus" [size]="20" />Dodaj u plan proslave
+          </a>
+        </div>
+        <div
+          class="mt-3 flex gap-2.5 rounded-[14px] bg-surface-muted px-4 py-3.5 text-caption text-text-secondary"
+        >
+          <app-icon name="phone" [size]="20" class="text-primary-600" />
+          <span
+            >Imate pitanje? Pozovite:
+            <a [href]="tel(p.phone)" class="font-bold">{{ p.phone }}</a></span
+          >
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Sticky bottom bar (phone/tablet) -->
+  <div
+    class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 bg-surface px-4 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))] shadow-[0_-2px_16px_rgb(31_27_24/0.12)] desktop:hidden"
+  >
+    <a
+      href="#termini"
+      class="flex min-w-0 flex-1 flex-col text-left leading-5 text-text no-underline hover:text-text"
+      aria-label="Izmeni termin"
+    >
+      <strong class="font-heading text-xl leading-[26px]">{{ din(quote()?.total ?? 0) }}</strong>
+      <span class="truncate text-caption text-text-secondary underline">
+        {{ short(date())
+        }}{{
+          selectedSlot()
+            ? ' · ' + range(selectedSlot()!.start, selectedSlot()!.end)
+            : ' · izaberite termin'
+        }}
+      </span>
+    </a>
+    <button
+      type="button"
+      class="h-14 shrink-0 rounded-[14px] bg-primary-600 px-[22px] text-button font-bold text-white hover:bg-primary-700"
+      (click)="send()"
+    >
+      Pošalji upit
+    </button>
+  </div>
+
+  <!-- Full calendar -->
+  <app-sheet [(open)]="calendarOpen" heading="Slobodni dani" variant="bottom">
+    <app-month-calendar
+      [value]="date()"
+      (valueChange)="pickFromCalendar($event)"
+      [availability]="calendarAvailability()"
+    />
+    <button
+      sheetFooter
+      type="button"
+      class="h-14 w-full rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+      (click)="calendarOpen.set(false)"
+    >
+      Prikaži termine za {{ short(date()) }}
+    </button>
+  </app-sheet>
+} @else {
+  <div class="mx-auto max-w-[640px] px-4 py-16">
+    <app-empty-state
+      heading="Ovaj prostor ne postoji"
+      message="Možda je link pogrešan ili je prostor uklonjen."
+      illustration="empty-calendar"
+      headingLevel="h2"
+    >
+      <a routerLink="/" class="font-semibold">Na početnu</a>
+    </app-empty-state>
+  </div>
+}

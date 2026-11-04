@@ -1,0 +1,429 @@
+<!-- Header: phone -->
+<header
+  class="sticky top-0 z-30 flex items-center gap-1.5 border-b border-surface-sunken bg-surface pt-2 pr-2 pb-2.5 pl-3 tablet:hidden"
+>
+  <a
+    routerLink="/"
+    aria-label="Nazad na početnu"
+    class="flex h-12 w-11 items-center justify-center text-text"
+  >
+    <app-icon name="chevron-left" [size]="24" />
+  </a>
+  <button
+    type="button"
+    aria-label="Izmeni pretragu"
+    class="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-[18px] border-[1.5px] border-border-strong bg-surface py-1.5 pr-3 pl-4 text-left"
+    (click)="editOpen.set(true)"
+  >
+    <span class="flex min-w-0 flex-1 flex-col leading-5">
+      <strong class="truncate">{{ state.whenLabel() }}</strong>
+      <span class="truncate text-caption text-text-muted"
+        >{{ state.city().name }} · {{ state.whereLabel() }} · {{ criteria().kids }} dece</span
+      >
+    </span>
+    <app-icon name="pencil" [size]="20" class="text-primary-600" />
+  </button>
+  <a
+    routerLink="/sacuvano"
+    [attr.aria-label]="'Sačuvano, ' + session.favorites().length"
+    class="relative flex size-12 items-center justify-center text-text"
+  >
+    <app-icon name="heart" [size]="24" />
+    @if (session.favorites().length) {
+      <span
+        class="absolute top-1.5 right-1 h-[18px] min-w-[18px] rounded-full bg-primary-600 text-center text-xs leading-[18px] font-bold text-white"
+        >{{ session.favorites().length }}</span
+      >
+    }
+  </a>
+</header>
+
+<!-- Header: tablet and desktop -->
+<header class="sticky top-0 z-30 hidden border-b border-surface-sunken bg-surface tablet:block">
+  <div class="flex flex-wrap items-center justify-between gap-4 px-6 py-2.5 desktop:px-8">
+    <a
+      routerLink="/"
+      class="text-text no-underline hover:text-text"
+      aria-label="Slavljenik.rs, početna"
+      ><app-logo [size]="36" [textSize]="22"
+    /></a>
+    <button
+      type="button"
+      aria-label="Izmeni pretragu"
+      class="flex min-h-[52px] max-w-[560px] min-w-0 flex-1 items-center gap-3 rounded-full border-[1.5px] border-border-strong bg-surface py-1 pr-1.5 pl-[18px] text-left shadow-[0_1px_2px_rgb(31_27_24/0.05)] hover:border-primary-300"
+      (click)="editOpen.set(true)"
+    >
+      <app-icon name="search" [size]="20" class="text-primary-600" />
+      <span class="min-w-0 flex-1 truncate font-bold">{{ summary() }}</span>
+      <span
+        class="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary-50 px-4 font-bold text-primary-700"
+      >
+        <app-icon name="pencil" [size]="16" />Izmeni
+      </span>
+    </button>
+    <nav aria-label="Glavna" class="hidden items-center gap-1 desktop:flex">
+      <a
+        routerLink="/sacuvano"
+        class="inline-flex h-12 items-center gap-2 px-3 font-semibold text-text no-underline hover:text-text"
+      >
+        <app-icon name="heart" [size]="20" />Sačuvano ({{ session.favorites().length }})
+      </a>
+      <a
+        routerLink="/moje-proslave"
+        class="inline-flex h-12 items-center px-3 font-semibold text-text no-underline hover:text-text"
+        >Moje proslave</a
+      >
+      <a
+        routerLink="/prijava"
+        class="ml-1 inline-flex h-12 items-center rounded-md border-2 border-primary-200 px-[18px] font-semibold text-primary-700 no-underline hover:bg-primary-50"
+        >Prijava</a
+      >
+    </nav>
+  </div>
+</header>
+
+<!-- Phone and tablet filter row -->
+<div
+  class="flex [scrollbar-width:none] gap-2 overflow-x-auto border-b border-border bg-surface px-4 py-3 desktop:hidden"
+>
+  <button
+    appChip
+    [pressable]="false"
+    icon="sliders-horizontal"
+    [count]="activeFilters().length || undefined"
+    [selected]="false"
+    (click)="openFilters()"
+  >
+    Filteri
+  </button>
+  <app-select
+    class="w-[190px] shrink-0"
+    [options]="sortOptions"
+    [value]="filters().sort"
+    (valueChange)="setSort($event)"
+  />
+  @for (a of quickAmenities(); track a.id) {
+    <button appChip [selected]="filters().amenities.includes(a.id)" (click)="toggleQuick(a.id)">
+      {{ a.label }}
+    </button>
+  }
+</div>
+
+<div class="flex items-start">
+  <!-- Desktop filters -->
+  <aside
+    aria-label="Filteri"
+    class="sticky top-[73px] hidden max-h-[calc(100dvh-73px)] w-[300px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-surface-sunken py-6 pr-6 pl-8 desktop:flex"
+  >
+    <div class="flex items-center justify-between">
+      <h2 class="text-[22px]">Filteri</h2>
+      @if (activeFilters().length) {
+        <button
+          type="button"
+          class="min-h-12 font-semibold text-primary-600 hover:underline"
+          (click)="resetFilters()"
+        >
+          Poništi filtere
+        </button>
+      }
+    </div>
+    <app-results-filters
+      [filters]="filters()"
+      (filtersChange)="applyLive($event)"
+      [kids]="criteria().kids"
+      (kidsChange)="setKidsLive($event)"
+      [adults]="criteria().adults"
+      (adultsChange)="setAdultsLive($event)"
+    />
+  </aside>
+
+  <!-- List -->
+  <main
+    id="main"
+    class="min-w-0 flex-1 flex-col gap-4 px-4 pt-4 pb-32 tablet:px-6 tablet:pt-6 desktop:px-7 desktop:pb-12"
+    [class]="view() === 'map' ? 'hidden tablet:flex' : 'flex'"
+  >
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        @if (loading()) {
+          <h1
+            class="text-[22px] leading-7 desktop:text-[26px] desktop:leading-[34px]"
+            aria-live="polite"
+          >
+            Tražimo slobodne termine…
+          </h1>
+        } @else {
+          <h1
+            class="text-[22px] leading-7 desktop:text-[26px] desktop:leading-[34px]"
+            aria-live="polite"
+          >
+            {{ heading() }}
+          </h1>
+        }
+        <span class="text-caption text-text-muted tablet:text-body">
+          <span class="tablet:hidden">{{ subheading().where }}</span>
+          <span class="hidden tablet:inline">{{ subheading().full }}</span>
+        </span>
+      </div>
+      <div class="hidden items-center gap-2 desktop:flex">
+        <span class="text-caption text-text-muted">Poređaj:</span>
+        <app-select
+          class="w-[200px]"
+          [options]="sortOptions"
+          [value]="filters().sort"
+          (valueChange)="setSort($event)"
+        />
+      </div>
+    </div>
+
+    @if (activeFilters().length) {
+      <div class="hidden flex-wrap items-center gap-2 tablet:flex">
+        @for (chip of activeFilters(); track chip.label) {
+          <button
+            appRemovableChip
+            [attr.aria-label]="'Ukloni filter ' + chip.label"
+            (click)="chip.remove()"
+          >
+            {{ chip.label }}
+          </button>
+        }
+        <button
+          type="button"
+          class="h-12 px-2 font-semibold text-primary-600 hover:underline"
+          (click)="resetFilters()"
+        >
+          Obriši sve
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      @for (i of [1, 2, 3]; track i) {
+        <div
+          class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface tablet:flex-row"
+          aria-hidden="true"
+        >
+          <app-skeleton
+            class="h-[200px] rounded-none! tablet:h-auto tablet:min-h-[220px] tablet:w-[240px]"
+          />
+          <div class="flex flex-1 flex-col gap-2.5 p-4">
+            <app-skeleton class="h-5 w-[60%]" />
+            <app-skeleton class="h-3.5 w-[40%]" />
+            <div class="flex gap-2">
+              <app-skeleton class="h-11 w-28 rounded-md!" /><app-skeleton
+                class="h-11 w-28 rounded-md!"
+              />
+            </div>
+            <app-skeleton class="ml-auto h-6 w-1/3" />
+          </div>
+        </div>
+      }
+    } @else if (!available().length) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-lg bg-surface-muted px-4 py-8 text-center"
+      >
+        <app-illustration name="empty-calendar" />
+        <h2 class="font-sans text-xl font-bold">Sve je zauzeto za ovu pretragu</h2>
+        <p class="max-w-[440px] text-text-secondary">
+          {{ subheading().where }}{{ criteria().date ? ', ' + state.whenLabel() : '' }} — nema
+          slobodnog prostora. Probajte jednu od ovih izmena:
+        </p>
+        <div class="flex w-full max-w-[440px] flex-col gap-2">
+          @for (s of suggestions(); track s.title) {
+            <button
+              type="button"
+              class="flex min-h-16 items-center justify-between gap-3 rounded-md border border-border bg-surface px-4 text-left hover:border-primary-600"
+              (click)="s.apply()"
+            >
+              <span class="flex flex-col"
+                ><strong>{{ s.title }}</strong
+                ><span class="text-caption text-text-muted">{{ s.note }}</span></span
+              >
+              <app-icon name="chevron-right" [size]="20" class="text-primary-600" />
+            </button>
+          }
+        </div>
+      </div>
+      @for (r of results(); track r.provider.id) {
+        <app-venue-card
+          [result]="r"
+          [kids]="criteria().kids"
+          (hover)="hoverId.set($event)"
+          [highlighted]="hoverId() === r.provider.id"
+        />
+      }
+    } @else {
+      @for (r of visible(); track r.provider.id) {
+        <app-venue-card
+          [result]="r"
+          [kids]="criteria().kids"
+          [highlighted]="hoverId() === r.provider.id"
+          (hover)="hoverId.set($event)"
+        />
+      }
+      @if (results().length > visible().length) {
+        <button
+          type="button"
+          class="h-14 rounded-[14px] border-2 border-primary-200 bg-surface font-bold text-primary-700 hover:bg-primary-50 tablet:self-center tablet:px-6"
+          (click)="limit.set(limit() + 6)"
+        >
+          Prikaži još {{ results().length - visible().length }}
+        </button>
+      }
+    }
+
+    @if (compare.ids().length) {
+      <div
+        role="region"
+        aria-label="Poređenje"
+        class="sticky bottom-24 z-20 flex flex-wrap items-center gap-3 rounded-lg bg-ink py-2.5 pr-2.5 pl-[18px] text-white shadow-window tablet:bottom-4"
+      >
+        <span class="min-w-[200px] flex-1">
+          Izabrano za poređenje: <strong>{{ compareNames() }}</strong>
+          @if (compare.ids().length < 2) {
+            · izaberite još 1–2
+          }
+        </span>
+        <button
+          type="button"
+          class="h-11 rounded-[10px] px-3.5 font-bold text-primary-200 hover:bg-white/10"
+          (click)="compare.clear()"
+        >
+          Obriši
+        </button>
+        <a
+          routerLink="/uporedi"
+          class="inline-flex h-11 items-center rounded-[10px] px-[18px] font-bold no-underline"
+          [class]="
+            compare.ids().length > 1
+              ? 'bg-primary-600 text-white hover:bg-primary-700 hover:text-white'
+              : 'pointer-events-none bg-text-secondary text-border-strong'
+          "
+          [attr.aria-disabled]="compare.ids().length < 2 || null"
+          >Uporedi ({{ compare.ids().length }})</a
+        >
+      </div>
+    }
+  </main>
+
+  <!-- Map: tablet/desktop column, phone full screen -->
+  <aside
+    aria-label="Mapa"
+    class="top-[73px] w-full shrink-0 tablet:sticky tablet:h-[calc(100dvh-73px)] tablet:w-[45%] tablet:p-4 tablet:pl-0 desktop:w-[420px] desktop:pr-8"
+    [class]="view() === 'list' ? 'hidden tablet:block' : 'block'"
+  >
+    <div
+      class="relative h-[calc(100dvh-140px)] overflow-hidden tablet:h-full tablet:rounded-[20px] tablet:border tablet:border-border"
+    >
+      <app-venue-map
+        #map
+        class="size-full"
+        [markers]="markers()"
+        [selectedId]="mapSelected()"
+        (selectedIdChange)="selectedId.set($event)"
+      />
+      <div
+        class="absolute bottom-3 left-3 z-[400] hidden flex-wrap gap-x-3 gap-y-1.5 rounded-md bg-white/95 px-3 py-2 text-[13px] text-text-secondary tablet:flex"
+      >
+        <span class="flex items-center gap-[5px]"
+          ><span class="size-3 rounded-full bg-primary-600"></span>Izabrano</span
+        >
+        <span class="flex items-center gap-[5px]"
+          ><span
+            class="size-3 rounded-full border border-dashed border-text-disabled bg-surface-sunken"
+          ></span
+          >Nema termina</span
+        >
+      </div>
+      @if (selectedResult(); as r) {
+        <a
+          [routerLink]="['/prostor', r.provider.slug]"
+          [queryParams]="{ datum: r.days[0]?.date ?? criteria().date, deca: criteria().kids }"
+          class="absolute inset-x-3 bottom-24 z-[400] flex items-center gap-3 rounded-lg bg-surface p-2.5 text-text no-underline shadow-window hover:text-text tablet:hidden"
+        >
+          <app-photo
+            [photo]="r.provider.photos[0]"
+            [showLabel]="false"
+            class="size-[88px] shrink-0 rounded-md"
+            [iconSize]="24"
+          />
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <strong class="text-body-lg">{{ r.provider.name }}</strong>
+            <span class="text-caption text-text-muted"
+              >{{ r.provider.area }} · {{ r.provider.rating.toFixed(1).replace('.', ',') }} ({{
+                r.provider.reviewCount
+              }}) · do {{ r.provider.kidsCapacity }} dece</span
+            >
+            @if (r.days[0]; as d) {
+              <span class="text-caption font-semibold text-success-fg">
+                @for (s of d.slots.slice(0, 2); track s.id; let last = $last) {
+                  {{ range(s.start, s.end) }}{{ last ? '' : ' · ' }}
+                }
+              </span>
+            } @else {
+              <span class="text-caption font-semibold text-text-muted">Nema termina tog dana</span>
+            }
+            <span>
+              <span class="text-caption text-text-muted">{{ priceOf(r).from ? 'od ' : '' }}</span
+              ><strong class="font-heading">{{ din(priceOf(r).amount) }}</strong>
+              <span class="text-caption text-text-muted"> {{ priceOf(r).unit }}</span>
+            </span>
+          </span>
+          <app-icon name="chevron-right" [size]="20" class="text-text-muted" />
+        </a>
+      }
+    </div>
+  </aside>
+</div>
+
+<!-- Phone: list / map switch -->
+<div
+  role="group"
+  aria-label="Prikaz"
+  class="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 rounded-full bg-ink p-1 shadow-[0_8px_24px_rgb(31_27_24/0.28)] tablet:hidden"
+>
+  <button
+    type="button"
+    class="flex h-12 items-center gap-1.5 rounded-full px-[18px] font-bold"
+    [class]="view() === 'list' ? 'bg-white text-text' : 'text-white'"
+    [attr.aria-pressed]="view() === 'list'"
+    (click)="view.set('list')"
+  >
+    <app-icon name="list" [size]="20" />Lista
+  </button>
+  <button
+    type="button"
+    class="flex h-12 items-center gap-1.5 rounded-full px-[18px] font-bold"
+    [class]="view() === 'map' ? 'bg-white text-text' : 'text-white'"
+    [attr.aria-pressed]="view() === 'map'"
+    (click)="showMap()"
+  >
+    <app-icon name="map" [size]="20" />Mapa
+  </button>
+</div>
+
+<!-- Edit search -->
+<app-sheet [(open)]="editOpen" heading="Izmeni pretragu" variant="bottom">
+  <app-search-form inline [showHint]="false" (submitted)="afterEdit()" />
+</app-sheet>
+
+<!-- Filters (phone and tablet) -->
+<app-sheet [(open)]="filtersOpen" heading="Filteri">
+  <app-results-filters [(filters)]="draft" [(kids)]="draftKids" [(adults)]="draftAdults" />
+  <ng-container sheetFooter>
+    <button
+      type="button"
+      class="h-14 rounded-md px-4 font-semibold text-text-secondary"
+      (click)="draft.set({ ages: [], amenities: [], sort: draft().sort })"
+    >
+      Poništi
+    </button>
+    <button
+      type="button"
+      class="h-14 flex-1 rounded-md bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+      (click)="applyDraft()"
+    >
+      Prikaži {{ resultsLabel(draftCount()) }}
+    </button>
+  </ng-container>
+</app-sheet>
