@@ -1,0 +1,309 @@
+import { InquiryStatus } from '../shared/domain/inquiry-status';
+import { PhotoData } from '../shared/ui/media/photo';
+
+// ── Catalog ────────────────────────────────────────────────────────────────
+
+export interface District {
+  id: string;
+  slug: string;
+  name: string;
+  /** "na Limanu", "u Centru" */
+  locative: string;
+}
+
+export interface City {
+  id: string;
+  slug: string;
+  name: string;
+  /** "u Novom Sadu" */
+  locative: string;
+  /** Open for parents. Providers can sign up in any city. */
+  open: boolean;
+  openedAt?: string;
+  lat: number;
+  lng: number;
+  districts: District[];
+  /** Interested parents while the city isn't open. */
+  waitlist: number;
+}
+
+export type ProviderCategory = 'venue' | 'cake' | 'catering' | 'animator' | 'photo' | 'decor';
+
+export interface CategoryMeta {
+  label: string;
+  plural: string;
+  icon: string;
+  /** "rođendaonice" in "Rođendaonice na Limanu" */
+  slug: string;
+}
+
+export const CATEGORY_META: Record<ProviderCategory, CategoryMeta> = {
+  venue: {
+    label: 'Rođendaonica',
+    plural: 'Rođendaonice',
+    icon: 'party-popper',
+    slug: 'rodjendaonice',
+  },
+  cake: { label: 'Torte', plural: 'Torte', icon: 'cake', slug: 'torte' },
+  catering: { label: 'Ketering', plural: 'Ketering', icon: 'utensils', slug: 'ketering' },
+  animator: { label: 'Animatori', plural: 'Animatori', icon: 'drama', slug: 'animatori' },
+  photo: { label: 'Fotografi', plural: 'Fotografi', icon: 'camera', slug: 'fotografi' },
+  decor: { label: 'Dekoracija', plural: 'Dekoracija', icon: 'sparkles', slug: 'dekoracija' },
+};
+
+export interface Amenity {
+  id: string;
+  label: string;
+  icon: string;
+  /** Shown as a filter on search. */
+  filter: boolean;
+}
+
+export type AgeGroup = 'toddler' | 'preschool' | 'school' | 'teen';
+
+export const AGE_GROUPS: { id: AgeGroup; label: string; min: number; max: number }[] = [
+  { id: 'toddler', label: 'Do 3 god.', min: 0, max: 3 },
+  { id: 'preschool', label: '4–6 god.', min: 4, max: 6 },
+  { id: 'school', label: '7–10 god.', min: 7, max: 10 },
+  { id: 'teen', label: '11+ god.', min: 11, max: 99 },
+];
+
+// ── Providers ──────────────────────────────────────────────────────────────
+
+export type PricingModel = 'perChild' | 'flat';
+
+export interface PackageOption {
+  id: string;
+  name: string;
+  pricing: PricingModel;
+  price: number;
+  minKids: number;
+  maxKids?: number;
+  durationHours: number;
+  includes: string[];
+  popular?: boolean;
+}
+
+export interface Extra {
+  id: string;
+  name: string;
+  price: number;
+  /** "2 kg", "1 sat" */
+  note?: string;
+}
+
+export interface Rule {
+  label: string;
+  /** "naknada za serviranje 500 din" */
+  note?: string;
+  allowed: boolean | null;
+}
+
+export interface DepositPolicy {
+  amount: number;
+  /** Days after the owner accepts. */
+  dueDays: number;
+  /** Free cancellation until this many days before the party. */
+  freeCancelDays: number;
+  /** Number of children can change until this many days before. */
+  changeKidsDays: number;
+  /** Remaining amount is paid on the day. */
+  payOnDay: string;
+}
+
+export interface SlotTemplate {
+  start: string; // "17:00"
+  end: string;
+}
+
+/** 0 = Monday … 6 = Sunday. An empty list means closed that weekday. */
+export type WeeklySchedule = SlotTemplate[][];
+
+export type ProviderStatus = 'draft' | 'review' | 'returned' | 'published' | 'paused';
+
+export interface ServiceInfo {
+  /** Orders per day the shop accepts. */
+  dailyCapacity: number;
+  delivery: string;
+  leadDays: number;
+  priceFrom: number;
+  priceUnit: string;
+}
+
+export interface Provider {
+  id: string;
+  slug: string;
+  name: string;
+  category: ProviderCategory;
+  cityId: string;
+  districtId: string;
+  /** "Liman 2" */
+  area: string;
+  address: string;
+  lat: number;
+  lng: number;
+  phone: string;
+  ownerId?: string;
+  status: ProviderStatus;
+  sponsored: boolean;
+  rating: number;
+  reviewCount: number;
+  tagline: string;
+  photos: PhotoData[];
+  kidsCapacity: number;
+  adultsCapacity: number;
+  minAge: number;
+  maxAge: number;
+  amenityIds: string[];
+  /** Extra highlight lines, e.g. "Dvorište · ograđeno, 120 m²". */
+  facts: { icon: string; title: string; note: string }[];
+  packages: PackageOption[];
+  extras: Extra[];
+  rules: Rule[];
+  deposit: DepositPolicy;
+  schedule: WeeklySchedule;
+  /** Usual reply time in hours. */
+  responseHours: number;
+  /** 0–1, share of slots already taken offline in the seed. */
+  occupancy: number;
+  service?: ServiceInfo;
+  profileCompletion: number;
+  createdAt: string;
+  /** Admin: number of changes waiting for review. */
+  pendingChanges?: number;
+  transit?: string;
+  parking?: string;
+}
+
+// ── Calendar ───────────────────────────────────────────────────────────────
+
+export type BlockKind = 'booked' | 'closed';
+
+/** A slot the owner marked by hand (booked by phone, or closed). No slot = the whole day. */
+export interface CalendarBlock {
+  id: string;
+  providerId: string;
+  date: string;
+  start?: string;
+  kind: BlockKind;
+  note?: string;
+}
+
+// ── Inquiries ──────────────────────────────────────────────────────────────
+
+export interface InquiryEvent {
+  at: string;
+  text: string;
+  actor: 'parent' | 'provider' | 'system';
+}
+
+export interface InquiryMessage {
+  at: string;
+  from: 'parent' | 'provider';
+  text: string;
+}
+
+export interface ChangeRequest {
+  kidsFrom: number;
+  kidsTo: number;
+  priceDelta: number;
+  requestedAt: string;
+  status: 'pending' | 'accepted' | 'declined';
+}
+
+export interface Inquiry {
+  id: string;
+  /** Tracking link token, /pracenje/:token */
+  token: string;
+  providerId: string;
+  packageId: string;
+  extraIds: string[];
+  date: string;
+  start: string;
+  end: string;
+  kids: number;
+  adults: number;
+  childName: string;
+  childAge: number;
+  parentName: string;
+  parentPhone: string;
+  message?: string;
+  status: InquiryStatus;
+  createdAt: string;
+  respondBy: string;
+  seenAt?: string;
+  acceptedAt?: string;
+  depositDueAt?: string;
+  depositPaidAt?: string;
+  paidInFullAt?: string;
+  cancelledAt?: string;
+  declineReason?: string;
+  total: number;
+  deposit: number;
+  history: InquiryEvent[];
+  messages: InquiryMessage[];
+  changeRequest?: ChangeRequest;
+  reviewed?: boolean;
+}
+
+// ── People ─────────────────────────────────────────────────────────────────
+
+export interface Owner {
+  id: string;
+  name: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  providerIds: string[];
+}
+
+export interface Review {
+  id: string;
+  providerId: string;
+  author: string;
+  date: string;
+  kids: number;
+  childAge: number;
+  rating: number;
+  text: string;
+  reply?: string;
+  status: 'published' | 'pending' | 'hidden';
+}
+
+// ── Subscription ───────────────────────────────────────────────────────────
+
+export type PlanId = 'free' | 'trial' | 'pro-monthly' | 'pro-yearly';
+
+export interface Invoice {
+  id: string;
+  number: string;
+  date: string;
+  amount: number;
+  status: 'paid' | 'open' | 'overdue';
+  plan: PlanId;
+}
+
+export interface Subscription {
+  ownerId: string;
+  plan: PlanId;
+  /** Paid until / trial ends. */
+  until: string;
+  autoRenew: boolean;
+  card?: { brand: string; last4: string; expires: string };
+  invoices: Invoice[];
+}
+
+// ── Session ────────────────────────────────────────────────────────────────
+
+export type DemoRole = 'parent' | 'owner' | 'admin';
+
+export interface Session {
+  role: DemoRole;
+  ownerId: string;
+  /** The provider the owner is looking at in the panel. */
+  activeProviderId: string;
+  ownerSignedIn: boolean;
+  /** The parent proved this phone with an SMS code (for Moje proslave). */
+  parentPhone?: string;
+  favorites: string[];
+}

@@ -1,0 +1,545 @@
+import { CalendarBlock, Inquiry, InquiryEvent, Provider, Review } from '../../core/models';
+import { InquiryStatus } from '../../shared/domain/inquiry-status';
+import { quote } from '../../core/domain/pricing';
+import { addDays, nextWeekday, timestampAt, weekday } from '../../shared/util/dates';
+import { chance, token } from './random';
+
+export const JELENA_PHONE = '64 123 4567';
+
+interface InquiryInput {
+  id: string;
+  provider: Provider;
+  date: string;
+  slotIndex: number;
+  packageId: string;
+  kids: number;
+  adults: number;
+  childName: string;
+  childAge: number;
+  parentName: string;
+  parentPhone?: string;
+  message?: string;
+  status: InquiryStatus;
+  createdAt: string;
+  acceptedAt?: string;
+  depositDueAt?: string;
+  depositPaidAt?: string;
+  paidInFullAt?: string;
+  cancelledAt?: string;
+  declineReason?: string;
+  extraIds?: string[];
+  reviewed?: boolean;
+}
+
+function hoursAfter(timestamp: string, hours: number): string {
+  return new Date(new Date(timestamp).getTime() + hours * 3_600_000).toISOString();
+}
+
+export function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * 60_000).toISOString();
+}
+
+function inquiry(i: InquiryInput): Inquiry {
+  const templates = i.provider.schedule[weekday(i.date)];
+  const slot = templates[Math.min(i.slotIndex, templates.length - 1)] ?? {
+    start: '17:00',
+    end: '19:00',
+  };
+  const q = quote(i.provider, i.packageId, i.kids, i.adults, i.extraIds);
+  const history: InquiryEvent[] = [{ at: i.createdAt, text: 'Upit je poslat', actor: 'parent' }];
+  if (i.status !== 'New') {
+    history.push({
+      at: hoursAfter(i.createdAt, 0.3),
+      text: 'Vlasnik je pročitao upit',
+      actor: 'provider',
+    });
+  }
+  if (i.acceptedAt) {
+    history.push({ at: i.acceptedAt, text: 'Vlasnik je prihvatio upit', actor: 'provider' });
+  }
+  if (i.depositPaidAt) {
+    history.push({
+      at: i.depositPaidAt,
+      text: `Kapara od ${q.deposit.toLocaleString('sr-Latn')} din je primljena`,
+      actor: 'provider',
+    });
+  }
+  if (i.paidInFullAt) {
+    history.push({ at: i.paidInFullAt, text: 'Plaćeno u celosti', actor: 'provider' });
+  }
+  if (i.status === 'Declined') {
+    history.push({
+      at: hoursAfter(i.createdAt, 2),
+      text: 'Vlasnik je odbio upit',
+      actor: 'provider',
+    });
+  }
+  if (i.status === 'Expired') {
+    history.push({
+      at: hoursAfter(i.createdAt, 24),
+      text: 'Upit je istekao bez odgovora',
+      actor: 'system',
+    });
+  }
+  if (i.cancelledAt) {
+    history.push({ at: i.cancelledAt, text: 'Proslava je otkazana', actor: 'parent' });
+  }
+  if (i.status === 'Completed') {
+    history.push({
+      at: timestampAt(i.date, Number(slot.end.slice(0, 2))),
+      text: 'Proslava je održana',
+      actor: 'system',
+    });
+  }
+  return {
+    id: i.id,
+    token: token(i.id),
+    providerId: i.provider.id,
+    packageId: i.packageId,
+    extraIds: i.extraIds ?? [],
+    date: i.date,
+    start: slot.start,
+    end: slot.end,
+    kids: i.kids,
+    adults: i.adults,
+    childName: i.childName,
+    childAge: i.childAge,
+    parentName: i.parentName,
+    parentPhone: i.parentPhone ?? '63 555 01' + String(Math.floor(chance(i.id) * 90) + 10),
+    message: i.message,
+    status: i.status,
+    createdAt: i.createdAt,
+    respondBy: hoursAfter(i.createdAt, 24),
+    seenAt: i.status === 'New' ? undefined : hoursAfter(i.createdAt, 0.3),
+    acceptedAt: i.acceptedAt,
+    depositDueAt: i.depositDueAt,
+    depositPaidAt: i.depositPaidAt,
+    paidInFullAt: i.paidInFullAt,
+    cancelledAt: i.cancelledAt,
+    declineReason: i.declineReason,
+    total: q.total,
+    deposit: q.deposit,
+    history,
+    messages: i.message ? [{ at: i.createdAt, from: 'parent', text: i.message }] : [],
+    reviewed: i.reviewed,
+  };
+}
+
+export function buildInquiries(today: string, providers: Provider[]): Inquiry[] {
+  const p = (id: string) => providers.find((x) => x.id === id)!;
+  const ll = p('lunapark-liman');
+  const ld = p('lunapark-detelinara');
+  const sat = nextWeekday(today, 5, false);
+  const sun = addDays(sat, 1);
+  const tomorrow = addDays(today, 1);
+  const yesterday = addDays(today, -1);
+
+  const list: Inquiry[] = [
+    inquiry({
+      id: 'q-jelena',
+      provider: ll,
+      date: sat,
+      slotIndex: 3,
+      packageId: 'animator',
+      kids: 15,
+      adults: 10,
+      childName: 'Luka',
+      childAge: 6,
+      parentName: 'Jelena Marković',
+      parentPhone: JELENA_PHONE,
+      message: 'Tema je svemir, dolazi i jedna beba.',
+      status: 'New',
+      createdAt: minutesAgo(20),
+    }),
+    inquiry({
+      id: 'q-ana',
+      provider: ll,
+      date: sun,
+      slotIndex: 0,
+      packageId: 'osnovni',
+      kids: 12,
+      adults: 8,
+      childName: 'Mia',
+      childAge: 4,
+      parentName: 'Ana Petrović',
+      status: 'New',
+      createdAt: minutesAgo(120),
+    }),
+    inquiry({
+      id: 'q-ivana',
+      provider: ll,
+      date: addDays(sun, 7),
+      slotIndex: 2,
+      packageId: 'animator',
+      kids: 20,
+      adults: 12,
+      childName: 'Nina',
+      childAge: 7,
+      parentName: 'Ivana Đorđević',
+      status: 'Seen',
+      createdAt: timestampAt(yesterday, 18, 2),
+    }),
+    inquiry({
+      id: 'q-milica',
+      provider: ll,
+      date: addDays(sat, 7),
+      slotIndex: 1,
+      packageId: 'animator',
+      kids: 14,
+      adults: 10,
+      childName: 'Sofija',
+      childAge: 5,
+      parentName: 'Milica Jovanović',
+      status: 'AwaitingDeposit',
+      createdAt: timestampAt(addDays(today, -3), 10, 15),
+      acceptedAt: timestampAt(addDays(today, -2), 9, 40),
+      depositDueAt: timestampAt(tomorrow, 20, 0),
+    }),
+    inquiry({
+      id: 'q-sara',
+      provider: ll,
+      date: addDays(sat, 14),
+      slotIndex: 3,
+      packageId: 'animator',
+      kids: 15,
+      adults: 12,
+      childName: 'Andrej',
+      childAge: 8,
+      parentName: 'Sara Ilić',
+      status: 'DepositPaid',
+      createdAt: timestampAt(addDays(today, -12), 12, 0),
+      acceptedAt: timestampAt(addDays(today, -12), 15, 30),
+      depositPaidAt: timestampAt(addDays(today, -10), 11, 5),
+    }),
+    inquiry({
+      id: 'q-petar',
+      provider: ll,
+      date: tomorrow,
+      slotIndex: 1,
+      packageId: 'animator',
+      kids: 18,
+      adults: 14,
+      childName: 'Petar',
+      childAge: 7,
+      parentName: 'Jovana Nikolić',
+      status: 'DepositPaid',
+      createdAt: timestampAt(addDays(today, -20), 9, 0),
+      acceptedAt: timestampAt(addDays(today, -20), 11, 0),
+      depositPaidAt: timestampAt(addDays(today, -18), 16, 20),
+    }),
+    inquiry({
+      id: 'q-teodora',
+      provider: ll,
+      date: tomorrow,
+      slotIndex: 3,
+      packageId: 'ceo-prostor',
+      kids: 20,
+      adults: 20,
+      childName: 'Teodora',
+      childAge: 5,
+      parentName: 'Marko Stojanović',
+      status: 'PaidInFull',
+      createdAt: timestampAt(addDays(today, -25), 20, 10),
+      acceptedAt: timestampAt(addDays(today, -24), 8, 30),
+      depositPaidAt: timestampAt(addDays(today, -22), 13, 0),
+      paidInFullAt: timestampAt(addDays(today, -3), 10, 0),
+    }),
+    inquiry({
+      id: 'q-vuk',
+      provider: ll,
+      date: sun,
+      slotIndex: 2,
+      packageId: 'osnovni',
+      kids: 12,
+      adults: 10,
+      childName: 'Vuk',
+      childAge: 4,
+      parentName: 'Tamara Lukić',
+      status: 'DepositPaid',
+      createdAt: timestampAt(addDays(today, -9), 19, 45),
+      acceptedAt: timestampAt(addDays(today, -9), 21, 0),
+      depositPaidAt: timestampAt(addDays(today, -8), 9, 30),
+    }),
+    inquiry({
+      id: 'q-nikola',
+      provider: ll,
+      date: addDays(today, -10),
+      slotIndex: 2,
+      packageId: 'animator',
+      kids: 16,
+      adults: 12,
+      childName: 'Ognjen',
+      childAge: 6,
+      parentName: 'Nikola Babić',
+      status: 'Completed',
+      createdAt: timestampAt(addDays(today, -40), 14, 0),
+      acceptedAt: timestampAt(addDays(today, -40), 16, 0),
+      depositPaidAt: timestampAt(addDays(today, -38), 10, 0),
+      paidInFullAt: timestampAt(addDays(today, -10), 17, 0),
+    }),
+    inquiry({
+      id: 'q-dragana',
+      provider: ll,
+      date: addDays(today, -17),
+      slotIndex: 0,
+      packageId: 'ceo-prostor',
+      kids: 22,
+      adults: 18,
+      childName: 'Hana',
+      childAge: 5,
+      parentName: 'Dragana Kostić',
+      status: 'Completed',
+      createdAt: timestampAt(addDays(today, -50), 11, 0),
+      acceptedAt: timestampAt(addDays(today, -50), 12, 0),
+      depositPaidAt: timestampAt(addDays(today, -48), 12, 0),
+      paidInFullAt: timestampAt(addDays(today, -17), 12, 30),
+    }),
+    inquiry({
+      id: 'q-stefan',
+      provider: ll,
+      date: addDays(sat, 7),
+      slotIndex: 4,
+      packageId: 'osnovni',
+      kids: 10,
+      adults: 6,
+      childName: 'Lana',
+      childAge: 9,
+      parentName: 'Stefan Ristić',
+      status: 'Declined',
+      declineReason: 'Termin je u međuvremenu zauzet telefonom.',
+      createdAt: timestampAt(addDays(today, -4), 13, 0),
+    }),
+    inquiry({
+      id: 'q-jovan',
+      provider: ll,
+      date: addDays(sun, 14),
+      slotIndex: 1,
+      packageId: 'animator',
+      kids: 14,
+      adults: 10,
+      childName: 'Uroš',
+      childAge: 6,
+      parentName: 'Jovan Pavlović',
+      status: 'Expired',
+      createdAt: timestampAt(addDays(today, -6), 22, 0),
+    }),
+    inquiry({
+      id: 'q-katarina',
+      provider: ll,
+      date: addDays(sat, 21),
+      slotIndex: 2,
+      packageId: 'animator',
+      kids: 13,
+      adults: 8,
+      childName: 'Dunja',
+      childAge: 5,
+      parentName: 'Katarina Simić',
+      status: 'CancelledRefunded',
+      createdAt: timestampAt(addDays(today, -15), 10, 0),
+      acceptedAt: timestampAt(addDays(today, -15), 12, 0),
+      depositPaidAt: timestampAt(addDays(today, -14), 9, 0),
+      cancelledAt: timestampAt(addDays(today, -5), 18, 0),
+    }),
+    inquiry({
+      id: 'q-bojan',
+      provider: ll,
+      date: addDays(today, -3),
+      slotIndex: 3,
+      packageId: 'osnovni',
+      kids: 11,
+      adults: 9,
+      childName: 'Matija',
+      childAge: 7,
+      parentName: 'Bojan Marić',
+      status: 'CancelledForfeited',
+      createdAt: timestampAt(addDays(today, -30), 10, 0),
+      acceptedAt: timestampAt(addDays(today, -30), 15, 0),
+      depositPaidAt: timestampAt(addDays(today, -28), 9, 0),
+      cancelledAt: timestampAt(addDays(today, -5), 8, 0),
+    }),
+    inquiry({
+      id: 'q-maja',
+      provider: ld,
+      date: sat,
+      slotIndex: 1,
+      packageId: 'animator',
+      kids: 13,
+      adults: 9,
+      childName: 'Iva',
+      childAge: 3,
+      parentName: 'Maja Kovač',
+      status: 'New',
+      createdAt: minutesAgo(65),
+    }),
+    // Jelena's earlier party, waiting for her review.
+    inquiry({
+      id: 'q-jelena-past',
+      provider: p('igraonica-baloncic'),
+      date: addDays(today, -32),
+      slotIndex: 3,
+      packageId: 'animator',
+      kids: 18,
+      adults: 12,
+      childName: 'Mila',
+      childAge: 4,
+      parentName: 'Jelena Marković',
+      parentPhone: JELENA_PHONE,
+      status: 'Completed',
+      createdAt: timestampAt(addDays(today, -60), 9, 0),
+      acceptedAt: timestampAt(addDays(today, -60), 11, 0),
+      depositPaidAt: timestampAt(addDays(today, -58), 10, 0),
+      paidInFullAt: timestampAt(addDays(today, -32), 19, 0),
+      reviewed: false,
+    }),
+  ];
+
+  const sara = list.find((i) => i.id === 'q-sara')!;
+  sara.changeRequest = {
+    kidsFrom: 15,
+    kidsTo: 18,
+    priceDelta: 3 * 1300,
+    requestedAt: minutesAgo(180),
+    status: 'pending',
+  };
+  const jelena = list.find((i) => i.id === 'q-jelena')!;
+  jelena.history.push({
+    at: jelena.createdAt,
+    text: 'Broj telefona je potvrđen SMS kodom',
+    actor: 'system',
+  });
+  return list;
+}
+
+const OFFLINE_NAMES = [
+  'Stefan, 5 god.',
+  'Ena, 6 god.',
+  'Lazar, 7 god.',
+  'Iva, 4 god.',
+  'Nikola, 8 god.',
+  'Sara, 5 god.',
+  'Pavle, 6 god.',
+  'Lena, 3 god.',
+  'Đorđe, 9 god.',
+  'Tara, 7 god.',
+];
+
+/** Parties Marija booked by phone, so her calendar looks like a real one. */
+export function buildBlocks(
+  today: string,
+  providers: Provider[],
+  inquiries: Inquiry[],
+): CalendarBlock[] {
+  const blocks: CalendarBlock[] = [];
+  for (const provider of providers.filter(
+    (p) => p.ownerId === 'marija' && p.category === 'venue',
+  )) {
+    for (let d = -14; d < 70; d++) {
+      const date = addDays(today, d);
+      const templates = provider.schedule[weekday(date)];
+      const weekend = weekday(date) >= 5;
+      for (const t of templates) {
+        const key = `${provider.id}|${date}|${t.start}`;
+        const taken = inquiries.some(
+          (q) => q.providerId === provider.id && q.date === date && q.start === t.start,
+        );
+        const c = chance('blk|' + key);
+        if (!taken && c < (weekend ? 0.32 : 0.12)) {
+          blocks.push({
+            id: 'b-' + key,
+            providerId: provider.id,
+            date,
+            start: t.start,
+            kind: 'booked',
+            note: `Telefonom · ${OFFLINE_NAMES[Math.floor(chance(key) * OFFLINE_NAMES.length)]}`,
+          });
+        }
+      }
+    }
+  }
+  // One closed day in two weeks (a Tuesday), to show "Zatvoreno".
+  const tuesday = nextWeekday(addDays(today, 10), 1);
+  blocks.push({
+    id: 'b-closed-1',
+    providerId: 'lunapark-liman',
+    date: tuesday,
+    kind: 'closed',
+    note: 'Krečenje',
+  });
+  blocks.push({
+    id: 'b-closed-2',
+    providerId: 'igraonica-baloncic',
+    date: nextWeekday(addDays(today, 3), 1),
+    kind: 'closed',
+    note: 'Zatvoreno',
+  });
+  return blocks;
+}
+
+const REVIEW_POOL: { rating: number; text: string }[] = [
+  {
+    rating: 5,
+    text: 'Sve je bilo savršeno organizovano, deca su uživala od prvog do poslednjeg minuta.',
+  },
+  { rating: 5, text: 'Animatori su divni i strpljivi. Sledeći rođendan opet ovde.' },
+  { rating: 4, text: 'Lep prostor i dobra hrana. Malo je bilo gužve na ulazu.' },
+  { rating: 5, text: 'Čisto, toplo i bezbedno. Roditelji su imali gde da sednu.' },
+  { rating: 4, text: 'Cena je bila tačno kao na sajtu, bez iznenađenja.' },
+  { rating: 3, text: 'Deca su se zabavila, ali je muzika bila preglasna.' },
+  { rating: 5, text: 'Vlasnica je odgovorila za sat vremena i sve dogovorila preko poruka.' },
+];
+
+const AUTHORS = [
+  'Milena S.',
+  'Ivan K.',
+  'Jovana T.',
+  'Nemanja R.',
+  'Tijana B.',
+  'Aleksandar M.',
+  'Snežana P.',
+  'Vladimir Đ.',
+];
+
+export function buildReviews(today: string, providers: Provider[]): Review[] {
+  const reviews: Review[] = [
+    {
+      id: 'r-baloncic-1',
+      providerId: 'igraonica-baloncic',
+      author: 'Jelena M.',
+      date: addDays(today, -20),
+      kids: 18,
+      childAge: 5,
+      rating: 5,
+      text: 'Animatorka je bila sjajna, deca nisu htela kući. Dvorište je ograđeno pa smo bili mirni. Jedina zamerka — parking se brzo popuni subotom.',
+      reply: 'Hvala, Jelena! Od novembra imamo još 4 mesta u dvorištu iza zgrade.',
+      status: 'published',
+    },
+    {
+      id: 'r-baloncic-2',
+      providerId: 'igraonica-baloncic',
+      author: 'Marko P.',
+      date: addDays(today, -50),
+      kids: 12,
+      childAge: 7,
+      rating: 4,
+      text: 'Sve po dogovoru, cena tačno kao na sajtu. Pica je mogla biti toplija.',
+      status: 'published',
+    },
+  ];
+  for (const provider of providers.filter((p) => p.reviewCount > 0)) {
+    for (let i = 0; i < 4; i++) {
+      const pool = REVIEW_POOL[Math.floor(chance(provider.id + i) * REVIEW_POOL.length)];
+      reviews.push({
+        id: `r-${provider.id}-${i}`,
+        providerId: provider.id,
+        author: AUTHORS[Math.floor(chance(provider.id + 'a' + i) * AUTHORS.length)],
+        date: addDays(today, -(8 + i * 17)),
+        kids: 10 + Math.floor(chance(provider.id + 'k' + i) * 15),
+        childAge: 3 + Math.floor(chance(provider.id + 'g' + i) * 7),
+        rating: pool.rating,
+        text: pool.text,
+        status: i === 3 && provider.id === 'lunapark-liman' ? 'pending' : 'published',
+      });
+    }
+  }
+  return reviews;
+}
