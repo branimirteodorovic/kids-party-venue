@@ -1,0 +1,653 @@
+@if (provider(); as p) {
+  @if (step() < 3) {
+    <!-- Header -->
+    <header
+      class="sticky top-0 z-30 flex flex-col gap-2 border-b border-surface-sunken bg-surface pt-1 pb-3"
+    >
+      <div class="mx-auto flex w-full max-w-[1040px] items-center justify-between px-1 tablet:px-4">
+        @if (step() > 0) {
+          <button
+            type="button"
+            class="flex size-12 items-center justify-center rounded-full hover:bg-surface-sunken"
+            [attr.aria-label]="'Nazad na korak ' + step()"
+            (click)="back()"
+          >
+            <app-icon name="chevron-left" [size]="24" />
+          </button>
+        } @else {
+          <span class="w-3"></span>
+        }
+        <span class="flex-1 truncate px-2 font-bold" [class.text-center]="step() > 0"
+          >Upit za {{ p.name }}</span
+        >
+        <button
+          type="button"
+          class="flex size-12 items-center justify-center rounded-full hover:bg-surface-sunken"
+          aria-label="Zatvori — uneto ostaje sačuvano"
+          (click)="close()"
+        >
+          <app-icon name="x" [size]="24" />
+        </button>
+      </div>
+      <div class="mx-auto w-full max-w-[1040px] px-4 tablet:hidden">
+        <span class="text-caption text-text-muted"
+          >Korak {{ step() + 1 }} od 3 ·
+          <strong class="text-text">{{ steps[step()].label }}</strong></span
+        >
+        <div
+          role="progressbar"
+          [attr.aria-valuenow]="step() + 1"
+          aria-valuemin="1"
+          aria-valuemax="3"
+          [attr.aria-label]="'Korak ' + (step() + 1) + ' od 3'"
+          class="mt-1.5 grid grid-cols-3 gap-1"
+        >
+          @for (s of steps; track $index) {
+            <span
+              class="h-1.5 rounded-full"
+              [class]="$index <= step() ? 'bg-primary-600' : 'bg-border'"
+            ></span>
+          }
+        </div>
+      </div>
+      <div class="mx-auto hidden w-full max-w-[1040px] px-6 tablet:block">
+        <app-steps [steps]="steps" [current]="step()" (stepSelect)="goTo($event)" />
+      </div>
+    </header>
+
+    <div
+      class="mx-auto flex max-w-[1040px] flex-col gap-8 px-4 pt-5 pb-40 tablet:px-6 tablet:pt-8 desktop:flex-row desktop:items-start desktop:pb-16"
+    >
+      <main id="main" class="flex min-w-0 flex-1 flex-col gap-6">
+        @switch (step()) {
+          <!-- Step 1: the party -->
+          @case (0) {
+            <h1 class="text-[26px] leading-8">Proverite proslavu</h1>
+            <section
+              aria-label="Izabrano"
+              class="overflow-hidden rounded-lg border border-border bg-surface desktop:hidden"
+            >
+              <div class="flex items-center gap-3 bg-surface-muted px-3.5 py-3">
+                <app-photo
+                  [photo]="p.photos[0]"
+                  [showLabel]="false"
+                  [showIcon]="false"
+                  class="size-14 shrink-0 rounded-md"
+                />
+                <span class="flex flex-col leading-5"
+                  ><strong>{{ p.name }}</strong
+                  ><span class="text-caption text-text-muted"
+                    >{{ p.area }} · {{ p.address }}</span
+                  ></span
+                >
+              </div>
+              <div
+                class="flex items-center gap-3 border-t border-surface-sunken py-2 pr-1.5 pl-3.5"
+              >
+                <app-icon name="calendar-days" [size]="20" class="text-text-muted" /><span
+                  class="flex-1"
+                  >{{ long(date()) }}</span
+                >
+                <a
+                  [routerLink]="['/prostor', p.slug]"
+                  [queryParams]="{ datum: date() }"
+                  class="inline-flex min-h-11 items-center px-2.5 font-semibold"
+                  >Promeni</a
+                >
+              </div>
+              <div
+                class="flex items-center gap-3 border-t border-surface-sunken py-2 pr-1.5 pl-3.5"
+              >
+                <app-icon name="clock" [size]="20" class="text-text-muted" /><span
+                  class="flex-1 tabular-nums"
+                  >{{ slot() ? range(slot()!.start, slot()!.end) : start() }}</span
+                >
+                <a
+                  [routerLink]="['/prostor', p.slug]"
+                  [queryParams]="{ datum: date() }"
+                  fragment="termini"
+                  class="inline-flex min-h-11 items-center px-2.5 font-semibold"
+                  >Promeni</a
+                >
+              </div>
+              <div
+                class="flex items-center gap-3 border-t border-surface-sunken py-2 pr-1.5 pl-3.5"
+              >
+                <app-icon name="gift" [size]="20" class="text-text-muted" />
+                <span class="flex-1 leading-5">
+                  {{ pkg()?.name }}<br />
+                  <span class="text-caption text-text-muted">
+                    {{ din(pkg()?.price ?? 0) }}
+                    {{
+                      pkg()?.pricing === 'perChild'
+                        ? 'po detetu · min. ' + pkg()?.minKids + ' dece'
+                        : 'paket'
+                    }}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  class="inline-flex min-h-11 items-center px-2.5 font-semibold text-primary-600"
+                  (click)="packageOpen.set(true)"
+                >
+                  Promeni
+                </button>
+              </div>
+            </section>
+
+            <section aria-label="Gosti" class="flex flex-col gap-1">
+              <div class="flex min-h-16 items-center justify-between">
+                <span class="flex flex-col leading-5"
+                  ><strong class="text-body-lg">Deca</strong
+                  ><span class="text-caption text-text-muted">uključujući slavljenika</span></span
+                >
+                <app-counter
+                  [value]="kids()"
+                  (valueChange)="kids.set($event)"
+                  [min]="1"
+                  [max]="p.kidsCapacity"
+                  decreaseLabel="Manje dece"
+                  increaseLabel="Više dece"
+                />
+              </div>
+              <div
+                class="flex min-h-16 items-center justify-between border-t border-surface-sunken"
+              >
+                <span class="flex flex-col leading-5"
+                  ><strong class="text-body-lg">Odrasli</strong
+                  ><span class="text-caption text-text-muted"
+                    >besplatno, do {{ p.adultsCapacity }}</span
+                  ></span
+                >
+                <app-counter
+                  [value]="adults()"
+                  (valueChange)="adults.set($event)"
+                  [max]="p.adultsCapacity"
+                  decreaseLabel="Manje odraslih"
+                  increaseLabel="Više odraslih"
+                />
+              </div>
+            </section>
+
+            <fieldset class="flex flex-col gap-2.5">
+              <legend class="pb-2.5 text-body-lg font-bold">Koliko godina puni slavljenik?</legend>
+              <div role="radiogroup" class="grid grid-cols-6 gap-2 tablet:grid-cols-12">
+                @for (a of ages; track a) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="childAge() === a"
+                    class="h-12 rounded-md text-body-lg"
+                    [class]="
+                      childAge() === a
+                        ? 'border-2 border-primary-600 bg-primary-600 font-bold text-white'
+                        : ageError()
+                          ? 'border-2 border-danger-fg font-semibold'
+                          : 'border-[1.5px] border-border-input bg-surface font-semibold hover:border-primary-600'
+                    "
+                    (click)="childAge.set(a); ageError.set(false)"
+                  >
+                    {{ a }}
+                  </button>
+                }
+              </div>
+              @if (ageError()) {
+                <span class="flex items-start gap-1.5 text-danger-fg" role="alert"
+                  ><app-icon name="circle-alert" [size]="20" class="mt-0.5" />Izaberite koliko
+                  godina puni, da vlasnik pripremi pravi program.</span
+                >
+              }
+            </fieldset>
+
+            <app-field
+              label="Ime slavljenika"
+              for="iq-child"
+              optional
+              hint="Ide na pozivnicu i u poruku vlasniku."
+            >
+              <input
+                appInput
+                id="iq-child"
+                placeholder="npr. Luka"
+                [value]="childName()"
+                (input)="childName.set($any($event.target).value)"
+              />
+            </app-field>
+
+            <app-field
+              label="Poruka rođendaonici"
+              for="iq-msg"
+              optional
+              hint="Alergije, tema, posebne želje — vlasnik to vidi pre nego što odgovori."
+            >
+              <textarea
+                appInput
+                multiline
+                id="iq-msg"
+                rows="3"
+                maxlength="500"
+                placeholder="npr. Tema je svemir, dolazi i jedna beba"
+                [value]="message()"
+                (input)="message.set($any($event.target).value)"
+              ></textarea>
+            </app-field>
+          }
+
+          <!-- Step 2: contact and terms -->
+          @case (1) {
+            <div>
+              <h1 class="text-[26px] leading-8">Kako da vas kontaktiramo?</h1>
+              <p class="mt-1 text-text-secondary">
+                Ne treba registracija. Samo potvrdite broj telefona.
+              </p>
+            </div>
+            <app-field label="Vaše ime" for="iq-name" [error]="nameError()">
+              <input
+                appInput
+                id="iq-name"
+                autocomplete="name"
+                [invalid]="!!nameError()"
+                [value]="parentName()"
+                (input)="parentName.set($any($event.target).value)"
+              />
+            </app-field>
+            <app-field
+              label="Broj mobilnog"
+              for="iq-phone"
+              hint="Na ovaj broj stiže SMS kod i odgovor rođendaonice."
+              [error]="phoneError()"
+            >
+              <app-phone-input inputId="iq-phone" [(value)]="phone" [invalid]="!!phoneError()" />
+            </app-field>
+            <app-field label="Email" for="iq-email" optional>
+              <input
+                appInput
+                id="iq-email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                placeholder="npr. jelena@gmail.com"
+                [value]="email()"
+                (input)="email.set($any($event.target).value)"
+              />
+            </app-field>
+            <div class="rounded-[14px] border border-border bg-surface px-3.5 py-1">
+              <app-checkbox [(checked)]="viber">
+                <span class="leading-[21px]"
+                  >Obaveštenja i preko Vibera<br /><span class="text-caption text-text-muted"
+                    >brže ćete videti odgovor</span
+                  ></span
+                >
+              </app-checkbox>
+            </div>
+            <div class="flex gap-2.5 text-[15px] text-text-secondary">
+              <app-icon name="lock" [size]="20" class="mt-0.5 text-success-fg" />
+              <span
+                >Vaš broj vidi samo rođendaonica kojoj šaljete upit. Ne delimo ga i ne šaljemo
+                reklame.</span
+              >
+            </div>
+            <div class="desktop:hidden">
+              <ng-container *ngTemplateOutlet="conditions" />
+            </div>
+          }
+
+          <!-- Step 3: SMS code -->
+          @case (2) {
+            @if (taken()) {
+              <div class="flex flex-col gap-4">
+                <h1 class="text-[26px] leading-8">Ovaj termin je upravo zauzet</h1>
+                <p class="text-text-secondary">
+                  Neko je pre par minuta rezervisao {{ weekdayDate(date()) }} u
+                  {{ slot() ? range(slot()!.start, slot()!.end) : start() }}. Upit nije poslat i
+                  ništa niste platili. Vaši podaci su sačuvani.
+                </p>
+                @if (alternatives().length) {
+                  <span class="font-bold">Slobodni su još:</span>
+                  @for (alt of alternatives().slice(0, 2); track alt.id) {
+                    <div
+                      class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4"
+                    >
+                      <span class="flex flex-col"
+                        ><strong class="text-body-lg tabular-nums">{{
+                          range(alt.start, alt.end)
+                        }}</strong
+                        ><span class="text-caption text-text-muted"
+                          >{{ weekdayDate(date()) }} · isti paket i cena</span
+                        ></span
+                      >
+                    </div>
+                    <button
+                      type="button"
+                      class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+                      (click)="pickAlternative(alt.start)"
+                    >
+                      Pošalji upit za {{ range(alt.start, alt.end) }}
+                    </button>
+                  }
+                }
+                <a
+                  routerLink="/pretraga"
+                  [queryParams]="{ datum: date(), deca: kids() }"
+                  class="flex h-12 items-center justify-center font-bold"
+                  >Druge rođendaonice za {{ start() }}</a
+                >
+              </div>
+            } @else {
+              <div>
+                <h1 class="text-[26px] leading-8">Unesite kod iz SMS-a</h1>
+                <p class="mt-1 text-text-secondary">
+                  Poslali smo 6 cifara na <strong class="text-text">+381 {{ phone() }}</strong
+                  >.
+                  <button
+                    type="button"
+                    class="font-semibold text-primary-600 hover:underline"
+                    (click)="step.set(1)"
+                  >
+                    Pogrešan broj? Promeni
+                  </button>
+                </p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="font-semibold">Kod</span>
+                <app-otp-input
+                  [(value)]="code"
+                  [state]="codeState()"
+                  [disabled]="sending()"
+                  (completed)="verify($event)"
+                />
+                @switch (codeState()) {
+                  @case ('error') {
+                    <span class="flex items-start gap-1.5 text-danger-fg" role="alert">
+                      <app-icon name="circle-alert" [size]="20" class="mt-0.5" />Kod nije tačan.
+                      Proverite poslednji SMS od Slavljenik.rs. Imate još {{ attempts() }} pokušaja.
+                    </span>
+                    <button
+                      type="button"
+                      class="self-start font-semibold text-primary-600 hover:underline"
+                      (click)="clearCode()"
+                    >
+                      Obriši i unesi ponovo
+                    </button>
+                  }
+                  @case ('success') {
+                    <span class="flex items-center gap-1.5 text-success-fg" role="status"
+                      ><app-icon name="check" [size]="20" />Broj je potvrđen. Šaljemo upit…</span
+                    >
+                  }
+                  @default {
+                    <span class="text-caption text-text-muted"
+                      >Telefon obično sam ponudi kod iznad tastature — samo ga dodirnite.</span
+                    >
+                  }
+                }
+              </div>
+              <app-banner tone="info" icon="wand-sparkles" heading="Demo"
+                >Upišite bilo kojih 6 cifara. Kod 000000 pokazuje grešku.</app-banner
+              >
+              @if (resendIn() > 0) {
+                <span class="font-semibold text-text-disabled"
+                  >Pošalji ponovo za {{ countdown() }}</span
+                >
+              } @else {
+                <button
+                  type="button"
+                  class="self-start font-semibold text-primary-600 hover:underline"
+                  (click)="resend()"
+                >
+                  Pošalji kod ponovo
+                </button>
+              }
+              <span class="text-caption text-text-muted"
+                >Upit šaljemo čim unesete svih 6 cifara.</span
+              >
+            }
+          }
+        }
+      </main>
+
+      <!-- Summary (desktop) -->
+      <aside class="sticky top-36 hidden w-[360px] shrink-0 flex-col gap-4 desktop:flex">
+        <div class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+          <div class="flex items-center gap-3">
+            <app-photo
+              [photo]="p.photos[0]"
+              [showLabel]="false"
+              [showIcon]="false"
+              class="size-14 shrink-0 rounded-md"
+            />
+            <span class="flex flex-col leading-5"
+              ><strong>{{ p.name }}</strong
+              ><span class="text-caption text-text-muted">{{ p.area }}</span></span
+            >
+          </div>
+          <span class="flex items-center gap-2"
+            ><app-icon name="calendar-days" [size]="18" class="text-text-muted" />{{
+              weekdayDate(date())
+            }}
+            · {{ slot() ? range(slot()!.start, slot()!.end) : start() }}</span
+          >
+          <span class="flex items-center gap-2">
+            <app-icon name="gift" [size]="18" class="text-text-muted" />{{ pkg()?.name }} ·
+            {{ kids() }} dece · {{ adults() }} odraslih
+            @if (step() === 0) {
+              <button
+                type="button"
+                class="ml-auto font-semibold text-primary-600 hover:underline"
+                (click)="packageOpen.set(true)"
+              >
+                Promeni
+              </button>
+            }
+          </span>
+          <div class="flex items-baseline justify-between border-t border-surface-sunken pt-3">
+            <span>Ukupno</span
+            ><strong class="font-heading text-2xl">{{ din(quote()?.total ?? 0) }}</strong>
+          </div>
+        </div>
+        @if (step() === 1) {
+          <ng-container *ngTemplateOutlet="conditions" />
+        }
+      </aside>
+    </div>
+
+    <!-- Bottom bar -->
+    @if (step() < 2) {
+      <div class="fixed inset-x-0 bottom-0 z-30 bg-surface shadow-[0_-2px_16px_rgb(31_27_24/0.12)]">
+        <div
+          class="mx-auto flex max-w-[1040px] flex-col gap-1.5 px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] tablet:px-6"
+        >
+          @if (step() === 0) {
+            <div class="flex items-center gap-3">
+              <span aria-live="polite" class="flex flex-1 flex-col leading-5">
+                <strong class="font-heading text-[22px] leading-7">{{
+                  din(quote()?.total ?? 0)
+                }}</strong>
+                <span class="text-caption text-text-muted">{{ quote()?.lines?.[0]?.label }}</span>
+              </span>
+              <button
+                type="button"
+                class="flex h-14 items-center gap-2 rounded-[14px] bg-primary-600 px-7 text-button font-bold text-white hover:bg-primary-700"
+                (click)="next()"
+              >
+                Dalje<app-icon name="arrow-right" [size]="20" />
+              </button>
+            </div>
+          } @else {
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="hidden h-14 rounded-[14px] px-6 font-semibold text-text-secondary hover:bg-surface-sunken desktop:block"
+                (click)="back()"
+              >
+                Nazad
+              </button>
+              <button
+                type="button"
+                class="h-14 flex-1 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700 desktop:flex-none desktop:px-8"
+                (click)="next()"
+              >
+                Prihvatam — pošalji mi SMS kod
+              </button>
+            </div>
+            @if (phoneValid()) {
+              <span class="text-center text-caption text-text-muted desktop:text-left"
+                >Šaljemo kod na +381 {{ phone() }}</span
+              >
+            }
+          }
+        </div>
+      </div>
+    } @else if (!taken() && codeState() !== 'success') {
+      <div
+        class="fixed inset-x-0 bottom-0 z-30 bg-surface px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-2px_16px_rgb(31_27_24/0.12)] desktop:hidden"
+      >
+        <button
+          type="button"
+          disabled
+          class="h-14 w-full rounded-[14px] bg-border text-button font-bold text-disabled-fg"
+        >
+          {{
+            digitsLeft() > 0
+              ? 'Unesite još ' +
+                digitsLeft() +
+                (digitsLeft() === 1 ? ' cifru' : digitsLeft() < 5 ? ' cifre' : ' cifara')
+              : 'Šaljem…'
+          }}
+        </button>
+      </div>
+    }
+
+    <app-sheet [(open)]="packageOpen" heading="Izaberite paket" variant="bottom">
+      <app-radio-cards
+        [options]="packageOptions()"
+        [value]="packageId()"
+        (valueChange)="packageId.set($event ?? packageId()); packageOpen.set(false)"
+        label="Paket"
+      />
+    </app-sheet>
+  } @else {
+    <!-- Sent -->
+    @if (sent(); as q) {
+      <div class="mx-auto flex max-w-[560px] flex-col gap-5 px-4 pt-8 pb-16">
+        <div
+          class="flex flex-col items-center gap-3 rounded-lg bg-primary-50 px-4 py-6 text-center"
+        >
+          <app-illustration name="success" />
+          <h1 class="text-h1">Upit je poslat!</h1>
+          <p class="text-text-secondary">
+            {{ p.name }} · {{ short(q.date) }} · {{ range(q.start, q.end) }} · {{ q.kids }} dece ·
+            {{ din(q.total) }}
+          </p>
+          <span
+            class="inline-flex h-8 items-center gap-1.5 rounded-full border border-info-border bg-info-bg pr-3 pl-2.5 font-semibold text-info-fg"
+          >
+            <app-icon name="hourglass" [size]="18" />Čeka odgovor rođendaonice
+          </span>
+        </div>
+        <section class="flex flex-col gap-3" aria-labelledby="iq-next">
+          <h2 id="iq-next" class="text-h3">Šta sledi</h2>
+          <ol class="flex flex-col gap-3">
+            <li class="flex gap-3">
+              <span
+                class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-600 text-caption font-bold text-white"
+                >1</span
+              >Rođendaonica obično odgovori za nekoliko sati. Javljamo vam SMS-om{{
+                viber() ? ' i na Viberu' : ''
+              }}.
+            </li>
+            <li class="flex gap-3">
+              <span
+                class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-600 text-caption font-bold text-white"
+                >2</span
+              >Kada prihvati, termin je zadržan za vas i dobijate podatke za uplatu kapare.
+            </li>
+            <li class="flex gap-3">
+              <span
+                class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-600 text-caption font-bold text-white"
+                >3</span
+              >Kaparu od {{ din(q.deposit) }} plaćate direktno rođendaonici, u roku od
+              {{ p.deposit.dueDays }} dana.
+            </li>
+          </ol>
+        </section>
+        <div class="flex gap-2.5 rounded-[14px] bg-surface-muted px-4 py-3.5">
+          <app-icon name="link" [size]="20" class="mt-0.5 text-primary-600" />
+          <span
+            >Poslali smo vam link SMS-om. Preko njega se uvek vraćate na ovaj upit — bez naloga i
+            lozinke.</span
+          >
+        </div>
+        <a
+          [routerLink]="['/pracenje', q.token]"
+          class="flex h-14 items-center justify-center rounded-[14px] bg-primary-600 text-button font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
+          >Prati upit</a
+        >
+        <a
+          routerLink="/pretraga"
+          [queryParams]="{ datum: q.date, deca: q.kids }"
+          class="flex min-h-14 items-center justify-center rounded-[14px] border-2 border-primary-200 px-4 text-center font-bold text-primary-700 no-underline hover:bg-primary-50"
+          >Pošalji upit još nekoj rođendaonici za isti termin</a
+        >
+        <span class="text-center text-caption text-text-muted"
+          >Kada jedna prihvati, ostale upite možete otkazati jednim dodirom.</span
+        >
+      </div>
+    }
+  }
+
+  <ng-template #conditions>
+    @if (terms(); as t) {
+      <section
+        aria-labelledby="iq-terms"
+        class="flex flex-col overflow-hidden rounded-[18px] border-2 border-primary-600 bg-primary-50"
+      >
+        <div class="flex items-center gap-2.5 bg-primary-100 px-4 py-3.5">
+          <app-icon name="clipboard-list" [size]="24" class="text-primary-800" />
+          <h2 id="iq-terms" class="font-sans text-[19px] leading-6 font-bold text-primary-900">
+            Pre slanja proverite uslove
+          </h2>
+        </div>
+        <div class="flex flex-col gap-3.5 p-4">
+          <span class="flex gap-3">
+            <span
+              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-warning-fg"
+              ><app-icon name="banknote" [size]="18"
+            /></span>
+            <span
+              ><strong>Kapara {{ din(t.deposit) }}</strong
+              ><br />uplaćuje se direktno rođendaonici, u roku od {{ t.dueDays }} dana kada prihvati
+              upit.</span
+            >
+          </span>
+          <span class="flex gap-3">
+            <span
+              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-success-fg"
+              ><app-icon name="undo-2" [size]="18"
+            /></span>
+            <span
+              ><strong>Besplatno otkazivanje {{ t.freeCancel }}</strong
+              ><br />posle toga kapara se ne vraća.</span
+            >
+          </span>
+          <span class="flex gap-3">
+            <span
+              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-info-fg"
+              ><app-icon name="users" [size]="18"
+            /></span>
+            <span
+              ><strong>Broj dece menjate {{ t.changeKids }}</strong
+              ><br />posle toga plaća se prijavljeni broj{{
+                t.minKids ? ' (najmanje ' + t.minKids + ')' : ''
+              }}.</span
+            >
+          </span>
+          <span class="flex gap-2 border-t border-primary-200 pt-3 text-[15px] text-primary-800">
+            <app-icon name="check" [size]="18" class="mt-[3px]" />Upit vas ne obavezuje. Ništa ne
+            plaćate dok rođendaonica ne prihvati.
+          </span>
+        </div>
+      </section>
+    }
+  </ng-template>
+}

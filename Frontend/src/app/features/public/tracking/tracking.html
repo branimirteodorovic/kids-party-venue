@@ -1,0 +1,669 @@
+@if (inquiry(); as q) {
+  @let p = provider()!;
+  <div
+    class="mx-auto flex max-w-[1100px] flex-col gap-6 px-4 pt-4 pb-32 tablet:px-6 tablet:pt-8 desktop:pb-16"
+  >
+    <div class="flex flex-col gap-0.5">
+      <span class="text-caption text-text-muted">{{ title() }}</span>
+      <h1 class="text-2xl leading-[30px] desktop:text-[32px] desktop:leading-10">
+        {{ p.name }} · {{ short(q.date) }}
+      </h1>
+    </div>
+
+    <div class="grid gap-6 desktop:grid-cols-[1fr_380px] desktop:items-start desktop:gap-8">
+      <div class="flex flex-col gap-6">
+        <!-- Status card -->
+        <section
+          aria-labelledby="tr-status"
+          class="overflow-hidden rounded-[20px] border-[1.5px]"
+          [class]="view().box + ' ' + view().border"
+        >
+          <div class="flex flex-col gap-3 px-[18px] pt-[18px] pb-4">
+            <span
+              class="inline-flex h-8 items-center gap-1.5 self-start rounded-full border bg-surface pr-3 pl-2.5 font-bold"
+              [class]="badgeClass()"
+            >
+              <app-icon [name]="view().icon" [size]="18" />{{ view().badge }}
+            </span>
+            @switch (q.status) {
+              @case ('AwaitingDeposit') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Termin je zadržan za vas
+                  {{
+                    q.depositDueAt
+                      ? until(dayOf(q.depositDueAt)) + ' u ' + clock(q.depositDueAt)
+                      : ''
+                  }}. Uplatite kaparu od {{ din(q.deposit) }}.
+                </h2>
+                @if (depositLeft(); as left) {
+                  <div
+                    role="timer"
+                    aria-label="Preostalo vreme"
+                    class="flex items-center gap-2 font-bold text-warning-fg"
+                  >
+                    <app-icon name="clock" [size]="22" />{{ left.text }}
+                  </div>
+                  <div aria-hidden="true" class="h-2 overflow-hidden rounded-full bg-white">
+                    <div
+                      class="h-full rounded-full bg-warning-icon"
+                      [style.width.%]="left.pct"
+                    ></div>
+                  </div>
+                }
+              }
+              @case ('New') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Čekamo odgovor od {{ p.name }}. Obično odgovore za {{ p.responseHours }} sata.
+                </h2>
+                <p class="text-text-secondary">
+                  Javićemo vam SMS-om i na Viberu čim odgovore. Termin još nije zadržan.
+                </p>
+              }
+              @case ('Seen') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  {{ p.name }} je pročitao upit. Odgovor stiže uskoro.
+                </h2>
+                <p class="text-text-secondary">
+                  Javićemo vam SMS-om i na Viberu čim odgovore. Termin još nije zadržan.
+                </p>
+              }
+              @case ('DepositPaid') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Sve je spremno! Proslava je
+                  {{
+                    daysToParty() === 0
+                      ? 'danas'
+                      : daysToParty() === 1
+                        ? 'sutra'
+                        : 'za ' + daysToParty() + ' dana'
+                  }}.
+                </h2>
+                <p class="text-text-secondary">
+                  Kapara od {{ din(q.deposit) }} je primljena. Ostatak od
+                  {{ din(q.total - q.deposit) }} plaćate na dan proslave.
+                </p>
+              }
+              @case ('PaidInFull') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Sve je plaćeno. Vidimo se {{ weekdayDate(q.date) }} u {{ q.start }}!
+                </h2>
+                <p class="text-text-secondary">
+                  Ulaz je 30 minuta ranije, ako želite da postavite dekoraciju.
+                </p>
+              }
+              @case ('Completed') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Nadamo se da je {{ q.childName }} uživao! Kako je bilo?
+                </h2>
+                <p class="text-text-secondary">Pomaže drugim roditeljima — traje 1 minut.</p>
+              }
+              @case ('CancelledRefunded') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Proslava je otkazana. Kapara od {{ din(q.deposit) }} vraća vam se u roku od 7
+                  dana.
+                </h2>
+                <p class="text-text-secondary">
+                  Ako novac ne stigne do tada, pozovite rođendaonicu — broj je ispod.
+                </p>
+              }
+              @case ('CancelledForfeited') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Proslava je otkazana posle roka, pa se kapara od {{ din(q.deposit) }} ne vraća.
+                </h2>
+                <p class="text-text-secondary">
+                  Rok za besplatno otkazivanje bio je {{ dayMonth(freeCancelUntil()) }} Za dogovor
+                  oko novog termina javite se rođendaonici.
+                </p>
+              }
+              @case ('Declined') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  {{ p.name }} ne može da primi vašu proslavu {{ weekdayDate(q.date) }}.
+                </h2>
+                @if (q.declineReason) {
+                  <p class="text-text-secondary">„{{ q.declineReason }}“</p>
+                }
+                @if (alternatives().length) {
+                  <p class="text-text-secondary">Ovi prostori su slobodni u isto vreme:</p>
+                }
+              }
+              @case ('Expired') {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  {{ p.name }} nije odgovorio na vreme, pa je upit istekao.
+                </h2>
+                <p class="text-text-secondary">
+                  Niste ništa platili. Slobodni su još drugi prostori {{ weekdayDate(q.date) }} u
+                  {{ q.start }}.
+                </p>
+              }
+              @default {
+                <h2 id="tr-status" class="text-[22px] leading-[29px]">
+                  Upit je otkazan. Ništa niste platili.
+                </h2>
+              }
+            }
+          </div>
+
+          <!-- Status actions -->
+          @switch (q.status) {
+            @case ('AwaitingDeposit') {
+              <div
+                class="flex flex-col gap-3 border-t-[1.5px] border-warning-border bg-surface px-[18px] py-4"
+              >
+                <strong class="text-[17px]">Uplata na račun</strong>
+                <div class="flex flex-col gap-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="flex min-w-0 flex-1 flex-col leading-5"
+                      ><span class="text-[13px] font-semibold text-text-muted">BROJ RAČUNA</span
+                      ><strong class="text-[17px] tabular-nums">{{ account() }}</strong></span
+                    >
+                    <button
+                      type="button"
+                      class="flex h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-primary-200 px-3 font-bold text-primary-700 hover:bg-primary-50"
+                      (click)="copy(account())"
+                    >
+                      <app-icon name="copy" [size]="18" />Kopiraj
+                    </button>
+                  </div>
+                  <span class="flex flex-col leading-5"
+                    ><span class="text-[13px] font-semibold text-text-muted">PRIMALAC</span
+                    >{{ p.name }}</span
+                  >
+                  <div class="flex items-center gap-2">
+                    <span class="flex min-w-0 flex-1 flex-col leading-5"
+                      ><span class="text-[13px] font-semibold text-text-muted">SVRHA UPLATE</span
+                      >Kapara {{ dayMonth(q.date) }} {{ q.childName }}</span
+                    >
+                    <button
+                      type="button"
+                      class="flex h-11 items-center gap-1.5 rounded-[10px] border-[1.5px] border-primary-200 px-3 font-bold text-primary-700 hover:bg-primary-50"
+                      (click)="copy('Kapara ' + dayMonth(q.date) + ' ' + q.childName)"
+                    >
+                      <app-icon name="copy" [size]="18" />Kopiraj
+                    </button>
+                  </div>
+                  <span class="flex flex-col leading-5"
+                    ><span class="text-[13px] font-semibold text-text-muted">IZNOS</span
+                    ><strong class="font-heading text-xl">{{ din(q.deposit) }}</strong></span
+                  >
+                </div>
+                <span class="flex gap-2 text-[15px] text-text-secondary"
+                  ><app-icon name="banknote" [size]="18" class="mt-[3px]" />Može i gotovinom u
+                  igraonici, radnim danima 10–20 h.</span
+                >
+                <button
+                  type="button"
+                  class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+                  (click)="notifyPaid()"
+                >
+                  Kapara je uplaćena — javi rođendaonici
+                </button>
+                <span class="-mt-1 text-center text-caption text-text-muted"
+                  >Rođendaonica potvrđuje kad vidi uplatu.</span
+                >
+              </div>
+            }
+            @case ('New') {
+              <div class="px-[18px] pb-[18px]">
+                <a
+                  routerLink="/pretraga"
+                  [queryParams]="{ datum: q.date, deca: q.kids }"
+                  class="inline-flex min-h-12 items-center rounded-md border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+                  >Pošalji upit još nekoj rođendaonici</a
+                >
+              </div>
+            }
+            @case ('Seen') {
+              <div class="px-[18px] pb-[18px]">
+                <a
+                  routerLink="/pretraga"
+                  [queryParams]="{ datum: q.date, deca: q.kids }"
+                  class="inline-flex min-h-12 items-center rounded-md border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+                  >Pošalji upit još nekoj rođendaonici</a
+                >
+              </div>
+            }
+            @case ('DepositPaid') {
+              <div class="px-[18px] pb-[18px]">
+                <button
+                  type="button"
+                  class="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 hover:bg-primary-50"
+                  (click)="addToCalendar()"
+                >
+                  <app-icon name="calendar-plus" [size]="20" />Dodaj u kalendar
+                </button>
+              </div>
+            }
+            @case ('PaidInFull') {
+              <div class="px-[18px] pb-[18px]">
+                <a
+                  [href]="
+                    'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lng
+                  "
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+                >
+                  <app-icon name="route" [size]="20" />Kako stići
+                </a>
+              </div>
+            }
+            @case ('Completed') {
+              <div class="px-[18px] pb-[18px]">
+                <a
+                  [routerLink]="['/ocena', q.token]"
+                  class="inline-flex min-h-12 items-center gap-2 rounded-md bg-primary-600 px-5 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
+                >
+                  <app-icon name="star" [size]="20" />Ostavite recenziju
+                </a>
+              </div>
+            }
+            @case ('Declined') {
+              <div
+                class="flex flex-col gap-2 border-t-[1.5px] border-border bg-surface px-[18px] py-4"
+              >
+                @for (alt of alternatives(); track alt.id) {
+                  <a
+                    [routerLink]="['/prostor', alt.slug]"
+                    [queryParams]="{ datum: q.date, termin: q.start, deca: q.kids }"
+                    class="flex items-center justify-between gap-3 rounded-md border border-border p-3 text-text no-underline hover:border-primary-600 hover:text-text"
+                  >
+                    <span class="flex flex-col leading-5"
+                      ><strong>{{ alt.name }}</strong
+                      ><span class="text-caption text-text-muted"
+                        >{{ alt.area }} · {{ alt.rating.toFixed(1).replace('.', ',') }}</span
+                      ></span
+                    >
+                    <app-icon name="chevron-right" [size]="20" class="text-text-muted" />
+                  </a>
+                }
+                @if (alternatives()[0]; as first) {
+                  <button
+                    type="button"
+                    class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+                    (click)="sendSame(first.slug)"
+                  >
+                    Pošalji isti upit — {{ first.name }}
+                  </button>
+                }
+              </div>
+            }
+            @case ('Expired') {
+              <div class="flex flex-col gap-2 px-[18px] pb-[18px]">
+                <a
+                  routerLink="/pretraga"
+                  [queryParams]="{ datum: q.date, deca: q.kids }"
+                  class="flex h-14 items-center justify-center rounded-[14px] bg-primary-600 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
+                  >Prikaži slobodne prostore</a
+                >
+                <button
+                  type="button"
+                  class="h-12 font-bold text-primary-600 hover:underline"
+                  (click)="sendSame(p.slug)"
+                >
+                  Pošalji upit ponovo istom prostoru
+                </button>
+              </div>
+            }
+            @case ('CancelledRefunded') {
+              <div class="px-[18px] pb-[18px]">
+                <a
+                  routerLink="/pretraga"
+                  [queryParams]="{ deca: q.kids }"
+                  class="inline-flex min-h-12 items-center rounded-md border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+                  >Pronađi novi termin</a
+                >
+              </div>
+            }
+            @case ('CancelledForfeited') {
+              <div class="px-[18px] pb-[18px]">
+                <a
+                  routerLink="/pretraga"
+                  [queryParams]="{ deca: q.kids }"
+                  class="inline-flex min-h-12 items-center rounded-md border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+                  >Pronađi novi termin</a
+                >
+              </div>
+            }
+          }
+        </section>
+
+        <!-- Timeline -->
+        <section aria-labelledby="tr-timeline" class="flex flex-col gap-3">
+          <h2 id="tr-timeline" class="text-xl">Šta se dešavalo</h2>
+          <ol class="flex flex-col">
+            @for (s of timeline(); track s.label; let last = $last) {
+              <li class="flex gap-3.5">
+                <span class="flex flex-col items-center">
+                  @switch (s.state) {
+                    @case ('done') {
+                      <span
+                        class="flex size-7 items-center justify-center rounded-full bg-success-fg text-white"
+                        ><app-icon name="check" [size]="16"
+                      /></span>
+                    }
+                    @case ('now') {
+                      <span
+                        class="size-7 rounded-full border-[3px] border-warning-icon bg-surface"
+                      ></span>
+                    }
+                    @default {
+                      <span
+                        class="size-7 rounded-full border-2 border-border-strong bg-surface"
+                      ></span>
+                    }
+                  }
+                  @if (!last) {
+                    <span
+                      class="min-h-5 w-0.5 flex-1"
+                      [class]="
+                        s.state === 'done' && timeline()[$index + 1].state === 'done'
+                          ? 'bg-success-fg'
+                          : 'bg-border'
+                      "
+                    ></span>
+                  }
+                </span>
+                <span class="pb-4 leading-[21px]">
+                  <strong>{{ s.label }}</strong>
+                  @if (s.state === 'now') {
+                    <span class="text-caption font-bold text-warning-fg"> · sada</span>
+                  }
+                  <br /><span class="text-caption text-text-muted">{{ s.when }}</span>
+                </span>
+              </li>
+            }
+          </ol>
+        </section>
+
+        <!-- Messages -->
+        <section aria-labelledby="tr-messages" class="flex flex-col gap-3">
+          <h2 id="tr-messages" class="text-xl">Poruke</h2>
+          <div class="flex flex-col gap-2.5 rounded-lg border border-border bg-surface p-3.5">
+            @for (m of q.messages; track $index) {
+              @if ($index === 0 || messageDay(m.at) !== messageDay(q.messages[$index - 1].at)) {
+                <span class="self-center text-[13px] text-text-muted">{{ messageDay(m.at) }}</span>
+              }
+              @if (m.from === 'provider') {
+                <div class="flex max-w-[85%] flex-col gap-0.5 self-start">
+                  <span class="text-[13px] font-semibold text-text-muted">{{ p.name }}</span>
+                  <span class="rounded-[4px_16px_16px_16px] bg-surface-sunken px-3.5 py-2.5">{{
+                    m.text
+                  }}</span>
+                  <span class="text-xs text-disabled-fg">{{ clock(m.at) }}</span>
+                </div>
+              } @else {
+                <div class="flex max-w-[85%] flex-col items-end gap-0.5 self-end">
+                  <span
+                    class="rounded-[16px_4px_16px_16px] bg-primary-600 px-3.5 py-2.5 text-white"
+                    >{{ m.text }}</span
+                  >
+                  <span class="text-xs text-disabled-fg">{{ clock(m.at) }}</span>
+                </div>
+              }
+            } @empty {
+              <span class="text-caption text-text-muted"
+                >Još nema poruka. Ovde se dopisujete direktno sa rođendaonicom.</span
+              >
+            }
+            <form
+              class="flex gap-2 border-t border-surface-sunken pt-1.5"
+              (submit)="$event.preventDefault(); send()"
+            >
+              <label for="tr-msg" class="sr-only">Poruka</label>
+              <input
+                id="tr-msg"
+                type="text"
+                placeholder="Napišite poruku…"
+                class="h-12 min-w-0 flex-1 rounded-full border-[1.5px] border-border-input px-3.5 focus:border-2 focus:border-primary-600 focus:outline-none"
+                [value]="draft()"
+                (input)="draft.set($any($event.target).value)"
+              />
+              <button
+                type="submit"
+                aria-label="Pošalji poruku"
+                class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white hover:bg-primary-700"
+              >
+                <app-icon name="send" [size]="20" />
+              </button>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <div class="flex flex-col gap-6">
+        <!-- Important dates -->
+        @if (cancellable()) {
+          <section aria-labelledby="tr-dates" class="flex flex-col gap-3">
+            <h2 id="tr-dates" class="text-xl">Važni datumi</h2>
+            <div class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
+              <div
+                class="flex gap-3 px-4 py-3.5"
+                [class.bg-warning-bg]="canCancelFree() && daysToParty() - 14 <= 2"
+              >
+                <app-icon
+                  [name]="canCancelFree() ? 'undo-2' : 'triangle-alert'"
+                  [size]="22"
+                  class="mt-0.5"
+                  [class]="canCancelFree() ? 'text-success-fg' : 'text-warning-icon'"
+                />
+                <span class="flex-1 leading-[22px]">
+                  <strong>{{
+                    canCancelFree()
+                      ? 'Besplatno otkazivanje ' + until(freeCancelUntil())
+                      : 'Rok za besplatno otkazivanje je prošao'
+                  }}</strong
+                  ><br />
+                  {{ weekdayDate(freeCancelUntil()) }} · posle toga kapara se ne vraća
+                </span>
+              </div>
+              @if (q.depositDueAt && !q.depositPaidAt) {
+                <div class="flex gap-3 border-t border-surface-sunken px-4 py-3.5">
+                  <app-icon name="banknote" [size]="22" class="mt-0.5 text-warning-fg" />
+                  <span class="flex-1 leading-[22px]"
+                    ><strong>Kapara {{ until(dayOf(q.depositDueAt)) }}</strong
+                    ><br />u {{ clock(q.depositDueAt) }} · {{ din(q.deposit) }}</span
+                  >
+                </div>
+              }
+              <div class="flex gap-3 border-t border-surface-sunken px-4 py-3.5">
+                <app-icon name="users" [size]="22" class="mt-0.5 text-info-fg" />
+                <span class="flex-1 leading-[22px]"
+                  ><strong>Broj dece menjate {{ until(changeKidsUntil()) }}</strong
+                  ><br />posle toga plaća se prijavljeni broj</span
+                >
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- Details -->
+        <section aria-labelledby="tr-details" class="flex flex-col gap-3">
+          <h2 id="tr-details" class="text-xl">Detalji proslave</h2>
+          <dl
+            class="grid grid-cols-[auto_1fr] overflow-hidden rounded-lg border border-border bg-surface"
+          >
+            <dt class="px-4 py-3 text-text-muted">Mesto</dt>
+            <dd class="px-4 py-3 text-right">
+              <a [routerLink]="['/prostor', p.slug]" class="font-bold">{{ p.name }}</a
+              ><br /><span class="text-caption text-text-muted">{{ p.address }}</span>
+            </dd>
+            <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Termin</dt>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right tabular-nums">
+              {{ short(q.date) }} · {{ range(q.start, q.end) }}
+            </dd>
+            <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Paket</dt>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right">{{ pkg()?.name }}</dd>
+            <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Gosti</dt>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right">
+              {{ q.kids }} dece · {{ q.adults }} odraslih
+            </dd>
+            <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Ukupno</dt>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right">
+              <strong class="font-heading text-xl">{{ din(q.total) }}</strong>
+            </dd>
+            <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Kapara</dt>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right">
+              {{ din(q.deposit) }} ·
+              @if (q.depositPaidAt) {
+                <span class="font-bold text-success-fg">uplaćena</span>
+              } @else {
+                <span class="font-bold text-warning-fg">nije uplaćena</span>
+              }
+            </dd>
+            <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Ostatak</dt>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right">
+              {{ q.paidInFullAt ? 'plaćeno' : din(q.total - q.deposit) + ' na dan proslave' }}
+            </dd>
+          </dl>
+        </section>
+
+        <!-- Changes -->
+        @if (cancellable()) {
+          <section aria-label="Izmene" class="flex flex-col gap-2">
+            <a
+              [routerLink]="['/pracenje', q.token, 'izmena']"
+              class="flex min-h-[52px] items-center justify-between rounded-md border-[1.5px] border-border-input bg-surface px-4 font-semibold text-text no-underline hover:border-primary-600 hover:text-text"
+              >Promeni broj gostiju<app-icon
+                name="chevron-right"
+                [size]="20"
+                class="text-text-muted"
+            /></a>
+            <button
+              type="button"
+              class="flex min-h-[52px] items-center gap-2 rounded-md border-2 border-danger-border bg-surface px-4 font-bold text-danger-fg hover:bg-danger-bg"
+              (click)="cancelOpen.set(true)"
+            >
+              <app-icon name="circle-x" [size]="20" />Otkaži proslavu
+            </button>
+            <span class="text-caption text-text-muted">
+              {{
+                canCancelFree()
+                  ? 'Do ' + dayMonth(freeCancelUntil()) + ' otkazivanje je besplatno.'
+                  : 'Rok za besplatno otkazivanje je prošao.'
+              }}
+            </span>
+          </section>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact bar -->
+  <div
+    class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 bg-surface px-4 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))] shadow-[0_-2px_16px_rgb(31_27_24/0.12)] desktop:hidden"
+  >
+    <span class="min-w-0 flex-1 leading-5"
+      ><strong>{{ p.name }}</strong
+      ><br /><span class="text-caption text-text-muted">pitanja? javite se direktno</span></span
+    >
+    <a
+      [href]="'tel:' + p.phone"
+      class="flex h-[52px] items-center gap-1.5 rounded-md border-2 border-primary-200 px-3.5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+    >
+      <app-icon name="phone" [size]="20" />Pozovi
+    </a>
+    <a
+      href="#tr-messages"
+      class="flex h-[52px] items-center gap-1.5 rounded-md border-2 border-primary-200 px-3.5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+    >
+      <app-icon name="message-circle" [size]="20" />Viber
+    </a>
+  </div>
+
+  <!-- Cancel -->
+  <app-sheet
+    [(open)]="cancelOpen"
+    variant="bottom"
+    [heading]="'Otkazati proslavu ' + on(q.date) + '?'"
+  >
+    <div class="flex flex-col gap-4">
+      <span class="text-text-secondary"
+        >{{ p.name }} · {{ range(q.start, q.end) }} · {{ q.kids }} dece</span
+      >
+      @if (q.depositPaidAt || q.status === 'AwaitingDeposit') {
+        @if (canCancelFree()) {
+          <div class="flex gap-3 rounded-md border border-success-border bg-success-bg p-3.5">
+            <app-icon name="undo-2" [size]="20" class="mt-0.5 text-success-fg" />
+            <span
+              >Otkazujete pre {{ dayMonth(freeCancelUntil()) }} — kapara od {{ din(q.deposit) }} vam
+              se vraća. Rođendaonica je vraća u roku od 7 dana, na isti način kako ste
+              platili.</span
+            >
+          </div>
+        } @else {
+          <div class="flex gap-3 rounded-md border border-danger-border bg-danger-bg p-3.5">
+            <app-icon name="triangle-alert" [size]="20" class="mt-0.5 text-danger-fg" />
+            <span
+              >Rok za besplatno otkazivanje je prošao {{ dayMonth(freeCancelUntil()) }} Kapara od
+              {{ din(q.deposit) }} se ne vraća. Ostatak od {{ din(q.total - q.deposit) }} ne
+              plaćate.</span
+            >
+          </div>
+          <span class="text-text-secondary"
+            >Možda možete da pomerite proslavu na drugi datum.
+            <a [href]="'tel:' + p.phone" class="font-bold">Pozovite {{ p.name }}</a> pre nego što
+            otkažete.</span
+          >
+        }
+      } @else {
+        <span class="text-text-secondary"
+          >Vlasnik još nije prihvatio upit, pa ništa ne plaćate.</span
+        >
+      }
+      <div class="flex flex-col gap-2">
+        <span class="font-semibold"
+          >Razlog <span class="font-normal text-text-muted">(nije obavezno)</span></span
+        >
+        <div class="flex flex-wrap gap-2">
+          @for (r of ['Dete je bolesno', 'Menjamo datum', 'Drugi prostor']; track r) {
+            <button
+              appChip
+              size="sm"
+              [selected]="cancelReason() === r"
+              (click)="cancelReason.set(cancelReason() === r ? undefined : r)"
+            >
+              {{ r }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+    <ng-container sheetFooter>
+      <div class="flex w-full flex-col gap-2">
+        <button
+          type="button"
+          class="h-14 rounded-md bg-danger-fg text-button font-bold text-white hover:bg-danger-hover"
+          (click)="cancel()"
+        >
+          {{
+            canCancelFree() || !q.depositPaidAt
+              ? 'Da, otkaži proslavu'
+              : 'Otkaži — kapara se ne vraća'
+          }}
+        </button>
+        <button
+          type="button"
+          class="h-14 rounded-md border-2 border-primary-200 bg-surface text-button font-bold text-primary-700 hover:bg-primary-50"
+          (click)="cancelOpen.set(false)"
+        >
+          Ne, zadrži termin
+        </button>
+      </div>
+    </ng-container>
+  </app-sheet>
+} @else {
+  <div class="mx-auto max-w-[560px] px-4 py-16">
+    <app-empty-state
+      heading="Ovaj link je istekao ili nije ispravan"
+      message="Otvorite Moje proslave i potvrdite broj telefona — tamo su svi vaši upiti."
+      illustration="link"
+      headingLevel="h2"
+    >
+      <a
+        routerLink="/moje-proslave"
+        class="flex h-12 items-center justify-center rounded-md bg-primary-600 font-bold text-white no-underline hover:text-white"
+        >Moje proslave</a
+      >
+    </app-empty-state>
+  </div>
+}

@@ -51,19 +51,72 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'upit/:slug',
+    loadComponent: () =>
+      import('./features/public/inquiry/inquiry-flow').then((m) => m.InquiryFlow),
+    title: 'Slanje upita · Slavljenik.rs',
+  },
+  {
+    path: 'pretraga',
+    loadComponent: () => import('./features/public/results/results').then((m) => m.Results),
+    title: 'Slobodne rođendaonice · Slavljenik.rs',
+  },
+  {
     path: '',
     component: PublicShell,
     children: [
-      soon('', 'Početna'),
-      soon('rodjendaonice', 'Izaberite grad'),
-      soon('rodjendaonice/:city', 'Rođendaonice'),
-      soon('pretraga', 'Rezultati pretrage'),
-      soon('prostor/:slug', 'Profil prostora'),
-      soon('usluga/:slug', 'Profil usluge'),
-      soon('upit/:slug', 'Slanje upita'),
-      soon('pracenje/:token', 'Praćenje upita'),
-      soon('moje-proslave', 'Moje proslave'),
-      soon('sacuvano', 'Sačuvano'),
+      {
+        path: '',
+        loadComponent: () => import('./features/public/home/home').then((m) => m.Home),
+        title: 'Slavljenik.rs — slobodne rođendaonice za vaš datum',
+      },
+      {
+        path: 'rodjendaonice',
+        loadComponent: () => import('./features/public/city/city-list').then((m) => m.CityList),
+        title: 'Izaberite grad · Slavljenik.rs',
+      },
+      {
+        path: 'rodjendaonice/:citySlug',
+        loadComponent: () => import('./features/public/city/city-page').then((m) => m.CityPage),
+        title: 'Rođendaonice · Slavljenik.rs',
+      },
+      {
+        path: 'rodjendaonice/:citySlug/:districtSlug',
+        loadComponent: () => import('./features/public/city/city-page').then((m) => m.CityPage),
+        title: 'Rođendaonice · Slavljenik.rs',
+      },
+      {
+        path: 'prostor/:slug',
+        loadComponent: () =>
+          import('./features/public/profile/venue-profile').then((m) => m.VenueProfile),
+        title: 'Profil prostora · Slavljenik.rs',
+      },
+      {
+        path: 'usluga/:slug',
+        loadComponent: () =>
+          import('./features/public/profile/service-profile').then((m) => m.ServiceProfile),
+        title: 'Profil usluge · Slavljenik.rs',
+      },
+      {
+        path: 'pracenje/:token',
+        loadComponent: () => import('./features/public/tracking/tracking').then((m) => m.Tracking),
+        title: 'Praćenje upita · Slavljenik.rs',
+      },
+      soon('pracenje/:token/izmena', 'Izmena broja gostiju'),
+      soon('ocena/:token', 'Ocena proslave'),
+      soon('uporedi', 'Uporedi rođendaonice'),
+      soon('plan', 'Plan proslave'),
+      {
+        path: 'moje-proslave',
+        loadComponent: () =>
+          import('./features/public/tracking/my-parties').then((m) => m.MyParties),
+        title: 'Moje proslave · Slavljenik.rs',
+      },
+      {
+        path: 'sacuvano',
+        loadComponent: () => import('./features/public/saved/saved').then((m) => m.Saved),
+        title: 'Sačuvano · Slavljenik.rs',
+      },
       soon('za-ponudjace', 'Za ponuđače'),
       soon('prijava', 'Prijava'),
       soon('poziv/:token', 'Poziv'),
