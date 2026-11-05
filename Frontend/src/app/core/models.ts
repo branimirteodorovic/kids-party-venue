@@ -173,6 +173,14 @@ export interface Provider {
   pendingChanges?: number;
   transit?: string;
   parking?: string;
+  /** Admin's note when the profile is returned for changes. */
+  reviewComment?: string;
+  /** Sections the admin flagged, e.g. ['Osnovno · Kratak opis']. */
+  reviewIssues?: string[];
+  submittedAt?: string;
+  depositMode?: 'none' | 'fixed' | 'percent';
+  depositPercent?: number;
+  outsideCakeFee?: number;
 }
 
 // ── Calendar ───────────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { DemoStore, newId } from '../../demo/demo-store';
-import { BlockKind, CalendarBlock, Inquiry, SlotTemplate } from '../models';
+import { BlockKind, CalendarBlock, Inquiry, Provider, SlotTemplate } from '../models';
 import { formatDin } from '../../shared/util/format';
 import { addDays, timestampAt, todayIso } from '../../shared/util/dates';
 
@@ -12,6 +12,21 @@ export function depositDueDate(partyDate: string, dueDays: number, today = today
   const dayBefore = addDays(partyDate, -1);
   const due = byRule < dayBefore ? byRule : dayBefore;
   return due < today ? today : due;
+}
+
+/** Share of the profile that's filled in, as shown on "Profil je popunjen 70 %". */
+export function profileCompletion(p: Provider): number {
+  const checks = [
+    !!p.name && !!p.address && !!p.districtId,
+    p.tagline.length >= 20,
+    p.photos.length >= 3,
+    p.amenityIds.length > 0,
+    p.packages.length > 0 && p.packages.every((x) => x.price > 0),
+    p.rules.length > 0,
+    p.depositMode !== undefined || p.deposit.amount > 0,
+    p.schedule.some((d) => d.length > 0),
+  ];
+  return Math.round(10 + (checks.filter(Boolean).length / checks.length) * 90);
 }
 
 /** Everything the owner does in the panel. Every change is visible to the parent at once. */
@@ -213,6 +228,96 @@ export class OwnerApi {
       s.blocks.push(...blocks);
     });
     return blocks;
+  }
+
+  // ── Profile ──────────────────────────────────────────────────────────
+
+  /** Autosave: every change in the profile wizard lands here at once. */
+  updateProvider(providerId: string, recipe: (p: Provider) => void) {
+    this.store.update((s) => {
+      const p = s.providers.find((x) => x.id === providerId);
+      if (p) {
+        recipe(p);
+        p.profileCompletion = profileCompletion(p);
+      }
+    });
+  }
+
+  /** "Dodaj još jedan prostor": a new draft venue for this owner. */
+  createDraft(ownerId: string): string {
+    const id = newId('prostor');
+    this.store.update((s) => {
+      const owner = s.owners.find((o) => o.id === ownerId)!;
+      const draft: Provider = {
+        id,
+        slug: id,
+        name: '',
+        category: 'venue',
+        cityId: 'novi-sad',
+        districtId: '',
+        area: '',
+        address: '',
+        lat: 45.2551,
+        lng: 19.8451,
+        phone: owner.phone,
+        ownerId,
+        status: 'draft',
+        sponsored: false,
+        rating: 0,
+        reviewCount: 0,
+        tagline: '',
+        photos: [],
+        kidsCapacity: 20,
+        adultsCapacity: 15,
+        minAge: 3,
+        maxAge: 10,
+        amenityIds: [],
+        facts: [],
+        packages: [
+          {
+            id: newId('pk'),
+            name: 'Osnovni',
+            pricing: 'perChild',
+            price: 1000,
+            minKids: 10,
+            durationHours: 2,
+            includes: ['Sok i voda', 'Grickalice'],
+          },
+        ],
+        extras: [],
+        rules: [],
+        deposit: {
+          amount: 0,
+          dueDays: 3,
+          freeCancelDays: 14,
+          changeKidsDays: 3,
+          payOnDay: 'gotovinom ili karticom',
+        },
+        depositMode: undefined,
+        schedule: [[], [], [], [], [], [], []],
+        responseHours: 3,
+        occupancy: 0,
+        profileCompletion: 10,
+        createdAt: todayIso(),
+      };
+      s.providers.push(draft);
+      owner.providerIds.push(id);
+      s.session.activeProviderId = id;
+    });
+    return id;
+  }
+
+  submitForReview(providerId: string) {
+    this.updateProvider(providerId, (p) => {
+      if (p.status === 'published') {
+        p.pendingChanges = (p.pendingChanges ?? 0) + 1;
+      } else {
+        p.status = 'review';
+      }
+      p.submittedAt = new Date().toISOString();
+      p.reviewComment = undefined;
+      p.reviewIssues = undefined;
+    });
   }
 
   saveSchedule(providerId: string, schedule: SlotTemplate[][]) {

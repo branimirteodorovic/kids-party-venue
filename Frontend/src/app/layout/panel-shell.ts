@@ -6,7 +6,7 @@ import { SessionService } from '../core/session';
 import { DemoStore } from '../demo/demo-store';
 import { BottomNav, NavItem, SideNavLinks } from './nav';
 import { Sheet } from '../shared/ui/feedback/sheet';
-import { Photo } from '../shared/ui/media/photo';
+import { Photo, PhotoData } from '../shared/ui/media/photo';
 import { daysBetween, todayIso } from '../shared/util/dates';
 import { pluralSr } from '../shared/util/format';
 import { CATEGORY_META } from '../core/models';
@@ -35,13 +35,13 @@ import { CATEGORY_META } from '../core/models';
           (click)="pickerOpen.set(true)"
         >
           <app-photo
-            [photo]="provider().photos[0]"
+            [photo]="provider().photos[0] ?? noPhoto"
             [showLabel]="false"
             [showIcon]="false"
             class="size-10 shrink-0 rounded-[10px]"
           />
           <span class="flex-1 leading-[19px]">
-            <strong>{{ provider().name }}</strong
+            <strong>{{ provider().name || 'Novi prostor' }}</strong
             ><br />
             <span class="text-[13px] text-text-muted">{{ providerCountLabel() }} · promeni</span>
           </span>
@@ -68,12 +68,12 @@ import { CATEGORY_META } from '../core/models';
             (click)="pickerOpen.set(true)"
           >
             <app-photo
-              [photo]="provider().photos[0]"
+              [photo]="provider().photos[0] ?? noPhoto"
               [showLabel]="false"
               [showIcon]="false"
               class="size-9 shrink-0 rounded-[10px]"
             />
-            <strong class="text-body-lg">{{ provider().name }}</strong>
+            <strong class="text-body-lg">{{ provider().name || 'Novi prostor' }}</strong>
             <app-icon name="chevron-down" [size]="20" />
           </button>
           <a
@@ -107,13 +107,13 @@ import { CATEGORY_META } from '../core/models';
               (click)="pick(p.id)"
             >
               <app-photo
-                [photo]="p.photos[0]"
+                [photo]="p.photos[0] ?? noPhoto"
                 [showLabel]="false"
                 [showIcon]="false"
                 class="size-11 shrink-0 rounded-[10px]"
               />
               <span class="flex flex-1 flex-col">
-                <strong>{{ p.name }}</strong>
+                <strong>{{ p.name || 'Novi prostor' }}</strong>
                 <span class="text-caption text-text-muted">{{ statusLine(p.id) }}</span>
               </span>
               @if (p.id === provider().id) {
@@ -139,6 +139,7 @@ export class PanelShell {
 
   protected readonly pickerOpen = signal(false);
   protected readonly provider = this.session.activeProvider;
+  protected readonly noPhoto: PhotoData = { label: '', tone: 'sunken' };
   protected readonly providers = this.session.ownerProviders;
 
   protected readonly providerCountLabel = computed(() => {

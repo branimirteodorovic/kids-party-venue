@@ -62,7 +62,18 @@ export const routes: Routes = [
           import('./features/panel/calendar/calendar-setup').then((m) => m.CalendarSetup),
         title: 'Podešavanje kalendara · Panel',
       },
-      soon('profil', 'Profil'),
+      {
+        path: 'profil',
+        loadComponent: () =>
+          import('./features/panel/profile/profile-page').then((m) => m.ProfilePage),
+        title: 'Profil · Panel',
+      },
+      {
+        path: 'profil/korak/:step',
+        loadComponent: () =>
+          import('./features/panel/profile/profile-wizard').then((m) => m.ProfileWizard),
+        title: 'Profil · Panel',
+      },
       soon('statistika', 'Statistika'),
       soon('predlozi', 'Predlozi'),
       soon('pretplata', 'Pretplata'),
@@ -73,7 +84,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/panel/more/more').then((m) => m.PanelMore),
         title: 'Više · Panel',
       },
-      soon('novi-prostor', 'Novi prostor'),
+      {
+        path: 'novi-prostor',
+        loadComponent: () =>
+          import('./features/panel/profile/profile-page').then((m) => m.NewProvider),
+      },
       soon('kalendar-za-sajt', 'Kalendar za vaš sajt'),
     ],
   },

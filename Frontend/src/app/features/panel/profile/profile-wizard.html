@@ -1,0 +1,1043 @@
+@let pv = p();
+<div class="mx-auto flex w-full max-w-[1100px] gap-8 desktop:px-10 desktop:pt-7">
+  <!-- Step list (desktop) -->
+  <nav
+    aria-label="Koraci profila"
+    class="sticky top-7 hidden h-fit w-[260px] shrink-0 flex-col gap-1 desktop:flex"
+  >
+    <app-progress
+      [value]="pv.profileCompletion"
+      label="Profil je popunjen"
+      [height]="8"
+      class="mb-3"
+    />
+    @for (s of steps; track s.id) {
+      <a
+        [routerLink]="['/panel/profil/korak', s.id]"
+        class="flex min-h-11 items-center gap-3 rounded-md px-3 no-underline"
+        [class]="
+          s.id === n()
+            ? 'bg-primary-100 font-bold text-primary-800 hover:text-primary-800'
+            : 'font-semibold text-ink-soft hover:bg-surface-sunken hover:text-text'
+        "
+      >
+        <span
+          class="flex size-7 items-center justify-center rounded-full text-caption"
+          [class]="s.id === n() ? 'bg-primary-600 text-white' : 'border-2 border-border-strong'"
+          >{{ s.id }}</span
+        >
+        {{ s.label }}
+      </a>
+    }
+  </nav>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <!-- Header (phone/tablet) -->
+    <header
+      class="sticky top-16 z-10 flex flex-col gap-2 border-b border-surface-sunken bg-surface px-4 pt-3 pb-3 desktop:hidden"
+    >
+      <div class="flex items-center justify-between">
+        <span class="text-caption text-text-muted"
+          >Korak {{ n() }} od 8 ·
+          <strong class="text-text">{{ steps[n() - 1].label }}</strong></span
+        >
+        <span class="flex items-center gap-1 text-caption text-success-fg"
+          ><app-icon name="check" [size]="16" />Sačuvano</span
+        >
+      </div>
+      <app-progress [value]="pv.profileCompletion" label="Profil je popunjen" [height]="8" />
+    </header>
+
+    <main class="flex flex-col gap-5 px-4 pt-5 pb-44 desktop:px-0 desktop:pb-16">
+      @switch (n()) {
+        <!-- 1 Osnovno -->
+        @case (1) {
+          <div>
+            <h1 class="text-[26px] leading-8">Osnovno o vama</h1>
+            <p class="mt-1 text-text-secondary">
+              Ovo roditelji vide prvo. Sve se čuva samo od sebe.
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <span class="font-semibold">Šta nudite?</span>
+            <div class="flex flex-wrap gap-2">
+              <button appChip selected>Rođendaonica</button>
+              <button appChip disabled>Ketering · uskoro</button>
+              <button appChip disabled>Poslastičarnica · uskoro</button>
+            </div>
+            <span class="text-caption text-text-muted"
+              >Ketering i poslastičarnice dodajemo uskoro. Pišite nam ako želite da vam
+              javimo.</span
+            >
+          </div>
+          <app-field label="Naziv" for="pw-name">
+            <input
+              appInput
+              id="pw-name"
+              placeholder="npr. Lunapark Liman"
+              [value]="pv.name"
+              (change)="text('name', $event)"
+            />
+          </app-field>
+          <app-field
+            label="Grad"
+            for="pw-city"
+            hint="Upišite prva slova — tu su svi gradovi i mesta u Srbiji."
+          >
+            <app-select
+              selectId="pw-city"
+              [options]="cities()"
+              [value]="pv.cityId"
+              (valueChange)="setCity($event)"
+            />
+          </app-field>
+          @if (city(); as c) {
+            <app-banner [tone]="c.open ? 'success' : 'info'">
+              {{
+                c.open
+                  ? c.name + ' je otvoren — roditelji vas vide čim profil prođe proveru.'
+                  : c.name +
+                    ' još nije otvoren za roditelje. Profil pripremite sada — vidljiv je čim otvorimo grad.'
+              }}
+            </app-banner>
+          }
+          <div class="relative flex flex-col gap-1.5">
+            <label for="pw-address" class="font-semibold">Adresa</label>
+            <input
+              appInput
+              id="pw-address"
+              autocomplete="off"
+              placeholder="Ulica i broj"
+              [value]="pv.address"
+              (focus)="addressOpen.set(true)"
+              (change)="text('address', $event)"
+            />
+            @if (addressOpen()) {
+              <div
+                role="listbox"
+                class="absolute top-full right-0 left-0 z-20 mt-1 flex flex-col rounded-md border border-border bg-surface py-1.5 shadow-popover"
+              >
+                @for (a of addressHints(); track a) {
+                  <button
+                    type="button"
+                    role="option"
+                    [attr.aria-selected]="a === pv.address"
+                    class="flex min-h-14 flex-col justify-center px-4 text-left hover:bg-surface-muted"
+                    (mousedown)="pickAddress(a)"
+                  >
+                    <strong>{{ a }}</strong
+                    ><span class="text-caption text-text-muted">{{ city()?.name }}</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="min-h-12 px-4 text-left font-semibold text-primary-600"
+                  (mousedown)="addressOpen.set(false)"
+                >
+                  Nema moje adrese — upisaću ručno
+                </button>
+              </div>
+            }
+          </div>
+          @if (pv.address) {
+            <div class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+              <app-venue-map
+                class="h-[180px] rounded-md"
+                [markers]="marker()"
+                [center]="[pv.lat, pv.lng]"
+                [zoom]="16"
+              />
+              <span class="font-semibold">Da li je oznaka na pravom ulazu?</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  class="h-12 rounded-md border-2 border-border-strong font-bold text-text-secondary"
+                  (click)="pickAddress(pv.address)"
+                >
+                  Pomeri oznaku
+                </button>
+                <button
+                  type="button"
+                  class="flex h-12 items-center justify-center gap-1.5 rounded-md font-bold"
+                  [class]="
+                    pinConfirmed() ? 'bg-success-bg text-success-fg' : 'bg-primary-600 text-white'
+                  "
+                  (click)="pinConfirmed.set(true)"
+                >
+                  @if (pinConfirmed()) {
+                    <app-icon name="check" [size]="18" />
+                  }
+                  Da, tačno je
+                </button>
+              </div>
+            </div>
+          }
+          @if (districts().length) {
+            <app-field
+              label="Kvart"
+              for="pw-district"
+              [hint]="city()?.name + ' ima kvartove, pa smo vam predložili kvart po adresi.'"
+            >
+              <app-select
+                selectId="pw-district"
+                [options]="districts()"
+                [value]="pv.districtId"
+                (valueChange)="setDistrict($event)"
+              />
+            </app-field>
+          } @else if (city(); as c) {
+            <span class="-mt-2 flex gap-2 text-caption text-text-secondary"
+              ><app-icon name="info" [size]="18" class="mt-0.5 shrink-0" />Za {{ c.name }} ne vodimo
+              kvartove, pa to polje preskačemo.</span
+            >
+          }
+          <app-field
+            label="Telefon za roditelje"
+            for="pw-phone"
+            hint="Roditelji ga vide tek kad pošalju upit."
+          >
+            <input
+              appInput
+              id="pw-phone"
+              type="tel"
+              [value]="pv.phone"
+              (change)="text('phone', $event)"
+            />
+          </app-field>
+          <app-field
+            label="Kratak opis"
+            for="pw-desc"
+            [hint]="
+              pv.tagline.length + ' / 300 · 2–3 rečenice: šta deca rade i šta dobijaju roditelji.'
+            "
+          >
+            <textarea
+              appInput
+              multiline
+              id="pw-desc"
+              rows="4"
+              maxlength="300"
+              [value]="pv.tagline"
+              (change)="text('tagline', $event)"
+            ></textarea>
+          </app-field>
+        }
+
+        <!-- 2 Slike -->
+        @case (2) {
+          <div>
+            <h1 class="text-[26px] leading-8">Slike</h1>
+            <p class="mt-1 text-text-secondary">
+              Roditelji prvo gledaju slike. Dodajte više odjednom.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label
+              class="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-primary-600 font-bold text-white hover:bg-primary-700"
+            >
+              <app-icon name="images" [size]="22" />Iz galerije
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                class="sr-only"
+                (change)="addPhotos($event)"
+              />
+            </label>
+            <label
+              class="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-primary-200 font-bold text-primary-700 hover:bg-primary-50"
+            >
+              <app-icon name="camera" [size]="22" />Slikaj sada
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                class="sr-only"
+                (change)="addPhotos($event)"
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            class="self-start text-caption font-semibold text-primary-600 hover:underline"
+            (click)="addSample()"
+          >
+            Demo: dodaj primer slike
+          </button>
+          <app-banner tone="warning"
+            >Ne objavljujte slike na kojima se jasno vide lica dece. Slike prostora, dekoracije i
+            torte su sasvim dovoljne.</app-banner
+          >
+          <span class="font-semibold"
+            >{{ plural(pv.photos.length, { one: 'slika', few: 'slike', other: 'slika' }) }}
+            <span class="font-normal text-text-muted">· strelice menjaju redosled</span></span
+          >
+          <div class="grid grid-cols-2 gap-3 tablet:grid-cols-3">
+            @for (ph of pv.photos; track $index; let i = $index) {
+              <div class="relative overflow-hidden rounded-lg border border-border bg-surface">
+                <app-photo [photo]="ph" class="aspect-4/3" [iconSize]="24" [showLabel]="false" />
+                @if (i === 0) {
+                  <span
+                    class="absolute top-2 left-2 rounded-full bg-primary-600 px-2.5 py-0.5 text-[13px] font-bold text-white"
+                    >Naslovna</span
+                  >
+                }
+                <div class="flex items-center gap-1 px-2 py-1.5">
+                  <span class="min-w-0 flex-1 truncate text-caption font-semibold">{{
+                    ph.label
+                  }}</span>
+                  <button
+                    type="button"
+                    class="flex size-9 items-center justify-center rounded-full hover:bg-surface-sunken disabled:opacity-30"
+                    [disabled]="i === 0"
+                    aria-label="Pomeri levo"
+                    (click)="movePhoto(i, -1)"
+                  >
+                    <app-icon name="chevron-left" [size]="18" />
+                  </button>
+                  <button
+                    type="button"
+                    class="flex size-9 items-center justify-center rounded-full hover:bg-surface-sunken disabled:opacity-30"
+                    [disabled]="i === pv.photos.length - 1"
+                    aria-label="Pomeri desno"
+                    (click)="movePhoto(i, 1)"
+                  >
+                    <app-icon name="chevron-right" [size]="18" />
+                  </button>
+                  <button
+                    type="button"
+                    class="flex size-9 items-center justify-center rounded-full hover:bg-surface-sunken"
+                    aria-label="Više opcija"
+                    (click)="photoMenu.set(photoMenu() === i ? undefined : i)"
+                  >
+                    <app-icon name="ellipsis" [size]="18" />
+                  </button>
+                </div>
+                @if (photoMenu() === i) {
+                  <div
+                    class="absolute right-2 bottom-12 z-10 flex flex-col rounded-md border border-border bg-surface py-1 shadow-popover"
+                  >
+                    <button
+                      type="button"
+                      class="min-h-11 px-4 text-left font-semibold hover:bg-surface-muted"
+                      (click)="makeCover(i)"
+                    >
+                      Postavi kao naslovnu
+                    </button>
+                    <button
+                      type="button"
+                      class="min-h-11 px-4 text-left font-semibold hover:bg-surface-muted"
+                      (click)="renamePhoto(i, ph)"
+                    >
+                      Promeni opis
+                    </button>
+                    <button
+                      type="button"
+                      class="min-h-11 px-4 text-left font-semibold text-danger-fg hover:bg-danger-bg"
+                      (click)="removePhoto(i)"
+                    >
+                      Obriši sliku
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            @if (uploading() !== undefined) {
+              <div
+                class="flex aspect-4/3 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary-300 bg-primary-50 p-4"
+              >
+                <span class="text-caption font-semibold text-primary-700"
+                  >Šalje se… {{ uploading() }}%</span
+                >
+                <app-progress [value]="uploading()!" class="w-full" [height]="6" />
+              </div>
+            }
+          </div>
+          <span class="text-caption text-text-muted"
+            >Prva slika je naslovna — ona se vidi u rezultatima pretrage.</span
+          >
+        }
+
+        <!-- 3 Kapacitet -->
+        @case (3) {
+          <div>
+            <h1 class="text-[26px] leading-8">Kapacitet i pogodnosti</h1>
+            <p class="mt-1 text-text-secondary">
+              Roditelji filtriraju po broju dece — upišite najveći broj koji primate.
+            </p>
+          </div>
+          <div
+            class="flex flex-col divide-y divide-surface-sunken rounded-lg border border-border bg-surface px-4"
+          >
+            <div class="flex min-h-[72px] items-center justify-between">
+              <strong>Najviše dece</strong
+              ><app-counter
+                [value]="pv.kidsCapacity"
+                (valueChange)="setNum('kidsCapacity', $event)"
+                [min]="5"
+                [max]="100"
+              />
+            </div>
+            <div class="flex min-h-[72px] items-center justify-between">
+              <span class="flex flex-col"
+                ><strong>Najviše odraslih</strong
+                ><span class="text-caption text-text-muted">roditelji i pratioci</span></span
+              ><app-counter
+                [value]="pv.adultsCapacity"
+                (valueChange)="setNum('adultsCapacity', $event)"
+                [max]="100"
+              />
+            </div>
+            <div class="flex min-h-[72px] items-center justify-between">
+              <strong>Uzrast od</strong
+              ><app-counter
+                [value]="pv.minAge"
+                (valueChange)="setNum('minAge', $event)"
+                [max]="pv.maxAge"
+              />
+            </div>
+            <div class="flex min-h-[72px] items-center justify-between">
+              <strong>Uzrast do</strong
+              ><app-counter
+                [value]="pv.maxAge"
+                (valueChange)="setNum('maxAge', $event)"
+                [min]="pv.minAge"
+                [max]="16"
+              />
+            </div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <span class="font-semibold"
+              >Šta imate?
+              <span class="font-normal text-text-muted">Dodirnite sve što važi.</span></span
+            >
+            <div class="flex flex-wrap gap-2">
+              @for (a of amenities(); track a.id) {
+                <button
+                  appChip
+                  size="sm"
+                  [selected]="pv.amenityIds.includes(a.id)"
+                  (click)="toggleAmenity(a.id)"
+                >
+                  {{ a.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- 4 Paketi -->
+        @case (4) {
+          <div>
+            <h1 class="text-[26px] leading-8">Paketi</h1>
+            <p class="mt-1 text-text-secondary">
+              Najviše dva-tri paketa — roditeljima je lakše da biraju.
+            </p>
+          </div>
+          @for (pk of pv.packages; track pk.id) {
+            @if (openPackage() === pk.id) {
+              <section
+                class="flex flex-col gap-4 rounded-lg border-2 border-primary-600 bg-surface p-4"
+              >
+                <div class="flex items-center justify-between">
+                  <strong class="text-body-lg">{{ pk.name }}</strong>
+                  <span class="flex gap-1">
+                    <button
+                      type="button"
+                      class="h-10 rounded-md px-3 text-caption font-semibold text-primary-600 hover:bg-primary-50"
+                      (click)="addPackage(pk)"
+                    >
+                      Kopiraj paket
+                    </button>
+                    <button
+                      type="button"
+                      class="h-10 rounded-md px-3 text-caption font-semibold text-danger-fg hover:bg-danger-bg"
+                      (click)="removePackage(pk.id)"
+                    >
+                      Obriši
+                    </button>
+                  </span>
+                </div>
+                <app-field label="Naziv paketa" [for]="'pk-name-' + pk.id">
+                  <input
+                    appInput
+                    [id]="'pk-name-' + pk.id"
+                    [value]="pk.name"
+                    (change)="pkName(pk, $event)"
+                  />
+                </app-field>
+                <div class="flex flex-col gap-2">
+                  <span class="font-semibold">Kako naplaćujete?</span>
+                  <div class="grid grid-cols-2 gap-2">
+                    @for (
+                      m of [
+                        { id: 'perChild', label: 'Po detetu' },
+                        { id: 'flat', label: 'Za ceo paket' },
+                      ];
+                      track m.id
+                    ) {
+                      <button
+                        type="button"
+                        class="h-12 rounded-md"
+                        [class]="
+                          pk.pricing === m.id
+                            ? 'border-2 border-primary-600 bg-primary-50 font-bold text-primary-700'
+                            : 'border-[1.5px] border-border-input font-semibold'
+                        "
+                        (click)="pkPricing(pk, $any(m.id))"
+                      >
+                        {{ m.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-semibold">{{
+                    pk.pricing === 'perChild' ? 'Cena po detetu' : 'Cena paketa'
+                  }}</span>
+                  <span
+                    class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-2 focus-within:border-primary-600"
+                  >
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="min-w-0 flex-1 px-4 text-body-lg tabular-nums focus:outline-none"
+                      [value]="pk.price"
+                      (change)="pkPrice(pk, numberFrom($event))"
+                    />
+                    <span class="flex items-center bg-surface-muted px-4 text-text-secondary">{{
+                      pk.pricing === 'perChild' ? 'din po detetu' : 'din'
+                    }}</span>
+                  </span>
+                </label>
+                @if (pk.pricing === 'perChild') {
+                  <div class="flex items-center justify-between">
+                    <span class="flex flex-col"
+                      ><strong>Najmanje dece</strong
+                      ><span class="text-caption text-text-muted"
+                        >za manje dece naplaćujete kao za {{ pk.minKids }}</span
+                      ></span
+                    >
+                    <app-counter
+                      [value]="pk.minKids"
+                      (valueChange)="pkMin(pk, $event)"
+                      [min]="1"
+                      [max]="pv.kidsCapacity"
+                    />
+                  </div>
+                }
+                <div class="flex flex-col gap-2">
+                  <span class="font-semibold">Trajanje</span>
+                  <div class="flex flex-wrap gap-2">
+                    @for (d of durations; track d) {
+                      <button
+                        appChip
+                        size="sm"
+                        [selected]="pk.durationHours === d"
+                        (click)="pkDuration(pk, d)"
+                      >
+                        {{ (d + '').replace('.', ',') }} h
+                      </button>
+                    }
+                  </div>
+                </div>
+                <div class="flex flex-col gap-2">
+                  <span class="font-semibold">Šta je uključeno?</span>
+                  <div class="flex flex-wrap gap-2">
+                    @for (i of includes; track i) {
+                      <button
+                        appChip
+                        size="sm"
+                        [selected]="pk.includes.includes(i)"
+                        (click)="toggleInclude(pk, i)"
+                      >
+                        {{ i }}
+                      </button>
+                    }
+                    @for (i of pk.includes; track i) {
+                      @if (!includes.includes(i)) {
+                        <button appChip size="sm" selected (click)="toggleInclude(pk, i)">
+                          {{ i }}
+                        </button>
+                      }
+                    }
+                  </div>
+                  <span class="flex gap-2">
+                    <input
+                      class="h-11 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-2 focus:border-primary-600 focus:outline-none"
+                      placeholder="Dodaj svoje"
+                      [value]="customInclude()"
+                      (input)="customInclude.set($any($event.target).value)"
+                      (keydown.enter)="addCustomInclude(pk)"
+                    />
+                    <button
+                      type="button"
+                      class="h-11 rounded-md border-2 border-primary-200 px-4 font-semibold text-primary-700"
+                      (click)="addCustomInclude(pk)"
+                    >
+                      Dodaj
+                    </button>
+                  </span>
+                </div>
+                <div class="rounded-md bg-surface-muted p-3.5">
+                  <span class="text-caption font-semibold text-text-muted">Roditelj vidi:</span
+                  ><br />
+                  <strong>{{ pk.name }}</strong> · {{ packageLine(pk) }}<br /><span
+                    class="text-caption text-text-muted"
+                    >{{ example(pk) }}</span
+                  >
+                </div>
+                <button
+                  type="button"
+                  class="h-12 rounded-md bg-primary-600 font-bold text-white"
+                  (click)="openPackage.set(undefined)"
+                >
+                  Gotovo
+                </button>
+              </section>
+            } @else {
+              <button
+                type="button"
+                class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 text-left hover:border-primary-300"
+                (click)="openPackage.set(pk.id)"
+              >
+                <span class="flex flex-col"
+                  ><strong class="text-body-lg">{{ pk.name }}</strong
+                  ><span class="text-text-secondary">{{ packageLine(pk) }}</span></span
+                >
+                <span class="font-semibold text-primary-600">Izmeni</span>
+              </button>
+            }
+          }
+          @if (pv.packages.length < 4) {
+            <button
+              type="button"
+              class="flex h-14 items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-primary-300 font-bold text-primary-700 hover:bg-primary-50"
+              (click)="addPackage()"
+            >
+              <app-icon name="plus" [size]="20" />Dodaj paket
+            </button>
+          }
+          <section class="flex flex-col gap-2">
+            <h2 class="font-sans text-body-lg font-bold">
+              Dodaci uz doplatu <span class="font-normal text-text-muted">(nije obavezno)</span>
+            </h2>
+            @for (e of pv.extras; track e.id) {
+              <div class="flex items-center gap-2">
+                <input
+                  class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3"
+                  [value]="e.name"
+                  (change)="editExtra(e.id, 'name', $event)"
+                  aria-label="Naziv dodatka"
+                />
+                <input
+                  class="h-12 w-28 rounded-md border-[1.5px] border-border-input px-3 text-right tabular-nums"
+                  inputmode="numeric"
+                  [value]="e.price"
+                  (change)="editExtra(e.id, 'price', $event)"
+                  aria-label="Cena dodatka"
+                />
+                <span class="text-text-muted">din</span>
+                <button
+                  type="button"
+                  class="flex size-11 items-center justify-center rounded-full hover:bg-surface-sunken"
+                  aria-label="Ukloni dodatak"
+                  (click)="removeExtra(e.id)"
+                >
+                  <app-icon name="x" [size]="18" />
+                </button>
+              </div>
+            }
+            <button
+              type="button"
+              class="flex h-12 items-center gap-2 self-start font-semibold text-primary-600"
+              (click)="addExtra()"
+            >
+              <app-icon name="plus" [size]="18" />Dodaj dodatak
+            </button>
+          </section>
+        }
+
+        <!-- 5 Pravila -->
+        @case (5) {
+          <div>
+            <h1 class="text-[26px] leading-8">Pravila</h1>
+            <p class="mt-1 text-text-secondary">
+              Odgovori se prikazuju roditeljima pre slanja upita — manje pitanja telefonom.
+            </p>
+          </div>
+          @for (q of questions; track q.id) {
+            <div class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+              <span class="font-semibold"
+                >{{ q.question }}
+                @if (q.note) {
+                  <span class="font-normal text-text-muted">{{ q.note }}</span>
+                }
+              </span>
+              <div class="grid grid-cols-2 gap-2">
+                @for (o of [true, false]; track o) {
+                  <button
+                    type="button"
+                    class="h-12 rounded-md"
+                    [class]="
+                      answer(q) === o
+                        ? 'border-2 border-primary-600 bg-primary-50 font-bold text-primary-700'
+                        : 'border-[1.5px] border-border-input font-semibold'
+                    "
+                    (click)="setAnswer(q, o)"
+                  >
+                    {{ o ? 'Da' : 'Ne' }}
+                  </button>
+                }
+              </div>
+              @if (q.id === 'cake' && answer(q) === true) {
+                <label class="flex flex-col gap-1.5 pt-1">
+                  <span class="font-semibold">Naknada za spoljnu tortu</span>
+                  <span
+                    class="flex h-12 overflow-hidden rounded-md border-[1.5px] border-border-input"
+                  >
+                    <input
+                      class="min-w-0 flex-1 px-3 tabular-nums focus:outline-none"
+                      inputmode="numeric"
+                      [value]="pv.outsideCakeFee ?? 500"
+                      (change)="setCakeFee($event)"
+                    />
+                    <span class="flex items-center bg-surface-muted px-3 text-text-secondary"
+                      >din</span
+                    >
+                  </span>
+                  <span class="text-caption text-text-muted">Upišite 0 ako je besplatno.</span>
+                </label>
+              }
+            </div>
+          }
+        }
+
+        <!-- 6 Kapara -->
+        @case (6) {
+          <div>
+            <h1 class="text-[26px] leading-8">Kapara i otkazivanje</h1>
+            <p class="mt-1 text-text-secondary">
+              Novac ide direktno od roditelja vama. Slavljenik.rs samo beleži šta je uplaćeno.
+            </p>
+          </div>
+          @for (
+            m of [
+              { id: 'none', title: 'Bez kapare', note: 'Termin se potvrđuje odmah, bez uplate.' },
+              { id: 'fixed', title: 'Fiksni iznos', note: 'Isti iznos za svaku proslavu.' },
+              {
+                id: 'percent',
+                title: 'Procenat od cene',
+                note:
+                  'npr. 30% — za ' + din(typicalTotal()) + ' to je ' + din(typicalTotal() * 0.3),
+              },
+            ];
+            track m.id
+          ) {
+            @let on = depositMode() === m.id;
+            <div
+              class="flex flex-col gap-3 rounded-lg p-4"
+              [class]="
+                on
+                  ? 'border-[2.5px] border-primary-600 bg-primary-50'
+                  : 'border-[1.5px] border-border-strong bg-surface'
+              "
+            >
+              <button
+                type="button"
+                class="flex items-start gap-3 text-left"
+                [attr.aria-pressed]="on"
+                (click)="setDepositMode($any(m.id))"
+              >
+                <span
+                  class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2"
+                  [class]="on ? 'border-primary-600' : 'border-border-input'"
+                >
+                  @if (on) {
+                    <span class="size-3 rounded-full bg-primary-600"></span>
+                  }
+                </span>
+                <span class="flex flex-col"
+                  ><strong>{{ m.title }}</strong
+                  ><span class="text-caption text-text-muted">{{ m.note }}</span></span
+                >
+              </button>
+              @if (on && m.id === 'fixed') {
+                <span
+                  class="flex h-12 overflow-hidden rounded-md border-[1.5px] border-border-input bg-surface"
+                >
+                  <input
+                    class="min-w-0 flex-1 px-3 tabular-nums focus:outline-none"
+                    inputmode="numeric"
+                    [value]="pv.deposit.amount"
+                    (change)="setDepositNumber('amount', numberFrom($event))"
+                    aria-label="Iznos kapare"
+                  />
+                  <span class="flex items-center bg-surface-muted px-3 text-text-secondary"
+                    >din</span
+                  >
+                </span>
+              }
+              @if (on && m.id === 'percent') {
+                <span
+                  class="flex h-12 overflow-hidden rounded-md border-[1.5px] border-border-input bg-surface"
+                >
+                  <input
+                    class="min-w-0 flex-1 px-3 tabular-nums focus:outline-none"
+                    inputmode="numeric"
+                    [value]="pv.depositPercent ?? 30"
+                    (change)="setPercent($event)"
+                    aria-label="Procenat"
+                  />
+                  <span class="flex items-center bg-surface-muted px-3 text-text-secondary"
+                    >% ≈ {{ din(pv.deposit.amount) }}</span
+                  >
+                </span>
+              }
+            </div>
+          }
+          @if (depositMode() && depositMode() !== 'none') {
+            <div
+              class="flex flex-col divide-y divide-surface-sunken rounded-lg border border-border bg-surface px-4"
+            >
+              <div class="flex min-h-[72px] items-center justify-between">
+                <span class="flex flex-col"
+                  ><strong>Rok za uplatu kapare</strong
+                  ><span class="text-caption text-text-muted"
+                    >dana — posle toga se termin oslobađa</span
+                  ></span
+                ><app-counter
+                  [value]="pv.deposit.dueDays"
+                  (valueChange)="setDepositNumber('dueDays', $event)"
+                  [min]="1"
+                  [max]="14"
+                />
+              </div>
+              <div class="flex min-h-[72px] items-center justify-between">
+                <span class="flex flex-col"
+                  ><strong>Besplatno otkazivanje</strong
+                  ><span class="text-caption text-text-muted">dana pre proslave</span></span
+                ><app-counter
+                  [value]="pv.deposit.freeCancelDays"
+                  (valueChange)="setDepositNumber('freeCancelDays', $event)"
+                  [min]="1"
+                  [max]="60"
+                />
+              </div>
+              <div class="flex min-h-[72px] items-center justify-between">
+                <span class="flex flex-col"
+                  ><strong>Izmena broja dece</strong
+                  ><span class="text-caption text-text-muted">dana pre proslave</span></span
+                ><app-counter
+                  [value]="pv.deposit.changeKidsDays"
+                  (valueChange)="setDepositNumber('changeKidsDays', $event)"
+                  [min]="0"
+                  [max]="30"
+                />
+              </div>
+            </div>
+            <section class="flex flex-col gap-2 rounded-lg bg-surface-muted p-4">
+              <strong>Ovako to vidi roditelj</strong>
+              <span
+                >Roditelj koji rezerviše za <strong>{{ sample().date }}</strong
+                >:</span
+              >
+              <ul class="flex list-disc flex-col gap-1 pl-5">
+                <li>
+                  uplaćuje kaparu od {{ din(pv.deposit.amount) }} u roku od
+                  {{ pv.deposit.dueDays }} dana od potvrde
+                </li>
+                <li>može besplatno da otkaže {{ sample().cancel }}</li>
+                <li>posle toga kapara ostaje vama</li>
+                <li>broj dece menja {{ sample().kids }}</li>
+              </ul>
+            </section>
+          }
+        }
+
+        <!-- 7 Termini -->
+        @case (7) {
+          <div>
+            <h1 class="text-[26px] leading-8">Termini</h1>
+            <p class="mt-1 text-text-secondary">Kada primate proslave i šta je već zauzeto.</p>
+          </div>
+          @if (scheduleSet()) {
+            <div
+              class="flex flex-col gap-2 rounded-lg border border-success-border bg-success-bg p-4"
+            >
+              <strong class="flex items-center gap-2 text-success-fg"
+                ><app-icon name="circle-check" [size]="20" />Kalendar je podešen</strong
+              >
+              <span
+                >{{
+                  plural(weeklySlots(), { one: 'termin', few: 'termina', other: 'termina' })
+                }}
+                nedeljno.</span
+              >
+              <a routerLink="/panel/kalendar" class="self-start font-semibold">Otvori kalendar</a>
+            </div>
+          } @else {
+            <div class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+              <strong>Kalendar još nije podešen</strong>
+              <span class="text-text-secondary"
+                >Tri kratka koraka: izaberete gotov raspored, označite šta je već zauzeto i
+                pogledate kako to vide roditelji. Ne unosite proslave jednu po jednu.</span
+              >
+              <a
+                routerLink="/panel/kalendar/podesavanje"
+                class="flex h-12 items-center justify-center rounded-md bg-primary-600 font-bold text-white no-underline hover:text-white"
+                >Podesi kalendar</a
+              >
+            </div>
+            <span class="text-caption text-text-muted"
+              >Možete i kasnije. Dok kalendar nije podešen, roditelji vam šalju upit bez izbora
+              termina.</span
+            >
+          }
+        }
+
+        <!-- 8 Pregled -->
+        @case (8) {
+          <div>
+            <h1 class="text-[26px] leading-8">Pregled i slanje</h1>
+            <p class="mt-1 text-text-secondary">
+              Proverite kako vas vide roditelji, pa pošaljite na proveru.
+            </p>
+          </div>
+          @if (missing().length) {
+            <section
+              class="flex flex-col gap-2 rounded-lg border border-warning-border bg-warning-bg p-4"
+            >
+              <strong class="text-warning-fg"
+                >Pre slanja
+                {{
+                  missing().length === 1
+                    ? 'nedostaje još 1 stvar'
+                    : 'nedostaju još ' + missing().length + ' stvari'
+                }}</strong
+              >
+              @for (m of missing(); track m.title) {
+                <div class="flex items-center gap-3 rounded-md bg-surface px-3 py-2.5">
+                  <span
+                    class="flex size-7 shrink-0 items-center justify-center rounded-full bg-warning-icon text-caption font-bold"
+                    >{{ m.step }}</span
+                  >
+                  <span class="flex flex-1 flex-col"
+                    ><strong>{{ m.title }}</strong
+                    ><span class="text-caption text-text-muted">{{ m.note }}</span></span
+                  >
+                  <button type="button" class="font-semibold text-primary-600" (click)="go(m.step)">
+                    Dopuni
+                  </button>
+                </div>
+              }
+            </section>
+          }
+          @if (!scheduleSet()) {
+            <app-banner tone="info"
+              >Termini nisu podešeni — nije obavezno za slanje, ali roditelji tada ne biraju termin.
+              <a bannerActions routerLink="/panel/kalendar/podesavanje" class="font-semibold"
+                >Podesi</a
+              ></app-banner
+            >
+          }
+          <h2 class="font-sans text-body-lg font-bold">Ovako vas vide roditelji</h2>
+          <div class="overflow-hidden rounded-lg border border-border bg-surface">
+            @if (pv.photos[0]) {
+              <app-photo [photo]="pv.photos[0]" class="h-44" [iconSize]="28" />
+            } @else {
+              <div class="flex h-44 items-center justify-center bg-surface-sunken text-text-muted">
+                Nema slika
+              </div>
+            }
+            <div class="flex flex-col gap-1.5 p-4">
+              <strong class="text-body-lg">{{ pv.name || 'Naziv prostora' }}</strong>
+              <span class="text-text-muted">{{ pv.area }} · {{ pv.address }}</span>
+              <span class="text-caption text-text-secondary"
+                >do {{ pv.kidsCapacity }} dece · {{ pv.minAge }}–{{ pv.maxAge }} god.</span
+              >
+              @if (pv.tagline) {
+                <p>{{ pv.tagline }}</p>
+              } @else {
+                <p class="text-danger-fg">Opis nedostaje — roditelji ovde vide prazno polje</p>
+              }
+              @if (pv.packages[0]; as pk) {
+                <span
+                  ><span class="text-text-muted">od </span
+                  ><strong class="font-heading text-xl">{{ din(pk.price) }}</strong
+                  ><span class="text-text-muted">
+                    {{ pk.pricing === 'perChild' ? 'po detetu' : 'za paket' }}</span
+                  ></span
+                >
+              }
+            </div>
+          </div>
+          @if (pv.status === 'published') {
+            <a [routerLink]="['/prostor', pv.slug]" class="self-start font-semibold"
+              >Otvori celu stranicu</a
+            >
+          }
+        }
+      }
+    </main>
+
+    <!-- Bottom bar -->
+    <div
+      class="fixed inset-x-0 bottom-20 z-20 border-t border-surface-sunken bg-surface px-4 py-3 shadow-sticky desktop:bottom-0 desktop:left-[264px]"
+    >
+      <div class="mx-auto flex max-w-[1100px] items-center gap-2 desktop:pl-[292px]">
+        @if (n() > 1) {
+          <button
+            type="button"
+            class="h-14 rounded-[14px] px-4 font-semibold text-text-secondary hover:bg-surface-sunken"
+            (click)="go(n() - 1)"
+          >
+            Nazad
+          </button>
+        }
+        @if (n() < 8) {
+          <button
+            type="button"
+            class="hidden h-14 rounded-[14px] px-4 font-semibold text-text-secondary hover:bg-surface-sunken tablet:block"
+            (click)="go(n() + 1)"
+          >
+            Preskoči za sada
+          </button>
+          <button
+            type="button"
+            class="h-14 flex-1 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+            (click)="go(n() + 1)"
+          >
+            Sačuvaj i dalje
+          </button>
+        } @else if (published()) {
+          <button
+            type="button"
+            class="h-14 flex-1 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+            (click)="doneEditing()"
+          >
+            Gotovo
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="h-14 flex-1 rounded-[14px] text-button font-bold"
+            [class]="
+              missing().length
+                ? 'bg-border text-disabled-fg'
+                : 'bg-primary-600 text-white hover:bg-primary-700'
+            "
+            [disabled]="missing().length > 0"
+            (click)="submit()"
+          >
+            {{
+              missing().length
+                ? 'Dopunite ' + missing().length + ' stvari iznad'
+                : 'Pošalji na proveru'
+            }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
