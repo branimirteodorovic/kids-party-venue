@@ -37,6 +37,14 @@ import { PlanPill } from '../features/public/plan/plan-pill';
           >
             <app-icon name="calendar-days" [size]="20" />Moje proslave
           </a>
+          @if (accountName(); as name) {
+            <a
+              routerLink="/nalog"
+              routerLinkActive="bg-primary-50"
+              [class]="navLink + ' hidden tablet:inline-flex'"
+              ><app-icon name="circle-user" [size]="20" />{{ name }}</a
+            >
+          }
           <a
             routerLink="/za-ponudjace"
             routerLinkActive="bg-primary-50"
@@ -134,6 +142,9 @@ import { PlanPill } from '../features/public/plan/plan-pill';
         <a routerLink="/moje-proslave" [class]="menuLink"
           ><app-icon name="calendar-days" [size]="22" />Moje proslave</a
         >
+        <a routerLink="/nalog" [class]="menuLink"
+          ><app-icon name="circle-user" [size]="22" />{{ accountName() ?? 'Moj nalog' }}</a
+        >
         <a routerLink="/za-ponudjace" [class]="menuLink"
           ><app-icon name="store" [size]="22" />Za ponuđače</a
         >
@@ -150,6 +161,7 @@ export class PublicShell {
   private readonly store = inject(DemoStore);
 
   protected readonly menuOpen = signal(false);
+  protected readonly accountName = computed(() => this.store.account()?.name);
 
   constructor() {
     const sub = inject(Router).events.subscribe((e) => {

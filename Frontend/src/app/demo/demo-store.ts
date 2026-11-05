@@ -44,6 +44,7 @@ export class DemoStore {
   readonly subscriptions = computed(() => this.state().subscriptions);
   readonly plans = computed(() => this.state().plans);
   readonly invitations = computed(() => this.state().invitations);
+  readonly account = computed(() => this.state().account);
   readonly session = computed(() => this.state().session);
   readonly availability = computed(() => ({ inquiries: this.inquiries(), blocks: this.blocks() }));
 

@@ -5,6 +5,7 @@ import {
   Inquiry,
   Invitation,
   Owner,
+  ParentAccount,
   Provider,
   Review,
   Session,
@@ -17,7 +18,7 @@ import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 import { PartyPlan } from '../../core/domain/plan';
 import { buildVukInvitation, buildVukParty } from './party';
 
-export const SEED_VERSION = 10;
+export const SEED_VERSION = 11;
 
 export interface DemoState {
   version: number;
@@ -33,6 +34,8 @@ export interface DemoState {
   subscriptions: Subscription[];
   plans: PartyPlan[];
   invitations: Invitation[];
+  /** The parent's optional account (email or Google). */
+  account?: ParentAccount;
   session: Session;
 }
 

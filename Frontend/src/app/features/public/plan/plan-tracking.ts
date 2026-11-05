@@ -5,6 +5,7 @@ import { PlanApi } from '../../../core/api/plan-api';
 import { InvitationsApi, rsvpCounts } from '../../../core/api/invitations-api';
 import { Inquiry, Provider } from '../../../core/models';
 import { PLAN_SECTIONS } from '../../../core/domain/plan';
+import { AccountOffer } from '../account/account-offer';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Badge, BadgeTone } from '../../../shared/ui/badge/badge';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
@@ -62,7 +63,7 @@ interface Row {
 /** /plan/:token — every inquiry from the plan on one page, as providers answer. */
 @Component({
   selector: 'app-plan-tracking',
-  imports: [RouterLink, Icon, Badge, EmptyState],
+  imports: [RouterLink, Icon, Badge, EmptyState, AccountOffer],
   template: `
     <div class="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 pt-4 pb-16 desktop:pt-8">
       @if (!plan()) {
@@ -100,6 +101,7 @@ interface Row {
               >Link za praćenje stiže i SMS-om na {{ maskedPhone() }}.</span
             >
           </section>
+          <app-account-offer />
         }
 
         <h1 class="text-[26px] leading-8" [class.sr-only]="poslato() && justSent()">

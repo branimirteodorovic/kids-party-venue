@@ -349,6 +349,27 @@ export interface Invitation {
   rsvps: Rsvp[];
 }
 
+// ── Parent account ─────────────────────────────────────────────────────────
+
+/** Only a first name and a day of birth: for the reminder and the age filter. */
+export interface ChildProfile {
+  id: string;
+  name: string;
+  /** "2020-11-08": the first birthday we know of, for the day and the age. */
+  born: string;
+}
+
+export interface ParentAccount {
+  name: string;
+  email: string;
+  via: 'google' | 'email';
+  kids: ChildProfile[];
+  /** Email two months before each child's birthday. */
+  reminders: boolean;
+  news: boolean;
+  createdAt: string;
+}
+
 // ── Subscription ───────────────────────────────────────────────────────────
 
 export type PlanId = 'free' | 'trial' | 'pro-monthly' | 'pro-yearly';

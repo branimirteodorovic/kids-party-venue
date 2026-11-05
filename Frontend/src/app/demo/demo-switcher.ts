@@ -11,6 +11,7 @@ import { OWNER_DRAGAN } from './seed/providers';
 import { CompareState } from '../features/public/compare/compare-state';
 import { PlanApi } from '../core/api/plan-api';
 import { ChangeApi } from '../core/api/change-api';
+import { AccountApi } from '../core/api/account-api';
 
 interface Jump {
   label: string;
@@ -134,6 +135,7 @@ export class DemoSwitcher {
   private readonly compare = inject(CompareState);
   private readonly plan = inject(PlanApi);
   private readonly change = inject(ChangeApi);
+  private readonly account = inject(AccountApi);
 
   protected readonly open = signal(false);
   protected readonly confirmReset = signal(false);
@@ -212,6 +214,7 @@ export class DemoSwitcher {
           { label: 'Plan proslave', link: '/plan' },
           ...this.planJumps(),
           ...this.changeJumps(),
+          ...this.accountJumps(),
           { label: 'Kalendar na sajtu rođendaonice', link: '/k/lunapark-liman' },
           { label: 'Za ponuđače', link: '/za-ponudjace' },
           { label: 'Prijava nove rođendaonice', link: '/registracija' },
@@ -239,6 +242,21 @@ export class DemoSwitcher {
         link: `/plan/${sent.token}`,
         run: () => this.plan.simulateReplies(sent),
       },
+    ];
+  }
+
+  /** Jelena's account and the birthday reminder (the account is made on the way). */
+  private accountJumps(): Jump[] {
+    const kid = this.store.account()?.kids[0];
+    return [
+      { label: 'Moj nalog', link: '/nalog' },
+      kid
+        ? { label: 'Podsetnik za rođendan (telefon)', link: `/podsetnik/${kid.id}/obavestenje` }
+        : {
+            label: 'Podsetnik za rođendan (telefon)',
+            link: '/nalog',
+            run: () => void this.account.signIn('google'),
+          },
     ];
   }
 

@@ -43,11 +43,13 @@ type Step = 0 | 1 | 2 | 3;
 const STEPS = [{ label: 'Proslava' }, { label: 'Kontakt' }, { label: 'Potvrda broja' }];
 
 /** /upit/:slug — 3 steps without an account: the party, contact + terms, SMS code. */
+import { AccountOffer } from '../account/account-offer';
 @Component({
   selector: 'app-inquiry-flow',
   imports: [
     RouterLink,
     NgTemplateOutlet,
+    AccountOffer,
     Icon,
     Counter,
     Field,

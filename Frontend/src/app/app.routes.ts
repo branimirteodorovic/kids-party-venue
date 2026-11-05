@@ -154,6 +154,12 @@ export const routes: Routes = [
     title: 'Preuzmite svoj profil · Slavljenik.rs',
   },
   {
+    path: 'podsetnik/:child/obavestenje',
+    loadComponent: () =>
+      import('./features/public/account/reminder-page').then((m) => m.ReminderNotification),
+    title: 'Obaveštenje · Slavljenik.rs',
+  },
+  {
     path: 'p/:code',
     loadComponent: () =>
       import('./features/public/invitation/invitation-guest').then((m) => m.InvitationGuest),
@@ -228,6 +234,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/public/compare/compare-page').then((m) => m.ComparePage),
         title: 'Uporedi rođendaonice · Slavljenik.rs',
+      },
+      {
+        path: 'nalog',
+        loadComponent: () =>
+          import('./features/public/account/account-page').then((m) => m.AccountPage),
+        title: 'Moj nalog · Slavljenik.rs',
+      },
+      {
+        path: 'podsetnik/:child',
+        loadComponent: () =>
+          import('./features/public/account/reminder-page').then((m) => m.ReminderPage),
+        title: 'Podsetnik za rođendan · Slavljenik.rs',
       },
       {
         path: 'pozivnica/nova',
