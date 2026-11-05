@@ -25,6 +25,9 @@ interface PlanStatus {
 }
 
 export function planStatus(q: Inquiry): PlanStatus {
+  if (q.changeRequest?.status === 'pending') {
+    return { label: 'Izmena čeka odgovor', tone: 'info', group: 'confirmed' };
+  }
   switch (q.status) {
     case 'New':
     case 'Seen':
@@ -145,6 +148,17 @@ interface Row {
               </button>
             </section>
           }
+        }
+
+        @if (changeLink(); as link) {
+          <a
+            [routerLink]="link"
+            class="flex min-h-[52px] items-center justify-between rounded-md border-[1.5px] border-border-input bg-surface px-4 font-semibold text-text no-underline hover:border-primary-600 hover:text-text"
+            ><span class="inline-flex items-center gap-2"
+              ><app-icon name="users" [size]="20" class="text-primary-600" />Promeni broj
+              gostiju</span
+            ><app-icon name="chevron-right" [size]="20" class="text-text-muted"
+          /></a>
         }
 
         <ul class="grid grid-cols-2 gap-2 tablet:grid-cols-4" aria-label="Stanje upita">
@@ -273,6 +287,14 @@ export class PlanTracking {
     const min = Math.min(...t) + rest;
     const max = Math.max(...t) + rest;
     return min === max ? formatDin(min) : `${formatDin(min)} – ${formatDin(max)}`;
+  });
+
+  /** Once the venue is confirmed, the guest count changes for the whole party at once. */
+  protected readonly changeLink = computed(() => {
+    const v = this.rows().find(
+      (r) => r.provider.category === 'venue' && r.inquiry.status === 'DepositPaid',
+    );
+    return v && this.daysLeft() >= 0 ? ['/pracenje', v.inquiry.token, 'izmena'] : undefined;
   });
 
   protected long = formatDayLong;

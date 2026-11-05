@@ -205,7 +205,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/public/tracking/tracking').then((m) => m.Tracking),
         title: 'Praćenje upita · Slavljenik.rs',
       },
-      soon('pracenje/:token/izmena', 'Izmena broja gostiju'),
+      {
+        path: 'pracenje/:token/izmena',
+        loadComponent: () =>
+          import('./features/public/tracking/guest-change').then((m) => m.GuestChange),
+        title: 'Izmena broja gostiju · Slavljenik.rs',
+      },
       {
         path: 'ocena/:token',
         loadComponent: () =>

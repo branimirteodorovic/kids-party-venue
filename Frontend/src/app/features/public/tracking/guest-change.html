@@ -1,0 +1,381 @@
+<div class="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 pt-3 pb-40 desktop:pt-6">
+  @if (!inquiry()) {
+    <app-empty-state
+      class="mt-8"
+      icon="link"
+      heading="Link nije važeći"
+      message="Proverite da li ste otvorili ceo link iz SMS-a."
+    >
+      <a routerLink="/moje-proslave" class="font-bold">Moje proslave</a>
+    </app-empty-state>
+  } @else {
+    @let v = venue()!;
+    <div class="flex items-center gap-1">
+      <a
+        [routerLink]="backLink()"
+        aria-label="Nazad na proslavu"
+        class="-ml-3 flex size-12 items-center justify-center rounded-full text-text hover:bg-surface-muted hover:text-text"
+        ><app-icon name="chevron-left" [size]="22"
+      /></a>
+      <h1 class="text-[22px] leading-7 desktop:text-[28px] desktop:leading-9">
+        {{ view() === 'form' ? 'Promeni broj gostiju' : 'Vaša proslava' }}
+      </h1>
+    </div>
+    <span class="-mt-2 text-text-secondary"
+      >{{ long(v.date) }} · {{ range(v.start, v.end) }} · {{ provider(v).name }}</span
+    >
+
+    @switch (view()) {
+      @case ('waiting') {
+        @if (requestSummary(); as s) {
+          <section
+            class="flex flex-col gap-2 rounded-lg border-[1.5px] border-info-border bg-info-bg p-4"
+          >
+            <strong class="flex items-center gap-2 text-lg text-info-fg"
+              ><app-icon name="hourglass" [size]="22" />Izmena čeka odgovor</strong
+            >
+            <span class="text-body-lg"
+              ><span class="text-text-muted line-through">{{ s.from }}</span> →
+              <strong>{{ s.to }}</strong></span
+            >
+            <span class="text-ink-soft"
+              >Poslato {{ s.sent }}. Ponuđači odgovaraju obično istog dana — javljamo vam
+              SMS-om.</span
+            >
+            <span class="text-ink-soft">Dok ne odgovore, važi stari broj i stara cena.</span>
+            <button
+              type="button"
+              class="mt-1 inline-flex h-11 items-center self-start rounded-[12px] border-[1.5px] border-primary-200 bg-surface px-4 font-bold text-primary-800 hover:bg-primary-50"
+              (click)="withdraw()"
+            >
+              Povuci zahtev
+            </button>
+          </section>
+        }
+        <ng-container [ngTemplateOutlet]="answerList" />
+      }
+      @case ('result') {
+        <section
+          class="flex flex-col gap-1.5 rounded-lg border-[1.5px] p-4"
+          [class]="
+            resultTitle() === 'Izmena je prihvaćena'
+              ? 'border-success-border bg-success-bg'
+              : 'border-warning-border bg-warning-bg'
+          "
+          role="status"
+        >
+          <strong class="text-lg">{{ resultTitle() }}</strong>
+          <span class="text-ink-soft">{{ resultText() }}</span>
+        </section>
+        <ng-container [ngTemplateOutlet]="answerList" />
+        <section
+          class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4"
+        >
+          <strong>Ukupno sada</strong>
+          <span class="text-right"
+            ><strong class="font-heading text-xl tabular-nums">{{ din(totalNow()) }}</strong>
+            @if (totalNow() !== totalBefore()) {
+              <br /><span class="text-sm font-bold text-success-fg">{{
+                delta(totalNow() - totalBefore())
+              }}</span>
+            }
+          </span>
+        </section>
+        <button
+          type="button"
+          class="flex h-12 items-center justify-center rounded-[12px] border-2 border-primary-200 font-bold text-primary-800 hover:bg-primary-50"
+          (click)="startNew()"
+        >
+          Nova izmena broja gostiju
+        </button>
+      }
+      @default {
+        <section class="flex flex-col gap-1 rounded-lg border border-border bg-surface px-4 py-2">
+          <div class="flex min-h-16 items-center justify-between gap-3">
+            <span class="leading-5"
+              ><strong>Deca</strong><br /><span class="text-sm text-text-muted"
+                >bilo {{ v.kids }}</span
+              ></span
+            >
+            <app-counter
+              [value]="kids()"
+              (valueChange)="setKids($event)"
+              [min]="1"
+              [max]="80"
+              decreaseLabel="Manje dece"
+              increaseLabel="Više dece"
+            />
+          </div>
+          <div
+            class="flex min-h-16 items-center justify-between gap-3 border-t border-surface-sunken"
+          >
+            <span class="leading-5"
+              ><strong>Odrasli</strong><br /><span class="text-sm text-text-muted"
+                >bilo {{ v.adults }}</span
+              ></span
+            >
+            <app-counter
+              [value]="adults()"
+              (valueChange)="setAdults($event)"
+              [min]="0"
+              [max]="80"
+              decreaseLabel="Manje odraslih"
+              increaseLabel="Više odraslih"
+            />
+          </div>
+        </section>
+        @if (deadlines()) {
+          <span class="-mt-1 flex gap-1.5 text-sm text-text-secondary"
+            ><app-icon name="clock" [size]="16" class="mt-0.5 shrink-0" />Rok za izmenu:
+            {{ deadlines() }}</span
+          >
+        }
+
+        <h2 class="mt-2 text-lg">Šta se menja kod svakog ponuđača</h2>
+        @for (r of rows(); track r.inquiry.id) {
+          <article
+            class="flex flex-col gap-3 rounded-lg border bg-surface p-4"
+            [class]="r.mode === 'closed' ? 'border-warning-border' : 'border-border'"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <span class="leading-5"
+                ><span class="text-sm text-text-muted">{{ categoryLabel(r.provider) }}</span
+                ><br /><strong class="text-lg">{{ r.provider.name }}</strong></span
+              >
+              <app-badge
+                [tone]="
+                  r.mode === 'request' ? 'primary' : r.mode === 'notice' ? 'neutral' : 'warning'
+                "
+                >{{
+                  r.mode === 'request'
+                    ? 'ide u zahtev'
+                    : r.mode === 'notice'
+                      ? 'samo obaveštenje'
+                      : 'nije u zahtevu'
+                }}</app-badge
+              >
+            </div>
+            @if (r.lines.length && r.mode !== 'notice') {
+              <table class="w-full text-[15px]">
+                <thead>
+                  <tr class="text-left text-sm text-text-muted">
+                    <th class="py-1 font-semibold">Stavka</th>
+                    <th class="py-1 font-semibold">bilo</th>
+                    <th class="py-1 font-semibold">novo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (l of r.lines; track l.label) {
+                    <tr class="border-t border-surface-sunken">
+                      <td class="py-1.5">{{ l.label }}</td>
+                      <td class="py-1.5 text-text-muted tabular-nums">{{ l.from }}</td>
+                      <td class="py-1.5 font-bold tabular-nums">{{ l.to }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @if (r.provider.category === 'catering' && r.mode === 'request') {
+              <p class="rounded-[12px] bg-info-bg px-3 py-2.5 text-[15px]">
+                Preporuka: {{ kids() }} dečjih i {{ adults() }} za odrasle — po novom broju gostiju.
+              </p>
+              <div class="flex flex-col gap-2 rounded-[12px] bg-surface-muted p-3">
+                <div class="flex items-center justify-between gap-3">
+                  <strong>Dečje porcije</strong>
+                  <app-counter
+                    [value]="r.kidsPortions ?? kids()"
+                    (valueChange)="setPortions(r, $event, r.adultPortions ?? 0)"
+                    [min]="0"
+                    [max]="80"
+                    decreaseLabel="Manje dečjih porcija"
+                    increaseLabel="Više dečjih porcija"
+                  />
+                </div>
+                @if (r.adultPortions !== undefined) {
+                  <div class="flex items-center justify-between gap-3">
+                    <strong>Za odrasle</strong>
+                    <app-counter
+                      [value]="r.adultPortions"
+                      (valueChange)="setPortions(r, r.kidsPortions ?? kids(), $event)"
+                      [min]="0"
+                      [max]="80"
+                      decreaseLabel="Manje porcija za odrasle"
+                      increaseLabel="Više porcija za odrasle"
+                    />
+                  </div>
+                }
+              </div>
+              <span class="text-sm text-text-secondary"
+                >Rok za izmenu:
+                {{ r.deadline === today ? 'danas do 23:59' : 'do ' + dayMonth(r.deadline) }}</span
+              >
+            }
+            @if (r.mode === 'closed') {
+              <p
+                class="flex gap-2 rounded-[12px] border-[1.5px] border-warning-border bg-warning-bg px-3 py-2.5 text-[15px] leading-[22px]"
+              >
+                <app-icon
+                  name="triangle-alert"
+                  [size]="18"
+                  class="mt-0.5 shrink-0 text-warning-icon"
+                />
+                <span
+                  >Rok za izmenu je prošao {{ dayMonth(r.deadline) }}
+                  {{
+                    r.provider.category === 'cake'
+                      ? 'Torta je možda već u izradi — kontaktirajte poslastičarnicu.'
+                      : 'Kontaktirajte ponuđača direktno.'
+                  }}
+                  {{ r.note }}</span
+                >
+              </p>
+              <div class="flex gap-2">
+                <a
+                  [href]="tel(r.provider)"
+                  class="inline-flex h-11 items-center gap-1.5 rounded-[12px] border-[1.5px] border-primary-200 px-4 font-bold text-primary-800 no-underline hover:bg-primary-50 hover:text-primary-800"
+                  ><app-icon name="phone" [size]="18" />Pozovi
+                  {{ r.provider.name.split(' ').at(-1) }}</a
+                >
+                <a
+                  [routerLink]="['/pracenje', r.inquiry.token]"
+                  class="inline-flex h-11 items-center gap-1.5 rounded-[12px] px-3 font-bold text-primary-700 no-underline hover:bg-primary-50"
+                  ><app-icon name="message-circle" [size]="18" />Poruka</a
+                >
+              </div>
+            } @else if (r.note) {
+              <p
+                class="flex gap-2 rounded-[12px] bg-info-bg px-3 py-2.5 text-[15px] leading-[22px]"
+              >
+                <app-icon name="info" [size]="18" class="mt-0.5 shrink-0 text-info-fg" />{{
+                  r.note
+                }}
+              </p>
+            }
+            @if (r.mode === 'request') {
+              <div
+                class="flex flex-wrap items-baseline justify-between gap-2 border-t border-surface-sunken pt-2.5"
+              >
+                <span class="tabular-nums"
+                  ><span class="text-text-muted">{{ din(r.totalFrom) }}</span> →
+                  <strong class="font-heading text-lg">{{ din(r.totalTo) }}</strong></span
+                >
+                <strong
+                  class="tabular-nums"
+                  [class]="r.totalTo <= r.totalFrom ? 'text-success-fg' : 'text-warning-fg'"
+                  >{{ delta(r.totalTo - r.totalFrom) }}</strong
+                >
+              </div>
+            }
+          </article>
+        }
+
+        <section class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+          <h2 class="text-lg">Ukupno</h2>
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <span class="tabular-nums"
+              ><span class="text-text-muted">{{ din(totals().from) }}</span> →
+              <strong class="font-heading text-xl">{{ din(totals().to) }}</strong></span
+            >
+            <strong
+              class="tabular-nums"
+              [class]="totals().delta <= 0 ? 'text-success-fg' : 'text-warning-fg'"
+              >{{ delta(totals().delta) }}</strong
+            >
+          </div>
+          <span class="text-sm text-text-secondary"
+            >Nova cena važi tek kad ponuđač prihvati. Do tada sve ostaje kao što je bilo.</span
+          >
+        </section>
+
+        <div
+          class="fixed inset-x-0 bottom-0 z-30 bg-surface px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_-2px_16px_rgb(31_27_24/0.10)]"
+        >
+          <div class="mx-auto flex max-w-[760px] items-center gap-3">
+            @if (totals().count) {
+              <span class="hidden flex-1 text-text-secondary tablet:block"
+                >{{ totals().count }} {{ totals().count === 1 ? 'ponuđač' : 'ponuđača' }} ·
+                {{ delta(totals().delta) }}</span
+              >
+            }
+            <button
+              type="button"
+              class="flex h-14 flex-1 items-center justify-center gap-2 rounded-[14px] bg-primary-600 px-6 text-lg font-bold text-white hover:bg-primary-700 disabled:bg-disabled-fg tablet:flex-none"
+              [disabled]="!changed() || sending()"
+              (click)="submit()"
+            >
+              @if (sending()) {
+                <app-icon name="loader-circle" [size]="20" class="animate-spin" />Šaljemo…
+              } @else {
+                Pošalji zahtev za izmenu
+              }
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</div>
+
+<ng-template #answerList>
+  <section class="flex flex-col gap-2" aria-label="Ponuđači">
+    @for (a of answers(); track a.inquiry.id) {
+      @let cr = a.inquiry.changeRequest;
+      <article class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <span class="leading-5"
+            ><span class="text-sm text-text-muted">{{ a.category }}</span
+            ><br /><strong class="text-lg">{{ a.provider.name }}</strong></span
+          >
+          <app-badge [tone]="a.tone">{{ a.badge }}</app-badge>
+        </div>
+        <span class="text-[15px] text-ink-soft">{{ a.detail }}</span>
+        @if (cr?.status === 'declined' && cr?.proposal && !cr?.closed) {
+          <blockquote
+            class="rounded-[12px] bg-surface-muted px-3.5 py-3 text-[15px] leading-[22px]"
+          >
+            „{{ cr!.proposal!.note }}“
+            <footer class="mt-1 text-sm text-text-muted">
+              {{ cr!.proposal!.by }} · danas u {{ clock(cr!.proposal!.at) }}
+            </footer>
+          </blockquote>
+          <p class="rounded-[12px] border-[1.5px] border-primary-200 bg-primary-50 px-3.5 py-3">
+            <strong>Predlog:</strong>
+            @if (cr!.proposal!.kids) {
+              {{ cr!.proposal!.kids }} dece =
+            } @else {
+              {{ cr!.proposal!.kidsPortions }} dečjih + {{ cr!.proposal!.adultPortions }} za odrasle
+              =
+            }
+            <strong class="tabular-nums">{{ din(cr!.proposal!.total) }}</strong>
+            <span class="font-bold text-success-fg">
+              {{ delta(cr!.proposal!.total - a.inquiry.total) }}</span
+            >
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              class="h-12 rounded-[12px] border-2 border-border-strong bg-surface font-bold text-text-secondary"
+              (click)="keepOld(a.inquiry)"
+            >
+              Ostavi staro
+            </button>
+            <button
+              type="button"
+              class="h-12 rounded-[12px] bg-primary-600 font-bold text-white hover:bg-primary-700"
+              (click)="acceptProposal(a.inquiry)"
+            >
+              Prihvati predlog
+            </button>
+          </div>
+        }
+        @if (a.badge === 'Potvrđeno' && a.provider.category === 'cake') {
+          <a
+            [href]="tel(a.provider)"
+            class="inline-flex h-10 items-center gap-1.5 self-start rounded-[10px] border-[1.5px] border-primary-200 px-3 font-bold text-primary-800 no-underline hover:bg-primary-50 hover:text-primary-800"
+            ><app-icon name="phone" [size]="16" />Pozovi</a
+          >
+        }
+      </article>
+    }
+  </section>
+</ng-template>

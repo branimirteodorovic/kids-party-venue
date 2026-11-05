@@ -14,8 +14,9 @@ import { AMENITIES, CITIES } from './catalog';
 import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 import { PartyPlan } from '../../core/domain/plan';
+import { buildVukParty } from './party';
 
-export const SEED_VERSION = 8;
+export const SEED_VERSION = 9;
 
 export interface DemoState {
   version: number;
@@ -35,7 +36,8 @@ export interface DemoState {
 
 export function buildSeed(today = todayIso()): DemoState {
   const providers = buildProviders(today);
-  const inquiries = buildInquiries(today, providers);
+  const party = buildVukParty(today, providers);
+  const inquiries = [...buildInquiries(today, providers), ...party.inquiries];
   return {
     version: SEED_VERSION,
     seedDate: today,
@@ -100,7 +102,7 @@ export function buildSeed(today = todayIso()): DemoState {
         invoices: [],
       },
     ],
-    plans: [],
+    plans: [party.plan],
     session: {
       role: 'parent',
       ownerId: OWNER_MARIJA,

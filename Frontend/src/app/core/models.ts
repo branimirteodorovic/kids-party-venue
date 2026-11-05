@@ -211,12 +211,38 @@ export interface InquiryMessage {
   text: string;
 }
 
+export interface ChangeProposal {
+  kids?: number;
+  kidsPortions?: number;
+  adultPortions?: number;
+  total: number;
+  note: string;
+  by: string;
+  at: string;
+}
+
 export interface ChangeRequest {
   kidsFrom: number;
   kidsTo: number;
   priceDelta: number;
   requestedAt: string;
   status: 'pending' | 'accepted' | 'declined';
+  adultsFrom?: number;
+  adultsTo?: number;
+  /** Catering portions and cake weight asked for. */
+  kidsPortionsTo?: number;
+  adultPortionsTo?: number;
+  kgTo?: number;
+  totalTo?: number;
+  answeredAt?: string;
+  /** Why the provider said no (the parent sees it). */
+  reason?: string;
+  /** "Možemo smanjiti porcije za odrasle na 14" */
+  proposal?: ChangeProposal;
+  /** Same price, the provider was only told the new number. */
+  noticeOnly?: boolean;
+  /** The parent took the proposal or kept the old order. */
+  closed?: boolean;
 }
 
 export interface Inquiry {

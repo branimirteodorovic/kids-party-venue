@@ -10,6 +10,7 @@ import { formatFull } from '../shared/util/dates';
 import { OWNER_DRAGAN } from './seed/providers';
 import { CompareState } from '../features/public/compare/compare-state';
 import { PlanApi } from '../core/api/plan-api';
+import { ChangeApi } from '../core/api/change-api';
 
 interface Jump {
   label: string;
@@ -132,6 +133,7 @@ export class DemoSwitcher {
   private readonly toast = inject(ToastService);
   private readonly compare = inject(CompareState);
   private readonly plan = inject(PlanApi);
+  private readonly change = inject(ChangeApi);
 
   protected readonly open = signal(false);
   protected readonly confirmReset = signal(false);
@@ -209,6 +211,7 @@ export class DemoSwitcher {
           ...this.reviewJump(),
           { label: 'Plan proslave', link: '/plan' },
           ...this.planJumps(),
+          ...this.changeJumps(),
           { label: 'Kalendar na sajtu rođendaonice', link: '/k/lunapark-liman' },
           { label: 'Za ponuđače', link: '/za-ponudjace' },
           { label: 'Prijava nove rođendaonice', link: '/registracija' },
@@ -226,7 +229,7 @@ export class DemoSwitcher {
   private planJumps(): Jump[] {
     const sent = this.store
       .plans()
-      .filter((p) => p.sentAt)
+      .filter((p) => p.sentAt && p.id !== 'plan-vuk')
       .sort((a, b) => b.sentAt!.localeCompare(a.sentAt!))[0];
     if (!sent) return [];
     return [
@@ -237,6 +240,29 @@ export class DemoSwitcher {
         run: () => this.plan.simulateReplies(sent),
       },
     ];
+  }
+
+  /** Vuk's confirmed party: change the number of guests, and providers answering it. */
+  private changeJumps(): Jump[] {
+    const venue = this.store.inquiries().find((q) => q.id === 'q-vuk7-igraonica-baloncic');
+    if (!venue) return [];
+    const link = `/pracenje/${venue.token}/izmena`;
+    const jumps: Jump[] = [
+      { label: 'Proslava sa 4 ponuđača (Vuk)', link: `/plan/${this.planToken('plan-vuk')}` },
+      { label: 'Promena broja gostiju', link },
+    ];
+    if (venue.changeRequest?.status === 'pending') {
+      jumps.push({
+        label: 'Izmena: ponuđači odgovaraju',
+        link,
+        run: () => this.change.simulateAnswers(this.change.bookingsFor(venue)),
+      });
+    }
+    return jumps;
+  }
+
+  private planToken(id: string): string {
+    return this.store.plans().find((p) => p.id === id)?.token ?? '';
   }
 
   protected switchTo(role: DemoRole) {

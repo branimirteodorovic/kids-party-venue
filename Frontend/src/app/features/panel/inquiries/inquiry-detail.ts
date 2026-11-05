@@ -23,6 +23,7 @@ import {
 } from '../../../shared/util/dates';
 import { dueText, firstName, genitive, slotLine, dative } from '../shared/panel-format';
 import { bankAccount } from '../../public/tracking/party-text';
+import { ChangeRequestBox } from './change-request-box';
 
 interface QuickReply {
   label: string;
@@ -32,7 +33,7 @@ interface QuickReply {
 /** One inquiry, everything the owner needs to decide and act. Money is only recorded, never moved. */
 @Component({
   selector: 'app-inquiry-detail',
-  imports: [RouterLink, NgTemplateOutlet, Icon, Chip, ConfirmDialog],
+  imports: [RouterLink, NgTemplateOutlet, Icon, Chip, ConfirmDialog, ChangeRequestBox],
   template: `
     @let q = inquiry();
     <header
@@ -231,36 +232,7 @@ interface QuickReply {
       </ng-template>
 
       @if (q.changeRequest?.status === 'pending') {
-        <section
-          class="flex flex-col gap-2.5 rounded-lg border-2 border-primary-200 bg-primary-50 p-4"
-          aria-label="Zahtev za izmenu"
-        >
-          <strong>Zahtev za izmenu</strong>
-          <span class="text-body-lg">
-            Broj dece:
-            <span class="text-text-muted line-through">{{ q.changeRequest!.kidsFrom }}</span> →
-            <strong>{{ q.changeRequest!.kidsTo }}</strong>
-            <span class="text-[15px] text-text-muted"
-              >(+{{ din(q.changeRequest!.priceDelta) }})</span
-            >
-          </span>
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              class="h-12 rounded-md border-2 border-border-strong bg-surface font-bold text-text-secondary"
-              (click)="answer(q, false)"
-            >
-              Odbij
-            </button>
-            <button
-              type="button"
-              class="h-12 rounded-md bg-primary-600 font-bold text-white hover:bg-primary-700"
-              (click)="answer(q, true)"
-            >
-              Prihvati izmenu
-            </button>
-          </div>
-        </section>
+        <app-change-request-box [inquiry]="q" />
       }
 
       <!-- Contact -->
@@ -720,13 +692,5 @@ export class InquiryDetail {
   protected cancel(q: Inquiry) {
     this.api.cancelByOwner(q.id, 'otkazao vlasnik');
     this.toast.show('Proslava je otkazana. Roditelj je obavešten.');
-  }
-
-  protected answer(q: Inquiry, accept: boolean) {
-    const before = structuredClone(q);
-    this.api.answerChange(q.id, accept);
-    this.toast.show(accept ? 'Izmena je prihvaćena.' : 'Izmena je odbijena.', {
-      undo: () => this.api.restore(before),
-    });
   }
 }

@@ -1,6 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { DemoStore, newId } from '../../demo/demo-store';
-import { BlockKind, CalendarBlock, Inquiry, Provider, SlotTemplate } from '../models';
+import {
+  BlockKind,
+  CalendarBlock,
+  ChangeProposal,
+  Inquiry,
+  Provider,
+  SlotTemplate,
+} from '../models';
 import { formatDin } from '../../shared/util/format';
 import { addDays, timestampAt, todayIso } from '../../shared/util/dates';
 
@@ -152,15 +159,23 @@ export class OwnerApi {
     });
   }
 
-  answerChange(id: string, accept: boolean) {
+  answerChange(id: string, accept: boolean, reason?: string, proposal?: ChangeProposal) {
     this.change(id, (q) => {
       const cr = q.changeRequest;
       if (!cr) return;
       const at = this.now();
       cr.status = accept ? 'accepted' : 'declined';
+      cr.answeredAt = at;
       if (accept) {
         q.kids = cr.kidsTo;
-        q.total += cr.priceDelta;
+        q.adults = cr.adultsTo ?? q.adults;
+        if (cr.kidsPortionsTo !== undefined) q.kidsPortions = cr.kidsPortionsTo;
+        if (cr.adultPortionsTo !== undefined) q.adultPortions = cr.adultPortionsTo;
+        if (cr.kgTo !== undefined) q.kg = cr.kgTo;
+        q.total = cr.totalTo ?? q.total + cr.priceDelta;
+      } else {
+        cr.reason = reason;
+        cr.proposal = proposal;
       }
       q.history.push({
         at,
