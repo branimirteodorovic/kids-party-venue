@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, model } from '@angular/core';
+import { booleanAttribute, Component, computed, input, linkedSignal, model } from '@angular/core';
 import { Icon } from '../icon/icon';
 import {
   addDays,
@@ -122,7 +122,7 @@ export class MonthCalendar {
   readonly minDate = input(todayIso());
   readonly showLegend = input(true);
   /** The owner's calendar lets you open a full day. */
-  readonly allowFull = input(false);
+  readonly allowFull = input(false, { transform: booleanAttribute });
 
   protected readonly month = linkedSignal(() => startOfMonth(this.value() ?? this.minDate()));
   protected readonly weekdays = WEEKDAYS_SHORT;

@@ -1,0 +1,652 @@
+@if (step() < 3) {
+  <header
+    class="sticky top-16 z-10 flex flex-col gap-2 border-b border-surface-sunken bg-surface px-4 pt-2 pb-3 desktop:top-0"
+  >
+    <div class="flex items-center gap-1">
+      <button
+        type="button"
+        class="flex size-11 items-center justify-center rounded-full hover:bg-surface-sunken"
+        aria-label="Nazad"
+        (click)="back()"
+      >
+        <app-icon name="chevron-left" [size]="22" />
+      </button>
+      <strong class="flex-1">Podešavanje kalendara</strong>
+      <span class="flex items-center gap-1 text-caption text-success-fg"
+        ><app-icon name="check" [size]="16" />Sačuvano</span
+      >
+    </div>
+    <div class="flex flex-col gap-1.5 px-1">
+      <span class="text-caption text-text-muted"
+        >Korak {{ step() + 1 }} od 3 ·
+        <strong class="text-text">{{
+          ['Vaši termini', 'Šta je već zauzeto?', 'Pregled'][step()]
+        }}</strong></span
+      >
+      <div class="grid grid-cols-3 gap-1">
+        @for (i of [0, 1, 2]; track i) {
+          <span
+            class="h-1.5 rounded-full"
+            [class]="i <= step() ? 'bg-primary-600' : 'bg-border'"
+          ></span>
+        }
+      </div>
+    </div>
+  </header>
+}
+
+<div class="mx-auto flex max-w-[720px] flex-col gap-5 px-4 pt-5 pb-40">
+  @switch (step()) {
+    <!-- STEP 1: schedule -->
+    @case (0) {
+      @if (!custom()) {
+        <div>
+          <h1 class="text-[26px] leading-8">Kada primate proslave?</h1>
+          <p class="mt-1 text-text-secondary">
+            Izaberite raspored koji je najbliži vašem. Svaki termin ima stalan početak i kraj.
+          </p>
+        </div>
+        @for (p of presets; track p.id) {
+          @let on = preset() === p.id;
+          <button
+            type="button"
+            class="flex flex-col gap-1.5 rounded-lg p-4 text-left"
+            [class]="
+              on
+                ? 'border-[2.5px] border-primary-600 bg-primary-50'
+                : 'border-[1.5px] border-border-strong bg-surface hover:border-primary-300'
+            "
+            [attr.aria-pressed]="on"
+            (click)="choosePreset(p.id)"
+          >
+            <span class="flex items-center gap-2">
+              <span
+                class="flex size-6 items-center justify-center rounded-full border-2"
+                [class]="on ? 'border-primary-600' : 'border-border-input'"
+              >
+                @if (on) {
+                  <span class="size-3 rounded-full bg-primary-600"></span>
+                }
+              </span>
+              <strong class="text-body-lg">{{ p.title }}</strong>
+            </span>
+            @for (l of p.lines; track l) {
+              <span class="pl-8 text-text-secondary">{{ l }}</span>
+            }
+            <span class="pl-8 text-caption font-bold text-primary-700"
+              >{{ slots(p.schedule.flat().length) }} nedeljno</span
+            >
+          </button>
+        }
+        <button
+          type="button"
+          class="flex items-center gap-3 rounded-lg border-[1.5px] border-dashed border-border-input bg-surface p-4 text-left hover:border-primary-600"
+          (click)="goCustom()"
+        >
+          <app-icon name="pencil" [size]="22" class="text-primary-600" />
+          <span class="flex flex-col"
+            ><strong>Napravite svoj raspored</strong
+            ><span class="text-caption text-text-muted"
+              >Drugi dani ili druga vremena. Krećete od izabranog rasporeda i menjate samo ono što
+              je drugačije.</span
+            ></span
+          >
+        </button>
+        <span class="flex gap-2 text-caption text-text-secondary"
+          ><app-icon name="info" [size]="18" class="mt-0.5" />Raspored kasnije menjate u Kalendaru.
+          Promena ne dira proslave koje su već zakazane.</span
+        >
+      } @else {
+        <div class="flex flex-col gap-1">
+          <button
+            type="button"
+            class="self-start font-semibold text-primary-600 hover:underline"
+            (click)="custom.set(false)"
+          >
+            Gotovi rasporedi
+          </button>
+          <h1 class="text-[26px] leading-8">Vaš raspored</h1>
+          <p class="text-text-secondary">Promenite samo ono što je kod vas drugačije.</p>
+        </div>
+        @for (slotsOfDay of schedule(); track $index; let d = $index) {
+          <section
+            class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+            [attr.aria-label]="dayNames[d]"
+          >
+            <app-toggle
+              [checked]="slotsOfDay.length > 0"
+              (checkedChange)="setWorking(d, $event)"
+              [onText]="'Radi'"
+              [offText]="'Ne radi'"
+            >
+              <strong class="first-letter:uppercase">{{ dayNames[d] }}</strong>
+            </app-toggle>
+            @if (slotsOfDay.length) {
+              @if (sameAs(d) !== undefined && !overlaps()[d]) {
+                <span class="text-caption text-text-muted"
+                  >Isto kao {{ dayNames[sameAs(d)!] }} · {{ slotsOfDay.length }} termina</span
+                >
+              }
+              <div class="flex flex-wrap gap-2">
+                @for (s of slotsOfDay; track s.start) {
+                  <span
+                    class="inline-flex h-10 items-center gap-1 rounded-full pr-1 pl-3.5 font-semibold tabular-nums"
+                    [class]="
+                      overlaps()[d] &&
+                      (overlaps()[d]!.a.start === s.start || overlaps()[d]!.b.start === s.start)
+                        ? 'border-2 border-danger-fg bg-danger-bg text-danger-fg'
+                        : 'bg-surface-sunken'
+                    "
+                  >
+                    {{ range(s.start, s.end) }}
+                    <button
+                      type="button"
+                      class="flex size-8 items-center justify-center rounded-full hover:bg-black/5"
+                      [attr.aria-label]="'Ukloni ' + range(s.start, s.end)"
+                      (click)="removeSlot(d, s.start)"
+                    >
+                      <app-icon name="x" [size]="16" />
+                    </button>
+                  </span>
+                }
+                <button
+                  type="button"
+                  class="inline-flex h-10 items-center gap-1 rounded-full border-[1.5px] border-dashed border-border-input px-3.5 font-semibold text-primary-700 hover:border-primary-600"
+                  (click)="openNewSlot(d)"
+                >
+                  <app-icon name="plus" [size]="16" />Dodaj
+                </button>
+              </div>
+              @if (overlaps()[d]; as o) {
+                <div
+                  class="flex flex-col gap-2 rounded-md border border-danger-border bg-danger-bg p-3 text-danger-fg"
+                  role="alert"
+                >
+                  <span
+                    ><strong>Termini se preklapaju.</strong> {{ range(o.a.start, o.a.end) }} i
+                    {{ range(o.b.start, o.b.end) }} traju u isto vreme od {{ o.b.start }} do
+                    {{ o.a.end }}.</span
+                  >
+                  <button
+                    type="button"
+                    class="self-start font-bold underline"
+                    (click)="fixOverlap(d)"
+                  >
+                    Pomeri drugi da počne u {{ o.a.end }}
+                  </button>
+                </div>
+              }
+              @if (d === 0) {
+                <button
+                  type="button"
+                  class="self-start text-caption font-semibold text-primary-600 hover:underline"
+                  (click)="copyToWeekdays(0)"
+                >
+                  Kopiraj na sve radne dane
+                </button>
+              }
+            }
+          </section>
+        }
+      }
+    }
+
+    <!-- STEP 2: busy -->
+    @case (1) {
+      @switch (busyMode()) {
+        @case ('until') {
+          <button
+            type="button"
+            class="self-start font-semibold text-primary-600 hover:underline"
+            (click)="busyMode.set(undefined)"
+          >
+            Drugi način
+          </button>
+          <h1 class="text-[26px] leading-8">Zauzeto do datuma, osim…</h1>
+          <div class="flex flex-col gap-2">
+            <span class="font-semibold">Do kog datuma ste skoro puni?</span>
+            <div class="flex flex-wrap gap-2">
+              @for (d of untilOptions(); track d) {
+                <button appChip size="sm" [selected]="untilDate() === d" (click)="fillUntil(d)">
+                  do {{ dm(d) }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="flex gap-2.5 rounded-md bg-primary-50 p-3.5">
+            <app-icon name="lightbulb" [size]="20" class="mt-0.5 text-primary-600" />
+            <span
+              >Označite samo ono što je <strong>slobodno</strong> — brže je. Sve ostalo od danas
+              {{ until(untilDate()) }} biće zauzeto.</span
+            >
+          </div>
+          @for (w of weeks(); track w.start; let wi = $index) {
+            <section class="overflow-hidden rounded-lg border border-border bg-surface">
+              <button
+                type="button"
+                class="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left"
+                [attr.aria-expanded]="openWeek() === wi"
+                (click)="openWeek.set(openWeek() === wi ? -1 : wi)"
+              >
+                <strong>{{ dm(w.days[0].date) }}–{{ dm(w.days[w.days.length - 1].date) }}</strong>
+                <span
+                  class="flex items-center gap-2 text-caption"
+                  [class]="weekFree(w.days) ? 'font-bold text-success-fg' : 'text-text-muted'"
+                >
+                  {{ weekFree(w.days) ? weekFree(w.days) + ' slobodno' : 'sve zauzeto'
+                  }}<app-icon
+                    [name]="openWeek() === wi ? 'chevron-up' : 'chevron-down'"
+                    [size]="18"
+                  />
+                </span>
+              </button>
+              @if (openWeek() === wi) {
+                <div class="flex flex-col gap-3 border-t border-surface-sunken px-4 py-3">
+                  @for (d of w.days; track d.date) {
+                    @if (d.slots.length) {
+                      <div class="flex flex-col gap-1.5">
+                        <span class="text-caption font-bold">{{ short(d.date) }}</span>
+                        <div class="grid grid-cols-2 gap-2">
+                          @for (s of d.slots; track s.start) {
+                            <ng-container
+                              *ngTemplateOutlet="slotBtn; context: { date: d.date, s: s }"
+                            />
+                          }
+                        </div>
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </section>
+          }
+        }
+        @case ('few') {
+          <button
+            type="button"
+            class="self-start font-semibold text-primary-600 hover:underline"
+            (click)="busyMode.set(undefined)"
+          >
+            Drugi način
+          </button>
+          <h1 class="text-[26px] leading-8">Označite zauzete termine</h1>
+          <p class="text-text-secondary">
+            Jedan dodir — zauzeto. Još jedan — opet slobodno. Bez imena i telefona.
+          </p>
+          @for (w of weeks(); track w.start; let wi = $index) {
+            @if (wi === openWeek()) {
+              <div class="flex items-center justify-between">
+                <button
+                  type="button"
+                  class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong disabled:opacity-40"
+                  aria-label="Prethodna nedelja"
+                  [disabled]="wi === 0"
+                  (click)="openWeek.set(wi - 1)"
+                >
+                  <app-icon name="chevron-left" [size]="20" />
+                </button>
+                <strong>{{ dm(w.days[0].date) }}–{{ dm(w.days[w.days.length - 1].date) }}</strong>
+                <button
+                  type="button"
+                  class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong disabled:opacity-40"
+                  aria-label="Sledeća nedelja"
+                  [disabled]="wi === weeks().length - 1"
+                  (click)="openWeek.set(wi + 1)"
+                >
+                  <app-icon name="chevron-right" [size]="20" />
+                </button>
+              </div>
+              @for (d of w.days; track d.date) {
+                @if (d.slots.length) {
+                  <div class="flex flex-col gap-1.5">
+                    <span class="text-caption font-bold">{{ short(d.date) }}</span>
+                    <div class="grid grid-cols-2 gap-2">
+                      @for (s of d.slots; track s.start) {
+                        <ng-container
+                          *ngTemplateOutlet="slotBtn; context: { date: d.date, s: s }"
+                        />
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            }
+          }
+          <span class="rounded-md bg-surface-muted px-3.5 py-2.5 text-center font-semibold"
+            >{{ slots(busyCount()) }} zauzeto · sve ostalo je slobodno</span
+          >
+        }
+        @default {
+          <div>
+            <h1 class="text-[26px] leading-8">Da li već imate zakazane proslave?</h1>
+            <p class="mt-1 text-text-secondary">
+              Ne morate ih unositi jednu po jednu. Izaberite ono što vam je najbrže.
+            </p>
+          </div>
+          @for (
+            opt of [
+              {
+                id: 'until',
+                icon: 'calendar-x',
+                title: 'Do određenog datuma sam skoro pun',
+                text: 'Izaberete datum i označite samo slobodne termine. Sve ostalo je zauzeto.',
+              },
+              {
+                id: 'few',
+                icon: 'calendar-check',
+                title: 'Imam samo nekoliko zakazanih proslava',
+                text: 'Dodirom označite zauzete termine. Bez imena i telefona.',
+              },
+              {
+                id: 'none',
+                icon: 'sparkles',
+                title: 'Još nemam zakazanih proslava',
+                text: 'Preskočite — svi termini su slobodni.',
+              },
+            ];
+            track opt.id
+          ) {
+            <button
+              type="button"
+              class="flex items-start gap-3 rounded-lg border-[1.5px] border-border-strong bg-surface p-4 text-left hover:border-primary-600"
+              (click)="chooseBusy($any(opt.id))"
+            >
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600"
+                ><app-icon [name]="opt.icon" [size]="22"
+              /></span>
+              <span class="flex flex-1 flex-col"
+                ><strong>{{ opt.title }}</strong
+                ><span class="text-text-secondary">{{ opt.text }}</span></span
+              >
+              <app-icon name="chevron-right" [size]="20" class="mt-2 text-text-muted" />
+            </button>
+          }
+          <div
+            class="flex items-start gap-3 rounded-lg border-[1.5px] border-dashed border-border bg-surface-muted p-4 text-disabled-fg"
+          >
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface"
+              ><app-icon name="message-square" [size]="22"
+            /></span>
+            <span class="flex flex-1 flex-col"
+              ><strong class="flex items-center gap-2"
+                >Napišite rečima
+                <span class="rounded-full border border-border bg-surface px-2 text-[13px]"
+                  >Uskoro</span
+                ></strong
+              ><span>Opišete kao u poruci, a mi popunimo kalendar.</span></span
+            >
+          </div>
+          <span class="flex gap-2 text-caption text-text-secondary"
+            ><app-icon name="lock" [size]="18" class="mt-0.5" />Roditelji vide samo da je termin
+            zauzet — nikada ime ili telefon.</span
+          >
+        }
+      }
+    }
+
+    <!-- STEP 3: preview -->
+    @case (2) {
+      <div>
+        <h1 class="text-[26px] leading-8">Ovako će vaš kalendar videti roditelji</h1>
+        <p class="mt-1 text-text-secondary">
+          Dodirnite dan da vidite termine. Dodir na termin ga menja: slobodno ↔ zauzeto.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <span class="flex flex-col rounded-lg border border-success-border bg-success-bg px-4 py-3"
+          ><span class="text-caption font-bold text-success-fg">Slobodno</span
+          ><strong class="font-heading text-[28px]">{{ freeCount() }}</strong></span
+        >
+        <span class="flex flex-col rounded-lg border border-border bg-surface-muted px-4 py-3"
+          ><span class="text-caption font-bold text-text-secondary">Zauzeto</span
+          ><strong class="font-heading text-[28px]">{{ busyCount() }}</strong></span
+        >
+      </div>
+      <span class="-mt-3 text-caption text-text-muted"
+        >u naredne 4 nedelje ({{ dm(today) }}–{{
+          dm(windowDays()[windowDays().length - 1].date)
+        }})</span
+      >
+      <div class="flex flex-col gap-1 rounded-lg border border-border bg-surface p-3">
+        <div class="grid grid-cols-7 text-center text-caption font-semibold text-text-muted">
+          @for (d of wdShort; track d) {
+            <span>{{ d }}</span>
+          }
+        </div>
+        <div class="grid grid-cols-7 gap-1">
+          @for (c of previewCells(); track c.date) {
+            <button
+              type="button"
+              class="flex h-14 flex-col items-center justify-center rounded-md"
+              [class]="
+                !c.inWindow
+                  ? 'text-text-disabled'
+                  : previewDay() === c.date
+                    ? 'bg-primary-600 text-white'
+                    : c.free
+                      ? 'bg-success-bg hover:ring-2 hover:ring-primary-300'
+                      : 'bg-surface-sunken text-text-muted'
+              "
+              [disabled]="!c.inWindow"
+              (click)="previewDay.set(c.date)"
+            >
+              <strong>{{ dm(c.date).split('.')[0] }}</strong>
+              @if (c.inWindow && c.total) {
+                <span class="text-[11px] font-bold">{{ c.free ? c.free : 'puno' }}</span>
+              }
+            </button>
+          }
+        </div>
+      </div>
+      @if (previewDay(); as pd) {
+        <section class="flex flex-col gap-2">
+          <h2 class="font-sans text-label font-bold">{{ long(pd) }}</h2>
+          <div class="grid grid-cols-2 gap-2">
+            @for (s of schedule()[weekdayOf(pd)]; track s.start) {
+              <ng-container *ngTemplateOutlet="slotBtn; context: { date: pd, s: s }" />
+            } @empty {
+              <span class="col-span-2 text-text-muted">Ne radite tog dana.</span>
+            }
+          </div>
+        </section>
+      }
+    }
+
+    <!-- DONE -->
+    @case (3) {
+      <div class="flex flex-col items-center gap-3 rounded-lg bg-success-bg px-4 py-8 text-center">
+        <app-illustration name="success" />
+        <h1 class="text-h1">Kalendar je spreman.</h1>
+        <p class="text-text-secondary">Roditelji sada vide vaše slobodne termine.</p>
+      </div>
+      <ul class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+        <li class="flex items-center gap-2">
+          <app-icon name="circle-check" [size]="20" class="text-success-fg" />{{
+            freeCount()
+          }}
+          slobodnih termina u naredne 4 nedelje
+        </li>
+        <li class="flex items-center gap-2">
+          <app-icon name="calendar-days" [size]="20" class="text-primary-600" />Posle toga ceo
+          raspored — {{ fullSchedule() }}
+        </li>
+      </ul>
+      <section class="flex flex-col gap-2 rounded-lg bg-surface-muted p-4">
+        <strong>Šta sad?</strong>
+        <span
+          >Kad neko zakaže telefonom, dodirnite „Zauzmi termin“ na početnoj — termin odmah nestaje
+          iz ponude.</span
+        >
+        <span>Upiti sa portala stižu vam SMS-om i u Upite.</span>
+      </section>
+      <a
+        routerLink="/panel"
+        class="flex h-14 items-center justify-center rounded-[14px] bg-primary-600 text-button font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
+        >Idi na početnu</a
+      >
+      <a
+        [routerLink]="['/prostor', provider().slug]"
+        class="flex h-12 items-center justify-center font-bold"
+        >Pogledaj svoj profil kao roditelj</a
+      >
+    }
+  }
+</div>
+
+@if (step() < 3) {
+  <div
+    class="fixed inset-x-0 bottom-20 z-20 border-t border-surface-sunken bg-surface px-4 pt-3 pb-3 shadow-sticky desktop:bottom-0 desktop:left-[264px] desktop:pb-4"
+  >
+    <div class="mx-auto flex max-w-[720px] flex-col gap-1.5">
+      @if (step() === 0) {
+        <span
+          class="text-center text-caption"
+          [class]="firstOverlapDay() >= 0 ? 'font-bold text-danger-fg' : 'text-text-muted'"
+        >
+          {{
+            firstOverlapDay() >= 0
+              ? 'Prvo ispravite preklapanje — ' + dayNames[firstOverlapDay()] + '.'
+              : 'Ukupno: ' + fullSchedule()
+          }}
+        </span>
+        <button
+          type="button"
+          class="h-14 rounded-[14px] text-button font-bold"
+          [class]="
+            firstOverlapDay() >= 0
+              ? 'bg-border text-disabled-fg'
+              : 'bg-primary-600 text-white hover:bg-primary-700'
+          "
+          (click)="next()"
+        >
+          Dalje
+        </button>
+      } @else if (step() === 1) {
+        @if (busyMode() === 'until' || busyMode() === 'few') {
+          <button
+            type="button"
+            class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+            (click)="next()"
+          >
+            Dalje
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="h-12 rounded-md font-semibold text-text-secondary hover:bg-surface-sunken"
+            (click)="back()"
+          >
+            Nazad na raspored
+          </button>
+        }
+      } @else {
+        <button
+          type="button"
+          class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+          (click)="save()"
+        >
+          Sačuvaj kalendar
+        </button>
+      }
+    </div>
+  </div>
+}
+
+<ng-template #slotBtn let-date="date" let-s="s">
+  @let isBusy = busySlot(date, s.start);
+  <button
+    type="button"
+    class="flex min-h-14 flex-col items-start justify-center rounded-md px-3.5 py-1.5 text-left"
+    [class]="
+      isBusy
+        ? 'border-[1.5px] border-border bg-surface-sunken text-disabled-fg'
+        : 'border-[1.5px] border-success-border bg-surface'
+    "
+    [attr.aria-pressed]="isBusy"
+    (click)="toggle(date, s.start)"
+  >
+    <strong class="tabular-nums" [class.line-through]="isBusy">{{ range(s.start, s.end) }}</strong>
+    <span class="text-caption font-semibold" [class.text-success-fg]="!isBusy">{{
+      isBusy ? 'Zauzeto' : 'Slobodno'
+    }}</span>
+  </button>
+</ng-template>
+
+<!-- New slot -->
+<app-sheet
+  [open]="newSlotDay() !== undefined"
+  (openChange)="!$event && newSlotDay.set(undefined)"
+  variant="bottom"
+  [heading]="'Novi termin · ' + (newSlotDay() !== undefined ? dayNames[newSlotDay()!] : '')"
+>
+  <div class="flex flex-col gap-4">
+    <span class="text-text-secondary">Svaki termin traje 2 sata — promenite kraj ako treba.</span>
+    @for (
+      field of [
+        { id: 'start', label: 'Početak' },
+        { id: 'end', label: 'Kraj' },
+      ];
+      track field.id
+    ) {
+      <div class="flex items-center justify-between">
+        <span class="flex flex-col leading-5"
+          ><strong>{{ field.label }}</strong
+          ><span class="text-caption text-text-muted"
+            >dodir na − / + pomera za 30 minuta</span
+          ></span
+        >
+        <span class="flex items-center gap-1">
+          <button
+            type="button"
+            class="flex size-12 items-center justify-center rounded-full border-2 border-primary-200 text-primary-700"
+            [attr.aria-label]="field.label + ' ranije'"
+            (click)="shiftNew($any(field.id), -30)"
+          >
+            <app-icon name="minus" [size]="20" />
+          </button>
+          <span class="min-w-20 text-center font-heading text-2xl font-extrabold tabular-nums">{{
+            field.id === 'start' ? newStart() : newEnd()
+          }}</span>
+          <button
+            type="button"
+            class="flex size-12 items-center justify-center rounded-full border-2 border-primary-200 text-primary-700"
+            [attr.aria-label]="field.label + ' kasnije'"
+            (click)="shiftNew($any(field.id), 30)"
+          >
+            <app-icon name="plus" [size]="20" />
+          </button>
+        </span>
+      </div>
+    }
+    @if (newOverlap()) {
+      <span class="flex gap-2 rounded-md bg-danger-bg p-3 text-danger-fg" role="alert"
+        ><app-icon name="circle-alert" [size]="20" />Preklapa se sa postojećim terminom.</span
+      >
+    } @else {
+      <span class="flex gap-2 rounded-md bg-success-bg p-3 text-success-fg"
+        ><app-icon name="check" [size]="20" />Ne preklapa se sa drugim terminima</span
+      >
+    }
+    @if ((newSlotDay() ?? 9) < 5) {
+      <app-checkbox [(checked)]="newForWeekdays"
+        >Dodaj isti termin i za ostale radne dane</app-checkbox
+      >
+    }
+  </div>
+  <div sheetFooter class="flex w-full flex-col gap-2">
+    <button
+      type="button"
+      class="h-14 rounded-[14px] text-button font-bold"
+      [class]="
+        newOverlap()
+          ? 'bg-border text-disabled-fg'
+          : 'bg-primary-600 text-white hover:bg-primary-700'
+      "
+      [disabled]="newOverlap()"
+      (click)="addSlot()"
+    >
+      Dodaj termin
+    </button>
+  </div>
+</app-sheet>

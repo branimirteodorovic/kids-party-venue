@@ -1,0 +1,467 @@
+<div
+  class="mx-auto flex w-full max-w-[1180px] flex-col gap-3.5 px-4 pt-4 pb-32 tablet:px-6 desktop:px-10 desktop:pt-7 desktop:pb-12"
+>
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <h1 class="text-[28px] leading-[34px] desktop:text-[32px] desktop:leading-10">Kalendar</h1>
+      <span class="text-caption text-text-muted">{{ provider().name }}</span>
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <a
+        routerLink="/panel/kalendar/podesavanje"
+        class="inline-flex min-h-11 items-center gap-1 px-1 font-bold"
+        ><app-icon name="pencil" [size]="18" />Izmeni raspored</a
+      >
+      <button
+        type="button"
+        class="inline-flex h-11 items-center gap-1.5 rounded-md border-[1.5px] border-primary-200 bg-surface px-3 font-bold text-primary-800 hover:bg-primary-50"
+        (click)="openPeriod()"
+      >
+        <app-icon name="lock" [size]="18" />Zatvori period
+      </button>
+    </div>
+  </div>
+
+  <div class="grid gap-6 desktop:grid-cols-[360px_1fr] desktop:items-start">
+    <!-- Month (desktop) -->
+    <div
+      class="hidden flex-col gap-3 rounded-lg border border-border bg-surface p-4 desktop:sticky desktop:top-6 desktop:flex"
+    >
+      <app-month-calendar
+        [value]="date()"
+        (valueChange)="date.set($event ?? date())"
+        [availability]="monthAvailability()"
+        [minDate]="'2000-01-01'"
+        [showLegend]="false"
+        allowFull
+      />
+      <button
+        type="button"
+        class="flex h-12 items-center justify-center gap-2 rounded-md bg-ink font-bold text-white hover:bg-ink-soft"
+        (click)="bookDate.set(date()); bookOpen.set(true)"
+      >
+        <app-icon name="plus" [size]="20" />Zauzmi termin
+      </button>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-2 pt-1">
+        @for (l of legend; track l.kind) {
+          <span class="flex items-center gap-2 text-caption">
+            <span class="size-[22px] shrink-0 rounded-[6px]" [class]="l.box"></span>
+            <span class="inline-flex items-center gap-1 font-bold" [class]="l.tone"
+              ><app-icon [name]="l.icon" [size]="14" />{{
+                l.kind === 'held' ? 'Zadržano' : l.kind === 'manual' ? 'Ručno' : l.label
+              }}</span
+            >
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-3.5">
+      <div
+        role="tablist"
+        aria-label="Prikaz"
+        class="grid grid-cols-2 rounded-[14px] bg-surface-sunken p-1 desktop:max-w-[320px]"
+      >
+        @for (
+          v of [
+            { id: 'day', label: 'Dan' },
+            { id: 'week', label: 'Nedelja' },
+          ];
+          track v.id
+        ) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="view() === v.id"
+            class="h-11 rounded-[10px]"
+            [class]="
+              view() === v.id
+                ? 'bg-surface font-bold text-text shadow-[0_1px_3px_rgb(31_27_24/0.12)]'
+                : 'font-semibold text-text-secondary'
+            "
+            (click)="view.set($any(v.id))"
+          >
+            {{ v.label }}
+          </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Ranije"
+          class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-surface hover:bg-surface-muted"
+          (click)="step(-1)"
+        >
+          <app-icon name="chevron-left" [size]="20" />
+        </button>
+        <strong class="flex-1 text-center tabular-nums">{{ weekLabel() }}</strong>
+        <button
+          type="button"
+          aria-label="Kasnije"
+          class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-surface hover:bg-surface-muted"
+          (click)="step(1)"
+        >
+          <app-icon name="chevron-right" [size]="20" />
+        </button>
+        <button
+          type="button"
+          class="h-11 rounded-md border-[1.5px] border-border-strong bg-surface px-3 font-bold hover:bg-surface-muted"
+          (click)="date.set(today)"
+        >
+          Danas
+        </button>
+      </div>
+
+      <!-- Week strip -->
+      <div class="grid grid-cols-7 gap-1">
+        @for (d of days(); track d.date) {
+          @let on = d.date === date();
+          <button
+            type="button"
+            class="flex h-[76px] min-w-0 flex-col items-center justify-center gap-px rounded-[14px] p-0"
+            [class]="
+              on
+                ? 'border-2 border-primary-600 bg-primary-600 text-white'
+                : d.closed
+                  ? 'border-[1.5px] border-border bg-surface-muted text-disabled-fg'
+                  : 'border-[1.5px] border-border bg-surface hover:border-primary-600'
+            "
+            [attr.aria-current]="d.date === today ? 'date' : null"
+            [attr.aria-label]="long(d.date) + ', ' + d.free + ' slobodno'"
+            (click)="date.set(d.date); view.set('day')"
+          >
+            <span class="text-[13px] font-semibold">{{ wd(d.date) }}</span>
+            <strong class="text-xl leading-6 tabular-nums" [class.underline]="d.date === today">{{
+              dm(d.date).split('.')[0]
+            }}</strong>
+            @if (d.closed) {
+              <span class="text-xs font-bold">zatv.</span>
+            } @else {
+              <span
+                class="inline-flex items-center gap-0.5 text-xs font-bold"
+                [class]="on ? 'text-white' : d.free ? 'text-success-fg' : 'text-text-muted'"
+              >
+                @if (d.free) {
+                  <app-icon name="circle-check" [size]="12" />
+                }
+                {{ d.free || 'puno' }}
+              </span>
+            }
+          </button>
+        }
+      </div>
+
+      @if (view() === 'day') {
+        <div class="flex items-baseline justify-between pt-1">
+          <h2 class="font-sans text-xl font-bold">{{ long(date()) }}</h2>
+          <span
+            class="text-caption font-bold"
+            [class]="dayFree() ? 'text-success-fg' : 'text-text-muted'"
+            >{{ dayFree() ? freeLabel(dayFree()) : 'Sve zauzeto' }}</span
+          >
+        </div>
+        <div class="flex flex-col gap-2.5">
+          @for (s of daySlots(); track s.id) {
+            <ng-container *ngTemplateOutlet="slotRow; context: { $implicit: s }" />
+          } @empty {
+            <p class="rounded-lg bg-surface-muted px-4 py-6 text-center text-text-secondary">
+              Tog dana ne radite po rasporedu.
+            </p>
+          }
+        </div>
+      } @else {
+        <div class="flex flex-col gap-4">
+          @for (d of days(); track d.date) {
+            <section class="flex flex-col gap-2" [attr.aria-label]="long(d.date)">
+              <h2 class="font-sans text-label font-bold">{{ short(d.date) }}</h2>
+              @for (s of d.slots; track s.id) {
+                <ng-container
+                  *ngTemplateOutlet="slotRow; context: { $implicit: s, compact: true }"
+                />
+              } @empty {
+                <span class="text-caption text-text-muted">Ne radite.</span>
+              }
+            </section>
+          }
+        </div>
+      }
+
+      <details class="rounded-[14px] bg-surface-muted px-3.5 py-3 desktop:hidden">
+        <summary class="flex min-h-11 cursor-pointer items-center font-bold">
+          Šta znače boje?
+        </summary>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-2 pt-2">
+          @for (l of legend; track l.kind) {
+            <span class="flex items-center gap-2 text-caption">
+              <span class="size-[22px] shrink-0 rounded-[6px]" [class]="l.box"></span>
+              <span class="inline-flex items-center gap-1 font-bold" [class]="l.tone"
+                ><app-icon [name]="l.icon" [size]="14" />{{
+                  l.kind === 'held' ? 'Zadržano' : l.kind === 'manual' ? 'Ručno' : l.label
+                }}</span
+              >
+            </span>
+          }
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<ng-template #slotRow let-s let-compact="compact">
+  @let look = lookOf(s);
+  <button
+    type="button"
+    class="flex w-full items-center gap-3 overflow-hidden rounded-lg py-3 pr-3 pl-0 text-left hover:brightness-[0.98]"
+    [class]="look.box + (compact ? ' min-h-14' : ' min-h-20')"
+    [attr.aria-label]="range(s.start, s.end) + ', ' + look.label + (s.title ? ', ' + s.title : '')"
+    (click)="tap(s)"
+  >
+    <span class="w-[72px] shrink-0 border-r border-ink/12 py-1 text-center leading-5 tabular-nums">
+      <strong class="text-body-lg">{{ s.start }}</strong
+      ><br /><span class="text-caption text-text-secondary">{{ s.end }}</span>
+    </span>
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="inline-flex items-center gap-1 font-bold" [class]="look.tone"
+        ><app-icon [name]="look.icon" [size]="16" />{{ look.label }}</span
+      >
+      @if (s.title) {
+        <strong class="text-[17px] leading-[22px]">{{ s.title }}</strong>
+      }
+      @if (s.kind === 'free') {
+        <span class="text-caption text-text-secondary">Dodirnite da zauzmete ili zatvorite</span>
+      } @else if (s.note && !compact) {
+        <span class="text-caption leading-5 text-ink-soft">{{ s.note }}</span>
+      }
+    </span>
+    @if (s.inquiry) {
+      <app-icon name="chevron-right" [size]="22" class="text-text-secondary" />
+    }
+  </button>
+</ng-template>
+
+<!-- Slot: book / close / release -->
+<app-sheet
+  [(open)]="slotOpen"
+  variant="bottom"
+  [heading]="slot() ? short(slot()!.date) + ' · ' + range(slot()!.start, slot()!.end) : ''"
+>
+  @if (slot(); as s) {
+    @if (s.kind === 'free') {
+      <div class="flex flex-col gap-4">
+        <span class="inline-flex items-center gap-1 font-bold text-success-fg"
+          ><app-icon name="circle-check" [size]="18" />Slobodno</span
+        >
+        <label class="flex flex-col gap-1.5">
+          <span class="font-semibold"
+            >Beleška
+            <span class="font-normal text-text-muted">nije obavezno — vidite je samo vi</span></span
+          >
+          <input
+            class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-2 focus:border-primary-600 focus:outline-none"
+            placeholder="npr. Kristina, 20 dece"
+            [value]="note()"
+            (input)="note.set($any($event.target).value)"
+          />
+        </label>
+        <button
+          type="button"
+          class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+          (click)="book('booked')"
+        >
+          Zauzmi termin
+        </button>
+        <span class="-mt-2 text-caption text-text-muted"
+          >Za proslavu dogovorenu telefonom ili uživo. Roditelji vide samo „Zauzeto“.</span
+        >
+        <span class="text-center text-caption text-text-muted">ili</span>
+        <button
+          type="button"
+          class="h-14 rounded-[14px] border-2 border-border-strong bg-surface text-button font-bold text-text-secondary hover:bg-surface-muted"
+          (click)="book('closed')"
+        >
+          Zatvori termin
+        </button>
+        <span class="-mt-2 text-caption text-text-muted"
+          >Ne radite tada — termin nestaje iz ponude.</span
+        >
+      </div>
+    } @else {
+      <div class="flex flex-col gap-4">
+        <span class="inline-flex items-center gap-1 font-bold" [class]="looks[s.kind].tone"
+          ><app-icon [name]="looks[s.kind].icon" [size]="18" />{{ looks[s.kind].label }}</span
+        >
+        @if (s.title) {
+          <strong class="text-body-lg">{{ s.title }}</strong>
+        }
+        <button
+          type="button"
+          class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+          (click)="release()"
+        >
+          Oslobodi termin
+        </button>
+        <span class="-mt-2 text-caption text-text-muted"
+          >Termin se vraća u ponudu i roditelji ga vide kao slobodan.</span
+        >
+      </div>
+    }
+  }
+</app-sheet>
+
+<!-- Book from the dashboard -->
+<app-sheet [(open)]="bookOpen" variant="bottom" heading="Zauzmi termin">
+  <div class="flex flex-col gap-4">
+    <span class="text-text-secondary"
+      >Za proslavu dogovorenu telefonom — da se isti termin ne rezerviše dvaput.</span
+    >
+    <app-month-calendar
+      [value]="bookDate()"
+      (valueChange)="bookDate.set($event ?? bookDate())"
+      [availability]="monthAvailability()"
+      [showLegend]="false"
+      allowFull
+    />
+    <strong>{{ long(bookDate()) }}</strong>
+    <div class="grid grid-cols-2 gap-2">
+      @for (s of bookSlots(); track s.id) {
+        <button
+          type="button"
+          class="flex min-h-16 flex-col items-start justify-center rounded-md px-3.5 py-2 text-left"
+          [class]="
+            s.kind === 'free'
+              ? 'border-[1.5px] border-border-input bg-surface hover:border-primary-600 hover:bg-primary-50'
+              : 'border-[1.5px] border-border bg-surface-sunken text-disabled-fg'
+          "
+          [disabled]="s.kind !== 'free'"
+          (click)="book('booked', s)"
+        >
+          <strong class="tabular-nums" [class.line-through]="s.kind !== 'free'">{{
+            range(s.start, s.end)
+          }}</strong>
+          <span class="text-caption" [class.text-success-fg]="s.kind === 'free'">{{
+            s.kind === 'free' ? 'Zauzmi' : looks[s.kind].label
+          }}</span>
+        </button>
+      } @empty {
+        <span class="col-span-2 text-text-muted">Tog dana ne radite.</span>
+      }
+    </div>
+    <label class="flex flex-col gap-1.5">
+      <span class="font-semibold"
+        >Beleška <span class="font-normal text-text-muted">(nije obavezno)</span></span
+      >
+      <input
+        class="h-14 rounded-md border-[1.5px] border-border-input px-4 focus:border-2 focus:border-primary-600 focus:outline-none"
+        placeholder="npr. Kristina, 20 dece"
+        [value]="note()"
+        (input)="note.set($any($event.target).value)"
+      />
+    </label>
+  </div>
+</app-sheet>
+
+<!-- Close a period -->
+<app-sheet [(open)]="periodOpen" variant="bottom" heading="Zatvori period">
+  <div class="flex flex-col gap-4">
+    <span class="text-text-secondary"
+      >Za praznike, odmor ili renoviranje. Roditelji tada vide sve termine kao „Zatvoreno“.</span
+    >
+    <div class="grid grid-cols-2 gap-2">
+      <span
+        class="flex flex-col rounded-md border-[1.5px] border-border-input px-3.5 py-2 leading-5"
+      >
+        <span class="text-[13px] font-semibold text-text-muted">OD</span
+        ><strong>{{ periodFrom() ? short(periodFrom()!) : 'izaberite' }}</strong>
+      </span>
+      <span
+        class="flex flex-col rounded-md border-[1.5px] border-border-input px-3.5 py-2 leading-5"
+      >
+        <span class="text-[13px] font-semibold text-text-muted">DO</span
+        ><strong>{{
+          periodTo() ? short(periodTo()!) : periodFrom() ? short(periodFrom()!) : 'izaberite'
+        }}</strong>
+      </span>
+    </div>
+    <app-month-calendar
+      mode="range"
+      [(value)]="periodFrom"
+      [(rangeEnd)]="periodTo"
+      [showLegend]="false"
+      allowFull
+    />
+    <div class="flex flex-col gap-2">
+      <span class="font-semibold"
+        >Razlog
+        <span class="font-normal text-text-muted">(nije obavezno, vidite ga samo vi)</span></span
+      >
+      <div class="flex flex-wrap gap-2">
+        @for (r of reasons; track r) {
+          <button appChip size="sm" [selected]="periodReason() === r" (click)="periodReason.set(r)">
+            {{ r }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (periodSummary(); as sum) {
+      <div class="flex flex-col gap-2.5 rounded-lg bg-surface-muted p-4">
+        <strong>U ovom periodu: {{ slotLabel(sum.total) }}</strong>
+        <span class="flex items-center gap-2"
+          ><app-icon name="lock" [size]="18" class="text-text-secondary" />{{ sum.free }} slobodnih
+          — biće zatvoreni</span
+        >
+        @for (s of sum.pending; track s.id) {
+          <span class="flex items-start gap-2"
+            ><app-icon name="inbox" [size]="18" class="mt-0.5 text-info-fg" />Upit na čekanju —
+            {{ s.title }}, {{ short(s.date) }} {{ range(s.start, s.end) }}</span
+          >
+        }
+        @if (sum.pending.length) {
+          <app-checkbox [(checked)]="declinePending"
+            >Odbij upite i pošalji roditeljima druge prostore</app-checkbox
+          >
+        }
+      </div>
+      @if (sum.confirmed.length) {
+        <div class="flex flex-col gap-2 rounded-lg border border-warning-border bg-warning-bg p-4">
+          <strong class="text-warning-fg"
+            >{{ sum.confirmed.length }}
+            {{ sum.confirmed.length === 1 ? 'potvrđena proslava je' : 'potvrđene proslave su' }} u
+            ovom periodu</strong
+          >
+          <span class="text-text-secondary"
+            >One ostaju zakazane — zatvaranje ih ne otkazuje. Ako ipak otkazujete, javite se
+            roditeljima.</span
+          >
+          @for (s of sum.confirmed; track s.id) {
+            <span class="text-caption"
+              >{{ s.title }} · {{ short(s.date) }} {{ range(s.start, s.end) }}</span
+            >
+          }
+        </div>
+      }
+    }
+  </div>
+  <ng-container sheetFooter>
+    <button
+      type="button"
+      class="h-14 rounded-md px-4 font-semibold text-text-secondary"
+      (click)="periodOpen.set(false)"
+    >
+      Nazad
+    </button>
+    <button
+      type="button"
+      class="h-14 flex-1 rounded-md text-button font-bold"
+      [class]="
+        periodSummary()
+          ? 'bg-primary-600 text-white hover:bg-primary-700'
+          : 'bg-border text-disabled-fg'
+      "
+      [disabled]="!periodSummary()"
+      (click)="closePeriod()"
+    >
+      {{ periodSummary() ? 'Zatvori ' + slotLabel(periodSummary()!.free) : 'Izaberite dane' }}
+    </button>
+  </ng-container>
+</app-sheet>

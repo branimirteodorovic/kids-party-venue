@@ -1,4 +1,6 @@
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { SessionService } from './core/session';
 import { PublicShell } from './layout/public-shell';
 import { PanelShell } from './layout/panel-shell';
 import { AdminShell } from './layout/admin-shell';
@@ -7,6 +9,16 @@ import { Placeholder } from './features/dev/placeholder';
 /** A route whose screen isn't built yet. */
 function soon(path: string, title: string) {
   return { path, component: Placeholder, data: { title }, title: `${title} · Slavljenik.rs` };
+}
+
+/** The panel needs a signed-in owner; entering it switches the demo to the owner role. */
+function ownerOnly() {
+  const session = inject(SessionService);
+  if (!session.session().ownerSignedIn) {
+    return inject(Router).parseUrl('/prijava');
+  }
+  if (session.role() !== 'owner') session.setRole('owner');
+  return true;
 }
 
 export const routes: Routes = [
@@ -18,20 +30,51 @@ export const routes: Routes = [
   {
     path: 'panel',
     component: PanelShell,
+    canActivate: [ownerOnly],
     children: [
-      soon('', 'Početna panela'),
-      soon('upiti', 'Upiti'),
-      soon('upiti/:id', 'Upit'),
-      soon('kalendar', 'Kalendar'),
-      soon('kalendar/podesavanje', 'Prvo podešavanje kalendara'),
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/panel/dashboard/dashboard').then((m) => m.Dashboard),
+        title: 'Početna · Panel',
+      },
+      {
+        path: 'upiti',
+        loadComponent: () =>
+          import('./features/panel/inquiries/inquiries-page').then((m) => m.InquiriesPage),
+        title: 'Upiti · Panel',
+      },
+      {
+        path: 'upiti/:id',
+        loadComponent: () =>
+          import('./features/panel/inquiries/inquiries-page').then((m) => m.InquiriesPage),
+        title: 'Upit · Panel',
+      },
+      {
+        path: 'kalendar',
+        loadComponent: () =>
+          import('./features/panel/calendar/calendar-page').then((m) => m.CalendarPage),
+        title: 'Kalendar · Panel',
+      },
+      {
+        path: 'kalendar/podesavanje',
+        loadComponent: () =>
+          import('./features/panel/calendar/calendar-setup').then((m) => m.CalendarSetup),
+        title: 'Podešavanje kalendara · Panel',
+      },
       soon('profil', 'Profil'),
       soon('statistika', 'Statistika'),
       soon('predlozi', 'Predlozi'),
       soon('pretplata', 'Pretplata'),
       soon('podesavanja', 'Podešavanja'),
       soon('pomoc', 'Pomoć'),
-      soon('vise', 'Više'),
+      {
+        path: 'vise',
+        loadComponent: () => import('./features/panel/more/more').then((m) => m.PanelMore),
+        title: 'Više · Panel',
+      },
       soon('novi-prostor', 'Novi prostor'),
+      soon('kalendar-za-sajt', 'Kalendar za vaš sajt'),
     ],
   },
   {
@@ -49,6 +92,16 @@ export const routes: Routes = [
       soon('sifarnici', 'Šifarnici'),
       soon('vise', 'Više'),
     ],
+  },
+  {
+    path: 'prijava',
+    loadComponent: () => import('./features/auth/auth-pages').then((m) => m.SignIn),
+    title: 'Prijava za ponuđače · Slavljenik.rs',
+  },
+  {
+    path: 'poziv/:token',
+    loadComponent: () => import('./features/auth/auth-pages').then((m) => m.Invite),
+    title: 'Preuzmite svoj profil · Slavljenik.rs',
   },
   {
     path: 'upit/:slug',
@@ -118,8 +171,6 @@ export const routes: Routes = [
         title: 'Sačuvano · Slavljenik.rs',
       },
       soon('za-ponudjace', 'Za ponuđače'),
-      soon('prijava', 'Prijava'),
-      soon('poziv/:token', 'Poziv'),
       soon('saveti', 'Saveti za proslave'),
       soon('uslovi', 'Uslovi korišćenja'),
       soon('privatnost', 'Privatnost'),
