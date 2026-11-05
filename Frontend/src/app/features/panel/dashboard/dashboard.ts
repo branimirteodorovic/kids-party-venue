@@ -8,6 +8,7 @@ import { Banner } from '../../../shared/ui/feedback/banner';
 import { Illustration } from '../../../shared/ui/feedback/illustration';
 import { ToastService } from '../../../shared/ui/feedback/toast';
 import { OwnerInquiryCard } from '../shared/owner-inquiry-card';
+import { CityWaiting } from '../shared/city-waiting';
 import { InquiryActions } from '../inquiries/inquiry-actions';
 import { packageOf } from '../../../core/domain/pricing';
 import { formatDin, pluralSr } from '../../../shared/util/format';
@@ -37,267 +38,274 @@ const INQUIRY_FORMS = { one: 'upit', few: 'upita', other: 'upita' };
 /** /panel — "what needs me now": inquiries to answer, deposits, change requests, the next parties. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon, Banner, Illustration, OwnerInquiryCard, InquiryActions],
+  imports: [RouterLink, Icon, Banner, Illustration, OwnerInquiryCard, InquiryActions, CityWaiting],
   template: `
-    <div
-      class="mx-auto flex w-full max-w-[1180px] flex-col gap-7 px-4 pt-[18px] pb-32 tablet:px-6 desktop:px-10 desktop:pt-7 desktop:pb-12"
-    >
-      @if (subscriptionDays() !== undefined && subscriptionDays()! <= 7) {
-        <app-banner
-          tone="warning"
-          [heading]="'Pretplata ističe za ' + subscriptionDays() + ' dana'"
-        >
-          Posle {{ subscriptionUntil() }} roditelji vas ne vide u pretrazi.
-          <a
-            bannerActions
-            routerLink="/panel/pretplata"
-            class="inline-flex min-h-11 items-center rounded-md bg-primary-600 px-4 font-bold text-white no-underline hover:text-white"
-            >Plati pretplatu</a
+    @if (waitingCity(); as c) {
+      <app-city-waiting [city]="c" />
+    } @else {
+      <div
+        class="mx-auto flex w-full max-w-[1180px] flex-col gap-7 px-4 pt-[18px] pb-32 tablet:px-6 desktop:px-10 desktop:pt-7 desktop:pb-12"
+      >
+        @if (subscriptionDays() !== undefined && subscriptionDays()! <= 7) {
+          <app-banner
+            tone="warning"
+            [heading]="'Pretplata ističe za ' + subscriptionDays() + ' dana'"
           >
-        </app-banner>
-      }
-
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 class="text-[26px] leading-8 desktop:text-[32px] desktop:leading-10">
-            {{ hello }}, {{ owner().name }}
-          </h1>
-          <p class="mt-1 text-[17px] text-ink-soft desktop:text-body-lg">
-            @if (waiting().length || deposits().length) {
-              @if (waiting().length) {
-                <strong>{{ inquiryCount(waiting().length) }}</strong>
-                {{ waiting().length === 1 ? 'čeka' : 'čekaju' }} vaš odgovor
-              }
-              @if (waiting().length && deposits().length) {
-                i
-              }
-              @if (deposits().length) {
-                <strong
-                  >{{ deposits().length }}
-                  {{ deposits().length === 1 ? 'kapara' : 'kapare' }}</strong
-                >
-                {{ depositSoon() }}
-              }
-              .
-            } @else {
-              Sve je sređeno. Javićemo vam čim stigne nešto novo.
-            }
-          </p>
-        </div>
-        <a
-          routerLink="/panel/kalendar"
-          [queryParams]="{ zauzmi: 1 }"
-          class="hidden h-[52px] items-center gap-2 rounded-[14px] border-2 border-primary-200 bg-surface pr-5 pl-4 text-[17px] font-bold text-primary-800 no-underline hover:bg-primary-50 desktop:inline-flex"
-        >
-          <app-icon name="plus" [size]="22" />Zauzmi termin
-        </a>
-      </div>
-
-      <div class="grid gap-7 desktop:grid-cols-[1fr_380px] desktop:items-start">
-        <div class="flex flex-col gap-7">
-          @if (!waiting().length && !deposits().length && !changes().length) {
-            <div
-              class="flex flex-col items-center gap-3 rounded-lg bg-success-bg px-4 py-6 text-center"
+            Posle {{ subscriptionUntil() }} roditelji vas ne vide u pretrazi.
+            <a
+              bannerActions
+              routerLink="/panel/pretplata"
+              class="inline-flex min-h-11 items-center rounded-md bg-primary-600 px-4 font-bold text-white no-underline hover:text-white"
+              >Plati pretplatu</a
             >
-              <app-illustration name="success" />
-              <h2 class="text-h3">Sve je sređeno!</h2>
-              <p class="max-w-[360px] text-text-secondary">
-                Nema novih upita ni kapara koje čekaju. Javićemo vam čim stigne nešto novo.
-              </p>
-            </div>
-          }
+          </app-banner>
+        }
 
-          @if (waiting().length) {
-            <section aria-labelledby="db-waiting" class="flex flex-col gap-3">
-              <div class="flex items-center gap-2">
-                <span
-                  class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-info-fg px-2 text-[15px] font-bold text-white"
-                  >{{ waiting().length }}</span
-                >
-                <h2 id="db-waiting" class="text-[21px]">Čeka vaš odgovor</h2>
-              </div>
-              <div class="grid gap-3 tablet:grid-cols-2">
-                @for (q of waiting(); track q.id) {
-                  <app-owner-inquiry-card
-                    [inquiry]="q"
-                    (accept)="actions().openAccept($event)"
-                    (decline)="actions().openDecline($event)"
-                  />
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 class="text-[26px] leading-8 desktop:text-[32px] desktop:leading-10">
+              {{ hello }}, {{ owner().name }}
+            </h1>
+            <p class="mt-1 text-[17px] text-ink-soft desktop:text-body-lg">
+              @if (waiting().length || deposits().length) {
+                @if (waiting().length) {
+                  <strong>{{ inquiryCount(waiting().length) }}</strong>
+                  {{ waiting().length === 1 ? 'čeka' : 'čekaju' }} vaš odgovor
                 }
-              </div>
-            </section>
-          }
-
-          @if (deposits().length) {
-            <section aria-labelledby="db-deposit" class="flex flex-col gap-3">
-              <div class="flex items-center gap-2">
-                <span
-                  class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-warning-icon px-2 text-[15px] font-bold text-ink"
-                  >{{ deposits().length }}</span
-                >
-                <h2 id="db-deposit" class="text-[21px]">Čeka se kapara</h2>
-              </div>
-              <div class="grid gap-3 tablet:grid-cols-2">
-                @for (q of deposits(); track q.id) {
-                  <app-owner-inquiry-card
-                    [inquiry]="q"
-                    compact
-                    (deposit)="actions().openDeposit($event)"
-                  />
+                @if (waiting().length && deposits().length) {
+                  i
                 }
-              </div>
-              <span class="-mt-1 text-caption text-text-muted"
-                >Ako kapara ne stigne, termin se sam oslobađa.</span
-              >
-            </section>
-          }
-
-          @if (changes().length) {
-            <section aria-labelledby="db-changes" class="flex flex-col gap-3">
-              <h2 id="db-changes" class="text-[21px]">Zahtevi za izmenu</h2>
-              @for (q of changes(); track q.id) {
-                <article
-                  class="flex flex-col gap-2.5 rounded-[18px] border border-border bg-surface p-4"
-                >
-                  <span class="leading-6"
-                    ><strong>{{ q.parentName }}</strong> · {{ short(q.date) }} u {{ q.start }}</span
+                @if (deposits().length) {
+                  <strong
+                    >{{ deposits().length }}
+                    {{ deposits().length === 1 ? 'kapara' : 'kapare' }}</strong
                   >
-                  <span class="text-body-lg">
-                    Broj dece:
-                    <span class="text-text-muted line-through">{{
-                      q.changeRequest!.kidsFrom
-                    }}</span>
-                    → <strong>{{ q.changeRequest!.kidsTo }}</strong>
-                    <span class="text-[15px] text-text-muted"
-                      >(+{{ din(q.changeRequest!.priceDelta) }})</span
-                    >
-                  </span>
-                  <div class="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      class="h-[52px] rounded-[14px] border-2 border-border-strong bg-surface font-bold text-text-secondary hover:bg-surface-muted"
-                      (click)="answer(q, false)"
-                    >
-                      Odbij
-                    </button>
-                    <button
-                      type="button"
-                      class="h-[52px] rounded-[14px] border-2 border-primary-200 bg-primary-50 font-bold text-primary-800 hover:bg-primary-100"
-                      (click)="answer(q, true)"
-                    >
-                      Prihvati izmenu
-                    </button>
-                  </div>
-                </article>
+                  {{ depositSoon() }}
+                }
+                .
+              } @else {
+                Sve je sređeno. Javićemo vam čim stigne nešto novo.
               }
-            </section>
-          }
+            </p>
+          </div>
+          <a
+            routerLink="/panel/kalendar"
+            [queryParams]="{ zauzmi: 1 }"
+            class="hidden h-[52px] items-center gap-2 rounded-[14px] border-2 border-primary-200 bg-surface pr-5 pl-4 text-[17px] font-bold text-primary-800 no-underline hover:bg-primary-50 desktop:inline-flex"
+          >
+            <app-icon name="plus" [size]="22" />Zauzmi termin
+          </a>
         </div>
 
-        <aside class="flex flex-col gap-5">
-          <section aria-labelledby="db-next" class="flex flex-col gap-3">
-            <div class="flex items-baseline justify-between">
-              <h2 id="db-next" class="text-[21px] desktop:text-[22px]">
-                <span class="desktop:hidden">Naredne proslave</span
-                ><span class="hidden desktop:inline">Narednih 7 dana</span>
-              </h2>
-              <a
-                routerLink="/panel/kalendar"
-                class="inline-flex min-h-11 items-center font-semibold"
-                >Kalendar</a
+        <div class="grid gap-7 desktop:grid-cols-[1fr_380px] desktop:items-start">
+          <div class="flex flex-col gap-7">
+            @if (!waiting().length && !deposits().length && !changes().length) {
+              <div
+                class="flex flex-col items-center gap-3 rounded-lg bg-success-bg px-4 py-6 text-center"
               >
-            </div>
-            @if (upcoming().length) {
-              <ul class="overflow-hidden rounded-[18px] border border-border bg-surface">
-                @for (u of upcoming(); track u.id; let first = $first) {
-                  <li [class.border-t]="!first" [class.border-surface-sunken]="!first">
-                    <a
-                      [routerLink]="u.link"
-                      class="flex items-center gap-3.5 px-3.5 py-3 text-text no-underline hover:bg-surface-muted hover:text-text"
-                    >
-                      <span class="w-[52px] shrink-0 text-center leading-[18px]">
-                        <span
-                          class="text-[13px] font-bold"
-                          [class]="isSoon(u.date) ? 'text-primary-600' : 'text-text-muted'"
-                          >{{ tag(u.date) }}</span
-                        ><br />
-                        <strong class="text-body-lg">{{ u.start }}</strong>
-                      </span>
-                      <span class="flex-1 leading-[21px]"
-                        ><strong>{{ u.title }}</strong
-                        ><br /><span class="text-caption text-text-muted">{{ u.note }}</span></span
-                      >
-                      @switch (u.status) {
-                        @case ('paid') {
-                          <span class="flex items-center gap-1 text-[13px] font-bold text-paid-fg"
-                            ><app-icon name="banknote" [size]="15" />Plaćeno</span
-                          >
-                        }
-                        @case ('phone') {
-                          <span
-                            class="flex items-center gap-1 text-[13px] font-bold text-text-muted"
-                            ><app-icon name="phone" [size]="15" />Telefonom</span
-                          >
-                        }
-                        @default {
-                          <span
-                            class="flex items-center gap-1 text-[13px] font-bold text-success-fg"
-                            ><app-icon name="circle-check" [size]="15" />Potvrđeno</span
-                          >
-                        }
-                      }
-                    </a>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="rounded-lg bg-surface-muted px-4 py-3 text-text-secondary">
-                Nema proslava u narednih 7 dana.
-              </p>
+                <app-illustration name="success" />
+                <h2 class="text-h3">Sve je sređeno!</h2>
+                <p class="max-w-[360px] text-text-secondary">
+                  Nema novih upita ni kapara koje čekaju. Javićemo vam čim stigne nešto novo.
+                </p>
+              </div>
             }
-            @if (!waiting().length && !deposits().length) {
-              <span class="text-caption text-text-secondary"
-                >Neko je zakazao telefonom? Dodajte ga dugmetom „Zauzmi termin“ da se ne bi dvaput
-                rezervisalo.</span
-              >
-            }
-          </section>
 
-          <a
-            routerLink="/panel/profil"
-            class="flex flex-col gap-2 rounded-lg border border-border bg-surface px-4 py-3.5 text-text no-underline hover:border-border-strong hover:text-text"
-          >
-            <span class="flex justify-between font-semibold"
-              ><span>Profil je popunjen</span
-              ><span>{{ provider().profileCompletion }} %</span></span
-            >
-            <span class="h-2 rounded-full bg-primary-100"
-              ><span
-                class="block h-full rounded-full bg-primary-600"
-                [style.width.%]="provider().profileCompletion"
-              ></span
-            ></span>
-            @if (provider().profileCompletion < 100) {
-              <span class="flex items-center justify-between font-bold text-primary-600"
-                >Dodajte cene za vikend<app-icon name="chevron-right" [size]="20"
-              /></span>
+            @if (waiting().length) {
+              <section aria-labelledby="db-waiting" class="flex flex-col gap-3">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-info-fg px-2 text-[15px] font-bold text-white"
+                    >{{ waiting().length }}</span
+                  >
+                  <h2 id="db-waiting" class="text-[21px]">Čeka vaš odgovor</h2>
+                </div>
+                <div class="grid gap-3 tablet:grid-cols-2">
+                  @for (q of waiting(); track q.id) {
+                    <app-owner-inquiry-card
+                      [inquiry]="q"
+                      (accept)="actions().openAccept($event)"
+                      (decline)="actions().openDecline($event)"
+                    />
+                  }
+                </div>
+              </section>
             }
-          </a>
-          <a
-            routerLink="/panel/predlozi"
-            class="flex items-center gap-3 rounded-lg bg-surface-muted px-3.5 py-3 text-text no-underline hover:bg-surface-sunken hover:text-text"
-          >
-            <app-icon name="lightbulb" [size]="22" class="text-text-muted" />
-            <span class="flex-1 text-[15px] leading-[21px]"
-              ><strong>2 nova predloga</strong><br /><span class="text-text-secondary"
-                >Roditelji traže nedelju pre podne</span
-              ></span
+
+            @if (deposits().length) {
+              <section aria-labelledby="db-deposit" class="flex flex-col gap-3">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-warning-icon px-2 text-[15px] font-bold text-ink"
+                    >{{ deposits().length }}</span
+                  >
+                  <h2 id="db-deposit" class="text-[21px]">Čeka se kapara</h2>
+                </div>
+                <div class="grid gap-3 tablet:grid-cols-2">
+                  @for (q of deposits(); track q.id) {
+                    <app-owner-inquiry-card
+                      [inquiry]="q"
+                      compact
+                      (deposit)="actions().openDeposit($event)"
+                    />
+                  }
+                </div>
+                <span class="-mt-1 text-caption text-text-muted"
+                  >Ako kapara ne stigne, termin se sam oslobađa.</span
+                >
+              </section>
+            }
+
+            @if (changes().length) {
+              <section aria-labelledby="db-changes" class="flex flex-col gap-3">
+                <h2 id="db-changes" class="text-[21px]">Zahtevi za izmenu</h2>
+                @for (q of changes(); track q.id) {
+                  <article
+                    class="flex flex-col gap-2.5 rounded-[18px] border border-border bg-surface p-4"
+                  >
+                    <span class="leading-6"
+                      ><strong>{{ q.parentName }}</strong> · {{ short(q.date) }} u
+                      {{ q.start }}</span
+                    >
+                    <span class="text-body-lg">
+                      Broj dece:
+                      <span class="text-text-muted line-through">{{
+                        q.changeRequest!.kidsFrom
+                      }}</span>
+                      → <strong>{{ q.changeRequest!.kidsTo }}</strong>
+                      <span class="text-[15px] text-text-muted"
+                        >(+{{ din(q.changeRequest!.priceDelta) }})</span
+                      >
+                    </span>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        class="h-[52px] rounded-[14px] border-2 border-border-strong bg-surface font-bold text-text-secondary hover:bg-surface-muted"
+                        (click)="answer(q, false)"
+                      >
+                        Odbij
+                      </button>
+                      <button
+                        type="button"
+                        class="h-[52px] rounded-[14px] border-2 border-primary-200 bg-primary-50 font-bold text-primary-800 hover:bg-primary-100"
+                        (click)="answer(q, true)"
+                      >
+                        Prihvati izmenu
+                      </button>
+                    </div>
+                  </article>
+                }
+              </section>
+            }
+          </div>
+
+          <aside class="flex flex-col gap-5">
+            <section aria-labelledby="db-next" class="flex flex-col gap-3">
+              <div class="flex items-baseline justify-between">
+                <h2 id="db-next" class="text-[21px] desktop:text-[22px]">
+                  <span class="desktop:hidden">Naredne proslave</span
+                  ><span class="hidden desktop:inline">Narednih 7 dana</span>
+                </h2>
+                <a
+                  routerLink="/panel/kalendar"
+                  class="inline-flex min-h-11 items-center font-semibold"
+                  >Kalendar</a
+                >
+              </div>
+              @if (upcoming().length) {
+                <ul class="overflow-hidden rounded-[18px] border border-border bg-surface">
+                  @for (u of upcoming(); track u.id; let first = $first) {
+                    <li [class.border-t]="!first" [class.border-surface-sunken]="!first">
+                      <a
+                        [routerLink]="u.link"
+                        class="flex items-center gap-3.5 px-3.5 py-3 text-text no-underline hover:bg-surface-muted hover:text-text"
+                      >
+                        <span class="w-[52px] shrink-0 text-center leading-[18px]">
+                          <span
+                            class="text-[13px] font-bold"
+                            [class]="isSoon(u.date) ? 'text-primary-600' : 'text-text-muted'"
+                            >{{ tag(u.date) }}</span
+                          ><br />
+                          <strong class="text-body-lg">{{ u.start }}</strong>
+                        </span>
+                        <span class="flex-1 leading-[21px]"
+                          ><strong>{{ u.title }}</strong
+                          ><br /><span class="text-caption text-text-muted">{{
+                            u.note
+                          }}</span></span
+                        >
+                        @switch (u.status) {
+                          @case ('paid') {
+                            <span class="flex items-center gap-1 text-[13px] font-bold text-paid-fg"
+                              ><app-icon name="banknote" [size]="15" />Plaćeno</span
+                            >
+                          }
+                          @case ('phone') {
+                            <span
+                              class="flex items-center gap-1 text-[13px] font-bold text-text-muted"
+                              ><app-icon name="phone" [size]="15" />Telefonom</span
+                            >
+                          }
+                          @default {
+                            <span
+                              class="flex items-center gap-1 text-[13px] font-bold text-success-fg"
+                              ><app-icon name="circle-check" [size]="15" />Potvrđeno</span
+                            >
+                          }
+                        }
+                      </a>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="rounded-lg bg-surface-muted px-4 py-3 text-text-secondary">
+                  Nema proslava u narednih 7 dana.
+                </p>
+              }
+              @if (!waiting().length && !deposits().length) {
+                <span class="text-caption text-text-secondary"
+                  >Neko je zakazao telefonom? Dodajte ga dugmetom „Zauzmi termin“ da se ne bi dvaput
+                  rezervisalo.</span
+                >
+              }
+            </section>
+
+            <a
+              routerLink="/panel/profil"
+              class="flex flex-col gap-2 rounded-lg border border-border bg-surface px-4 py-3.5 text-text no-underline hover:border-border-strong hover:text-text"
             >
-            <app-icon name="chevron-right" [size]="20" class="text-text-muted" />
-          </a>
-        </aside>
+              <span class="flex justify-between font-semibold"
+                ><span>Profil je popunjen</span
+                ><span>{{ provider().profileCompletion }} %</span></span
+              >
+              <span class="h-2 rounded-full bg-primary-100"
+                ><span
+                  class="block h-full rounded-full bg-primary-600"
+                  [style.width.%]="provider().profileCompletion"
+                ></span
+              ></span>
+              @if (provider().profileCompletion < 100) {
+                <span class="flex items-center justify-between font-bold text-primary-600"
+                  >Dodajte cene za vikend<app-icon name="chevron-right" [size]="20"
+                /></span>
+              }
+            </a>
+            <a
+              routerLink="/panel/predlozi"
+              class="flex items-center gap-3 rounded-lg bg-surface-muted px-3.5 py-3 text-text no-underline hover:bg-surface-sunken hover:text-text"
+            >
+              <app-icon name="lightbulb" [size]="22" class="text-text-muted" />
+              <span class="flex-1 text-[15px] leading-[21px]"
+                ><strong>2 nova predloga</strong><br /><span class="text-text-secondary"
+                  >Roditelji traže nedelju pre podne</span
+                ></span
+              >
+              <app-icon name="chevron-right" [size]="20" class="text-text-muted" />
+            </a>
+          </aside>
+        </div>
       </div>
-    </div>
+    }
 
     <a
       routerLink="/panel/kalendar"
@@ -321,6 +329,12 @@ export class Dashboard {
   protected readonly provider = this.session.activeProvider;
   protected readonly hello = greeting();
   private readonly today = todayIso();
+
+  /** The city isn't open to parents yet: show what's ready instead of an empty inbox. */
+  protected readonly waitingCity = computed(() => {
+    const c = this.store.cities().find((x) => x.id === this.provider().cityId);
+    return c && !c.open && this.provider().status !== 'draft' ? c : undefined;
+  });
 
   private readonly mine = computed(() =>
     this.store.inquiries().filter((q) => q.providerId === this.provider().id),

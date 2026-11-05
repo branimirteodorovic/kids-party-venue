@@ -7,11 +7,14 @@ import { DemoStore } from './demo-store';
 import { DemoRole } from '../core/models';
 import { ToastService } from '../shared/ui/feedback/toast';
 import { formatFull } from '../shared/util/dates';
+import { OWNER_DRAGAN } from './seed/providers';
 
 interface Jump {
   label: string;
   link: string;
   query?: Record<string, string>;
+  /** Changes the demo state before jumping. */
+  run?: () => void;
 }
 
 /** A small tab on the left edge: switch between parent, owner and admin, jump to key screens, reset. */
@@ -92,7 +95,7 @@ interface Jump {
               [routerLink]="j.link"
               [queryParams]="j.query"
               class="flex min-h-11 items-center justify-between border-b border-surface-sunken font-semibold text-text no-underline hover:text-primary-700"
-              (click)="open.set(false)"
+              (click)="j.run?.(); open.set(false)"
             >
               {{ j.label }}<app-icon name="chevron-right" [size]="18" class="text-text-muted" />
             </a>
@@ -161,9 +164,21 @@ export class DemoSwitcher {
           { label: 'Upiti', link: '/panel/upiti' },
           { label: 'Kalendar', link: '/panel/kalendar' },
           { label: 'Prvo podešavanje kalendara', link: '/panel/kalendar/podesavanje' },
-          { label: 'Profil (čarobnjak)', link: '/panel/profil' },
+          { label: 'Profil', link: '/panel/profil' },
+          { label: 'Novi prostor (čarobnjak)', link: '/panel/novi-prostor' },
           { label: 'Statistika', link: '/panel/statistika' },
+          { label: 'Predlozi', link: '/panel/predlozi' },
+          { label: 'Kalendar za vaš sajt', link: '/panel/kalendar-za-sajt' },
           { label: 'Pretplata', link: '/panel/pretplata' },
+          { label: 'Plaćanje karticom', link: '/panel/pretplata/kartica' },
+          {
+            label: 'Grad još nije otvoren (Niš)',
+            link: '/panel',
+            run: () => {
+              this.session.signInOwner(OWNER_DRAGAN);
+              this.session.setActiveProvider('igraonica-zvoncic');
+            },
+          },
           { label: 'Poziv za preuzimanje profila', link: '/poziv/demo' },
         ];
       case 'admin':
@@ -180,7 +195,9 @@ export class DemoSwitcher {
           { label: 'Profil: Lunapark Liman', link: '/prostor/lunapark-liman' },
           { label: 'Profil: Igraonica Balončić', link: '/prostor/igraonica-baloncic' },
           { label: 'Moje proslave', link: '/moje-proslave' },
+          { label: 'Kalendar na sajtu rođendaonice', link: '/k/lunapark-liman' },
           { label: 'Za ponuđače', link: '/za-ponudjace' },
+          { label: 'Prijava nove rođendaonice', link: '/registracija' },
         ];
     }
   });

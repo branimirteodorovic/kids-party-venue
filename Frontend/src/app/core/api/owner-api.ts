@@ -243,6 +243,33 @@ export class OwnerApi {
     });
   }
 
+  /** A new owner from "Prijavite rođendaonicu": the account, a 30-day trial and an empty draft. */
+  signUp(data: { fullName: string; phone: string; email: string }): string {
+    const ownerId = newId('vlasnik');
+    this.store.update((s) => {
+      s.owners.push({
+        id: ownerId,
+        name: data.fullName.trim().split(/\s+/)[0] || 'Vlasnik',
+        fullName: data.fullName.trim(),
+        phone: data.phone,
+        email: data.email,
+        providerIds: [],
+      });
+      s.subscriptions.push({
+        ownerId,
+        plan: 'trial',
+        until: addDays(todayIso(), 30),
+        autoRenew: false,
+        invoices: [],
+      });
+      s.session.ownerId = ownerId;
+      s.session.ownerSignedIn = true;
+      s.session.role = 'owner';
+    });
+    this.createDraft(ownerId);
+    return ownerId;
+  }
+
   /** "Dodaj još jedan prostor": a new draft venue for this owner. */
   createDraft(ownerId: string): string {
     const id = newId('prostor');

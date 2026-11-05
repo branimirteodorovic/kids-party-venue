@@ -144,6 +144,11 @@ export const routes: Routes = [
     title: 'Prijava za ponuđače · Slavljenik.rs',
   },
   {
+    path: 'registracija',
+    loadComponent: () => import('./features/auth/sign-up').then((m) => m.SignUp),
+    title: 'Prijavite rođendaonicu · Slavljenik.rs',
+  },
+  {
     path: 'poziv/:token',
     loadComponent: () => import('./features/auth/auth-pages').then((m) => m.Invite),
     title: 'Preuzmite svoj profil · Slavljenik.rs',
@@ -215,7 +220,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/public/saved/saved').then((m) => m.Saved),
         title: 'Sačuvano · Slavljenik.rs',
       },
-      soon('za-ponudjace', 'Za ponuđače'),
+      {
+        path: 'za-ponudjace',
+        loadComponent: () =>
+          import('./features/public/for-providers/for-providers').then((m) => m.ForProviders),
+        title: 'Za ponuđače · Slavljenik.rs',
+      },
       soon('saveti', 'Saveti za proslave'),
       soon('uslovi', 'Uslovi korišćenja'),
       soon('privatnost', 'Privatnost'),

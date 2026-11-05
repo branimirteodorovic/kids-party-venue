@@ -14,7 +14,7 @@ import { AMENITIES, CITIES } from './catalog';
 import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 5;
 
 export interface DemoState {
   version: number;
@@ -57,7 +57,7 @@ export function buildSeed(today = todayIso()): DemoState {
         fullName: 'Dragan Jovanović',
         phone: '+381 63 111 2233',
         email: 'dragan@baloncic.rs',
-        providerIds: ['igraonica-baloncic'],
+        providerIds: ['igraonica-baloncic', 'igraonica-zvoncic'],
       },
     ],
     reviews: buildReviews(today, providers),

@@ -11,11 +11,12 @@ import { formatDin, pluralSr } from '../../../shared/util/format';
 import { CATEGORY_META } from '../../../core/models';
 import { dueText } from '../shared/panel-format';
 import { WIZARD_STEPS } from './profile-wizard';
+import { CityWaitingNote } from '../shared/city-waiting';
 
 /** /panel/profil — settings once published; "Na proveri" or "Vraćeno na doradu" while in review. */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, Icon, Badge, Banner, Progress],
+  imports: [RouterLink, Icon, Badge, Banner, Progress, CityWaitingNote],
   template: `
     @let p = provider();
     <div
@@ -108,7 +109,20 @@ import { WIZARD_STEPS } from './profile-wizard';
               <h1 class="text-[28px] leading-9">Profil</h1>
               <span class="text-text-secondary">{{ p.name }} · {{ category() }}</span>
             </div>
+            @if (p.status === 'published' && waitingCity()) {
+              <app-badge tone="info" icon="clock">Objavljen · čeka otvaranje grada</app-badge>
+            } @else {
+              <app-badge
+                [tone]="p.status === 'published' ? 'success' : 'neutral'"
+                [icon]="p.status === 'published' ? 'circle-check' : 'pencil'"
+              >
+                {{ p.status === 'published' ? 'Objavljeno' : 'U pripremi' }}
+              </app-badge>
+            }
           </div>
+          @if (p.status === 'published' && waitingCity(); as c) {
+            <app-city-waiting-note [city]="c" />
+          }
           @if (p.status === 'published') {
             <a
               [routerLink]="['/prostor', p.slug]"
@@ -165,6 +179,10 @@ export class ProfilePage {
   private readonly store = inject(DemoStore);
 
   protected readonly provider = this.session.activeProvider;
+  protected readonly waitingCity = computed(() => {
+    const c = this.store.cities().find((x) => x.id === this.provider().cityId);
+    return c && !c.open ? c : undefined;
+  });
   protected readonly category = computed(() => CATEGORY_META[this.provider().category].label);
   protected readonly submitted = computed(() =>
     this.provider().submittedAt ? dueText(this.provider().submittedAt!) : 'danas',
