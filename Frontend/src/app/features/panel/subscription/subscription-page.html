@@ -1,0 +1,322 @@
+@let s = sub();
+<div
+  class="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 pt-5 pb-32 tablet:px-6 desktop:pt-8 desktop:pb-12"
+>
+  <h1 class="text-[28px]">Pretplata</h1>
+
+  <div class="grid gap-6 desktop:grid-cols-[1fr_380px] desktop:items-start">
+    <div class="flex flex-col gap-6">
+      <!-- Plan -->
+      <section class="flex flex-col gap-3 rounded-[20px] border-[1.5px] p-5" [class]="state().box">
+        <app-badge [tone]="state().tone">{{ state().badge }}</app-badge>
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="text-h2">{{ label[s.plan] }}</h2>
+          <span
+            ><strong class="font-heading text-xl">{{
+              s.plan === 'trial' ? 'besplatno' : din(price[s.plan])
+            }}</strong>
+            @if (s.plan === 'pro-monthly') {
+              <span class="text-text-muted"> / mesec</span>
+            }
+            @if (s.plan === 'pro-yearly') {
+              <span class="text-text-muted"> / godina</span>
+            }
+          </span>
+        </div>
+        <strong>{{ state().line }}</strong>
+        @if (s.overdue && openInvoice(); as inv) {
+          <span class="text-text-secondary"
+            >Faktura {{ inv.number }} nije plaćena. Posle {{ graceUntil() }} slobodni termini
+            nestaju iz pretrage, a profil ostaje.</span
+          >
+        } @else if (s.plan === 'trial') {
+          <span class="text-text-secondary"
+            >Imate sve Pro mogućnosti. Pre isteka vas podsećamo SMS-om; ništa se ne naplaćuje samo
+            od sebe.</span
+          >
+        } @else if (s.plan === 'free') {
+          <span class="text-text-secondary"
+            >Sa Pro planom roditelji vide i vaše slobodne termine.</span
+          >
+        } @else if (openInvoice(); as inv) {
+          <span class="text-text-secondary"
+            >Faktura za {{ inv.period }} je izdata — platite je do {{ genitive(s.until) }} i sve
+            ostaje isto.</span
+          >
+        }
+        <ul class="flex flex-col gap-1.5">
+          @for (
+            f of s.plan === 'free'
+              ? [
+                  'Profil sa slikama, paketima i cenama',
+                  'Upiti od roditelja',
+                  'Profil se nikad ne briše',
+                ]
+              : proFeatures;
+            track f
+          ) {
+            <li class="flex items-center gap-2">
+              <app-icon name="check" [size]="18" class="text-success-fg" />{{ f }}
+            </li>
+          }
+        </ul>
+        <div class="flex flex-col gap-2 pt-1 tablet:flex-row">
+          @if (s.plan === 'free' || s.plan === 'trial') {
+            <a
+              routerLink="/panel/pretplata/kartica"
+              class="flex h-14 flex-1 items-center justify-center rounded-[14px] bg-primary-600 px-5 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
+            >
+              {{
+                s.plan === 'free' ? 'Pređi na Pro — 1.500 din mesečno' : 'Izaberi plan posle probe'
+              }}
+            </a>
+          } @else if (s.plan === 'pro-monthly') {
+            <a
+              routerLink="/panel/pretplata/kartica"
+              class="flex h-14 flex-1 items-center justify-center rounded-[14px] bg-primary-600 px-5 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
+            >
+              {{ s.overdue ? 'Plati 1.500 din' : 'Plati sledeći mesec' }}
+            </a>
+            <a
+              routerLink="/panel/pretplata/kartica"
+              [queryParams]="{ plan: 'pro-yearly' }"
+              class="flex h-14 flex-1 items-center justify-center rounded-[14px] border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 no-underline hover:bg-primary-50"
+              >Pređi na godišnji plan</a
+            >
+          }
+        </div>
+      </section>
+
+      <!-- Free vs Pro -->
+      <section aria-labelledby="sub-compare" class="flex flex-col gap-3">
+        <h2 id="sub-compare" class="text-xl">Besplatni ili Pro?</h2>
+        <table class="overflow-hidden rounded-lg border border-border bg-surface text-left">
+          <thead class="bg-surface-muted text-caption">
+            <tr>
+              <th class="px-4 py-2.5 font-semibold"></th>
+              <th class="w-24 px-2 py-2.5 text-center font-bold">Besplatni</th>
+              <th class="w-24 px-2 py-2.5 text-center font-bold text-primary-700">Pro</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of features; track f.label) {
+              <tr class="border-t border-surface-sunken">
+                <td class="px-4 py-2.5">{{ f.label }}</td>
+                <td class="px-2 text-center">
+                  @if (f.free) {
+                    <app-icon name="check" [size]="20" class="text-success-fg" label="Da" />
+                  } @else {
+                    <app-icon name="minus" [size]="20" class="text-text-disabled" label="Ne" />
+                  }
+                </td>
+                <td class="px-2 text-center">
+                  <app-icon name="check" [size]="20" class="text-success-fg" label="Da" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <span class="flex gap-2 rounded-md bg-surface-muted p-3.5 text-[15px] text-text-secondary">
+          <app-icon name="shield-check" [size]="20" class="mt-0.5 text-success-fg" />
+          Vaš profil se nikad ne briše. Ako pretplata nije plaćena, prelazite na besplatni plan —
+          slike, paketi i upiti ostaju, samo slobodni termini više nisu u pretrazi.
+        </span>
+      </section>
+
+      <!-- Invoices -->
+      <section aria-labelledby="sub-invoices" class="flex flex-col gap-3">
+        <h2 id="sub-invoices" class="text-xl">Fakture</h2>
+        <ul class="overflow-hidden rounded-lg border border-border bg-surface">
+          @for (inv of s.invoices; track inv.id; let first = $first) {
+            <li
+              class="flex items-center gap-3 px-4 py-3"
+              [class.border-t]="!first"
+              [class.border-surface-sunken]="!first"
+            >
+              <span class="flex flex-1 flex-col leading-5">
+                <strong class="tabular-nums">{{ inv.number }}</strong>
+                <span class="text-caption text-text-muted"
+                  >{{ label[inv.plan] }} · {{ inv.period }} · {{ din(inv.amount) }}</span
+                >
+              </span>
+              @if (inv.status === 'paid') {
+                <span class="text-caption font-bold text-success-fg"
+                  >Plaćena {{ inv.paidOn ? short(inv.paidOn) : '' }}</span
+                >
+              } @else {
+                <span class="text-caption font-bold text-warning-fg"
+                  >Izdata · rok {{ short(s.until) }}</span
+                >
+              }
+              <button
+                type="button"
+                class="flex size-10 items-center justify-center rounded-full hover:bg-surface-sunken"
+                aria-label="Preuzmi PDF"
+                (click)="pdf()"
+              >
+                <app-icon name="download" [size]="18" />
+              </button>
+            </li>
+          } @empty {
+            <li class="px-4 py-3 text-text-muted">Još nema faktura.</li>
+          }
+        </ul>
+        <div class="flex gap-2">
+          <input
+            class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3.5 uppercase"
+            placeholder="Imate promo kod?"
+            [value]="promo()"
+            (input)="promo.set($any($event.target).value)"
+            aria-label="Promo kod"
+          />
+          <button
+            type="button"
+            class="h-12 rounded-md border-2 border-primary-200 px-4 font-bold text-primary-700 hover:bg-primary-50"
+            (click)="applyPromo()"
+          >
+            Primeni
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="flex flex-col gap-6">
+      <!-- How to pay -->
+      @if (s.plan !== 'free' && openInvoice(); as inv) {
+        <section
+          aria-labelledby="sub-pay"
+          class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="sub-pay" class="text-xl">Kako da platite</h2>
+          <strong
+            >Uplata na račun
+            <span class="font-normal text-text-muted">· rok {{ short(s.until) }}</span></strong
+          >
+          <div class="flex gap-4">
+            <svg
+              viewBox="0 0 25 25"
+              class="size-28 shrink-0 rounded-md border border-border bg-white p-1.5"
+              aria-label="IPS QR kod"
+              role="img"
+            >
+              @for (c of qr(); track $index) {
+                <rect [attr.x]="c.x" [attr.y]="c.y" width="1" height="1" fill="#1F1B18" />
+              }
+            </svg>
+            <ol class="flex list-decimal flex-col gap-1 pl-4 text-caption">
+              <li>Otvorite aplikaciju svoje banke</li>
+              <li>Izaberite <strong>IPS skeniraj</strong></li>
+              <li>Skenirajte kod — svi podaci se popune sami</li>
+            </ol>
+          </div>
+          <dl class="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-2 text-[15px]">
+            <dt class="text-text-muted">Primalac</dt>
+            <dd class="font-semibold">Slavljenik d.o.o., Novi Sad</dd>
+            <span></span>
+            <dt class="text-text-muted">Račun</dt>
+            <dd class="font-semibold tabular-nums">265-1100310012345-67</dd>
+            <button
+              type="button"
+              class="h-9 rounded-md border-[1.5px] border-primary-200 px-2.5 text-caption font-bold text-primary-700"
+              (click)="copy('265-1100310012345-67')"
+            >
+              Kopiraj
+            </button>
+            <dt class="text-text-muted">Iznos</dt>
+            <dd class="font-heading text-lg font-extrabold">{{ din(inv.amount) }}</dd>
+            <span></span>
+            <dt class="text-text-muted">Svrha</dt>
+            <dd>Pretplata Pro, {{ inv.period }}</dd>
+            <span></span>
+            <dt class="text-text-muted">Poziv na broj</dt>
+            <dd class="tabular-nums">97 · {{ inv.number.replace('R-', '') }}</dd>
+            <button
+              type="button"
+              class="h-9 rounded-md border-[1.5px] border-primary-200 px-2.5 text-caption font-bold text-primary-700"
+              (click)="copy(inv.number.replace('R-', ''))"
+            >
+              Kopiraj
+            </button>
+          </dl>
+          <span class="text-caption text-text-muted"
+            >Uplata se vidi ovde za 1–2 radna dana. Ne treba da nam šaljete potvrdu.</span
+          >
+        </section>
+      }
+
+      <!-- Card -->
+      <section
+        aria-labelledby="sub-card"
+        class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <h2 id="sub-card" class="text-xl">Kartica i automatsko produženje</h2>
+        @if (s.card; as card) {
+          <div class="flex items-center gap-3 rounded-md bg-surface-muted p-3">
+            <span class="rounded-[6px] bg-info-fg px-2 py-0.5 text-[13px] font-extrabold text-white"
+              >VISA</span
+            >
+            <span class="flex flex-col leading-5"
+              ><strong>{{ card.brand }} •••• {{ card.last4 }}</strong
+              ><span class="text-caption text-text-muted">ističe {{ card.expires }}</span></span
+            >
+          </div>
+          <app-toggle
+            [checked]="s.autoRenew"
+            (checkedChange)="toggleAuto($event)"
+            onText="Uključeno — sledeće plaćanje stiže samo"
+            [offText]="'Isključeno. Pro važi do ' + short(s.until) + ' i neće se samo produžiti.'"
+          >
+            <strong>Automatsko produženje</strong>
+          </app-toggle>
+          <div class="flex gap-2">
+            <a
+              routerLink="/panel/pretplata/kartica"
+              class="flex h-12 flex-1 items-center justify-center rounded-md border-2 border-primary-200 font-bold text-primary-700 no-underline hover:bg-primary-50"
+              >Zameni karticu</a
+            >
+            <button
+              type="button"
+              class="h-12 rounded-md px-4 font-semibold text-danger-fg hover:bg-danger-bg"
+              (click)="api.removeCard()"
+            >
+              Ukloni
+            </button>
+          </div>
+          <span class="text-caption text-text-muted"
+            >Broj kartice čuva procesor plaćanja, ne Slavljenik.rs.</span
+          >
+        } @else {
+          <span class="text-text-secondary"
+            >Platite karticom jednom, pa se pretplata sama obnavlja. Isključujete jednim
+            dodirom.</span
+          >
+          <a
+            routerLink="/panel/pretplata/kartica"
+            class="flex h-12 items-center justify-center gap-2 rounded-md bg-primary-600 font-bold text-white no-underline hover:text-white"
+            ><app-icon name="credit-card" [size]="20" />Plati karticom</a
+          >
+        }
+      </section>
+
+      <div class="flex flex-col gap-2 rounded-lg border border-dashed border-border-input p-4">
+        <span class="flex items-center gap-1.5 text-caption font-bold text-text-muted"
+          ><app-icon name="wand-sparkles" [size]="16" />Demo: pogledajte drugo stanje plana</span
+        >
+        <div class="flex flex-wrap gap-2">
+          @for (
+            st of [
+              { id: 'active', l: 'Aktivan' },
+              { id: 'trial', l: 'Probni' },
+              { id: 'overdue', l: 'Kasni' },
+              { id: 'free', l: 'Besplatni' },
+              { id: 'yearly', l: 'Godišnji' },
+            ];
+            track st.id
+          ) {
+            <button appChip size="sm" (click)="api.demoState($any(st.id))">{{ st.l }}</button>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

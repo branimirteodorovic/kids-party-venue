@@ -289,11 +289,16 @@ export interface Invoice {
   amount: number;
   status: 'paid' | 'open' | 'overdue';
   plan: PlanId;
+  period: string;
+  paidOn?: string;
+  method?: 'card' | 'transfer';
 }
 
 export interface Subscription {
   ownerId: string;
   plan: PlanId;
+  /** Unpaid invoice past its due date: the profile drops to the free plan in 7 days. */
+  overdue?: boolean;
   /** Paid until / trial ends. */
   until: string;
   autoRenew: boolean;

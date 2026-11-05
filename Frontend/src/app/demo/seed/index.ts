@@ -14,7 +14,7 @@ import { AMENITIES, CITIES } from './catalog';
 import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 export interface DemoState {
   version: number;
@@ -67,14 +67,28 @@ export function buildSeed(today = todayIso()): DemoState {
         plan: 'pro-monthly',
         until: addDays(today, 5),
         autoRenew: false,
-        invoices: [0, 1, 2, 3].map((i) => ({
-          id: `inv-${i}`,
-          number: `2026-${String(118 - i * 31).padStart(4, '0')}`,
-          date: addDays(today, -25 - i * 30),
-          amount: 2490,
-          status: 'paid' as const,
-          plan: 'pro-monthly' as const,
-        })),
+        invoices: [
+          {
+            id: 'inv-open',
+            number: 'R-2026-1342',
+            date: addDays(today, -1),
+            amount: 1500,
+            status: 'open' as const,
+            plan: 'pro-monthly' as const,
+            period: 'sledeći mesec',
+          },
+          ...[0, 1, 2].map((i) => ({
+            id: `inv-${i}`,
+            number: `R-2026-${String(1187 - i * 231).padStart(4, '0')}`,
+            date: addDays(today, -25 - i * 30),
+            amount: 1500,
+            status: 'paid' as const,
+            plan: 'pro-monthly' as const,
+            period: ['ovaj mesec', 'prošli mesec', 'pre dva meseca'][i],
+            paidOn: addDays(today, -20 - i * 30),
+            method: 'transfer' as const,
+          })),
+        ],
       },
       {
         ownerId: OWNER_DRAGAN,
