@@ -36,6 +36,17 @@ export function slotsFor(provider: Provider, date: string, data: AvailabilityDat
   return templates.map((t) => {
     const id = slotId(provider.id, date, t.start);
     const base = { id, date, start: t.start, end: t.end };
+    const inquiry = data.inquiries.find(
+      (i) =>
+        i.providerId === provider.id &&
+        i.date === date &&
+        i.start === t.start &&
+        ACTIVE_STATUSES.includes(i.status),
+    );
+    if (inquiry) {
+      const pending = inquiry.status === 'New' || inquiry.status === 'Seen';
+      return { ...base, status: pending ? 'pending' : 'booked', inquiryId: inquiry.id };
+    }
     if (dayBlock) {
       return { ...base, status: 'closed', blockId: dayBlock.id, note: dayBlock.note };
     }
@@ -49,17 +60,6 @@ export function slotsFor(provider: Provider, date: string, data: AvailabilityDat
         blockId: block.id,
         note: block.note,
       };
-    }
-    const inquiry = data.inquiries.find(
-      (i) =>
-        i.providerId === provider.id &&
-        i.date === date &&
-        i.start === t.start &&
-        ACTIVE_STATUSES.includes(i.status),
-    );
-    if (inquiry) {
-      const pending = inquiry.status === 'New' || inquiry.status === 'Seen';
-      return { ...base, status: pending ? 'pending' : 'booked', inquiryId: inquiry.id };
     }
     if (provider.occupancy > 0) {
       const c = chance(id);
