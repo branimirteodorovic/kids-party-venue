@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DemoStore } from '../../../demo/demo-store';
 import { InquiriesApi } from '../../../core/api/inquiries-api';
+import { InvitationsApi } from '../../../core/api/invitations-api';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Sheet } from '../../../shared/ui/feedback/sheet';
 import { Chip } from '../../../shared/ui/chip/chip';
@@ -140,6 +141,7 @@ export class Tracking {
   private readonly api = inject(InquiriesApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly invitations = inject(InvitationsApi);
 
   protected readonly cancelOpen = signal(false);
   protected readonly cancelReason = signal<string | undefined>(undefined);
@@ -183,6 +185,20 @@ export class Tracking {
     return q && p ? addDays(q.date, -p.deposit.changeKidsDays) : this.today;
   });
   protected readonly canCancelFree = computed(() => this.today <= this.freeCancelUntil());
+  /** Confirmed venue bookings get a digital invitation for the guests. */
+  protected readonly canInvite = computed(() => {
+    const q = this.inquiry();
+    const p = this.store.providers().find((x) => x.id === q?.providerId);
+    return (
+      !!q &&
+      p?.category === 'venue' &&
+      (q.status === 'DepositPaid' || q.status === 'PaidInFull') &&
+      q.date >= todayIso()
+    );
+  });
+  protected readonly invitation = computed(() =>
+    this.invitations.byInquiry().get(this.inquiry()?.id ?? ''),
+  );
   protected readonly cancellable = computed(() =>
     ['New', 'Seen', 'AwaitingDeposit', 'DepositPaid', 'PaidInFull'].includes(
       this.inquiry()?.status ?? '',

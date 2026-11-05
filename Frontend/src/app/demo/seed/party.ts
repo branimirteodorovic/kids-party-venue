@@ -1,4 +1,4 @@
-import { Inquiry, Provider } from '../../core/models';
+import { Inquiry, Invitation, Provider, RsvpAnswer } from '../../core/models';
 import { itemQuote, PartyPlan, PlanItem } from '../../core/domain/plan';
 import { addDays, timestampAt, weekday } from '../../shared/util/dates';
 import { token } from './random';
@@ -107,4 +107,49 @@ export function buildVukParty(
     parentPhone: JOVANA_PHONE,
   };
   return { plan, inquiries };
+}
+
+/** Vuk's invitation, already shared in the kindergarten group: most families have answered. */
+export function buildVukInvitation(today: string, venue: Inquiry): Invitation {
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const rsvps: [string, RsvpAnswer, number, number, number, string?][] = [
+    ['Mila i mama Ana', 'yes', 1, 1, 10, 'Alergična na orašaste plodove'],
+    ['Luka P.', 'yes', 2, 2, 140],
+    ['Teodora', 'yes', 1, 2, 60 * 22],
+    ['Stefan i tata Marko', 'yes', 1, 1, 60 * 26, 'Dolazimo malo kasnije, oko 15:30'],
+    ['Nina', 'maybe', 1, 1, 60 * 27, 'Javiću do srede'],
+    ['Petar K.', 'no', 0, 0, 60 * 50, 'Srećan rođendan, Vuče!'],
+    ['Sara i tata Igor', 'yes', 1, 2, 60 * 52],
+    ['Ognjen', 'yes', 1, 2, 60 * 55],
+    ['Lena i Lea', 'yes', 2, 2, 60 * 70],
+    ['Pavle', 'yes', 1, 1, 60 * 72],
+    ['Iva', 'yes', 1, 2, 60 * 75],
+    ['Đorđe', 'yes', 1, 1, 60 * 76],
+    ['Tara i brat', 'maybe', 2, 1, 60 * 80, 'Brat ima trening, javljamo'],
+    ['Ema', 'no', 0, 0, 60 * 90, 'Na putu smo, puno sreće!'],
+    ['Lazar', 'no', 0, 0, 60 * 95],
+  ];
+  return {
+    id: 'inv-vuk',
+    code: token('inv-vuk'),
+    inquiryId: venue.id,
+    theme: 'balloons',
+    childName: 'Vuk',
+    age: 7,
+    message:
+      'Dođi da proslavimo zajedno! Biće igrica, trambolina i torte. Ponesi dobro raspoloženje',
+    rsvpBy: addDays(venue.date, -2) < today ? today : addDays(venue.date, -2),
+    families: 20,
+    createdAt: ago(60 * 100),
+    sentAt: ago(60 * 99),
+    rsvps: rsvps.map(([name, answer, kids, adults, minutes, note], i) => ({
+      id: `rsvp-${i}`,
+      name,
+      answer,
+      kids,
+      adults,
+      note,
+      at: ago(minutes),
+    })),
+  };
 }

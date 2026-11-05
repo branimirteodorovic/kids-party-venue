@@ -251,6 +251,13 @@ export class DemoSwitcher {
       { label: 'Proslava sa 4 ponuđača (Vuk)', link: `/plan/${this.planToken('plan-vuk')}` },
       { label: 'Promena broja gostiju', link },
     ];
+    const inv = this.store.invitations().find((i) => i.id === 'inv-vuk');
+    if (inv) {
+      jumps.push(
+        { label: 'Pozivnica: spisak gostiju', link: `/pozivnica/${inv.id}/gosti` },
+        { label: 'Pozivnica: kako je vide gosti', link: `/p/${inv.code}` },
+      );
+    }
     if (venue.changeRequest?.status === 'pending') {
       jumps.push({
         label: 'Izmena: ponuđači odgovaraju',

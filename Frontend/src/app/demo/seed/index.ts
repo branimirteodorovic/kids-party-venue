@@ -3,6 +3,7 @@ import {
   CalendarBlock,
   City,
   Inquiry,
+  Invitation,
   Owner,
   Provider,
   Review,
@@ -14,9 +15,9 @@ import { AMENITIES, CITIES } from './catalog';
 import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 import { PartyPlan } from '../../core/domain/plan';
-import { buildVukParty } from './party';
+import { buildVukInvitation, buildVukParty } from './party';
 
-export const SEED_VERSION = 9;
+export const SEED_VERSION = 10;
 
 export interface DemoState {
   version: number;
@@ -31,6 +32,7 @@ export interface DemoState {
   reviews: Review[];
   subscriptions: Subscription[];
   plans: PartyPlan[];
+  invitations: Invitation[];
   session: Session;
 }
 
@@ -103,6 +105,7 @@ export function buildSeed(today = todayIso()): DemoState {
       },
     ],
     plans: [party.plan],
+    invitations: [buildVukInvitation(today, party.inquiries[0])],
     session: {
       role: 'parent',
       ownerId: OWNER_MARIJA,

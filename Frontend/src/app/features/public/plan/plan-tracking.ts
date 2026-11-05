@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DemoStore } from '../../../demo/demo-store';
 import { PlanApi } from '../../../core/api/plan-api';
+import { InvitationsApi, rsvpCounts } from '../../../core/api/invitations-api';
 import { Inquiry, Provider } from '../../../core/models';
 import { PLAN_SECTIONS } from '../../../core/domain/plan';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -161,6 +162,31 @@ interface Row {
           /></a>
         }
 
+        @if (invitation(); as inv) {
+          <a
+            [routerLink]="['/pozivnica', inv.id, 'gosti']"
+            class="flex min-h-[52px] items-center justify-between gap-3 rounded-md border-[1.5px] border-border-input bg-surface px-4 py-2 text-text no-underline hover:border-primary-600 hover:text-text"
+            ><span class="inline-flex items-center gap-2 leading-5"
+              ><app-icon name="mail" [size]="20" class="shrink-0 text-primary-600" /><span
+                ><strong>Pozivnica i gosti</strong><br /><span
+                  class="text-sm text-text-secondary"
+                  >{{ rsvpLine() }}</span
+                ></span
+              ></span
+            ><app-icon name="chevron-right" [size]="20" class="text-text-muted"
+          /></a>
+        } @else if (changeLink()) {
+          <a
+            [routerLink]="['/pozivnica', 'nova']"
+            [queryParams]="{ upit: changeLink()![1] }"
+            class="flex min-h-[52px] items-center justify-between rounded-md border-[1.5px] border-border-input bg-surface px-4 font-semibold text-text no-underline hover:border-primary-600 hover:text-text"
+            ><span class="inline-flex items-center gap-2"
+              ><app-icon name="mail" [size]="20" class="text-primary-600" />Napravi pozivnicu za
+              goste</span
+            ><app-icon name="chevron-right" [size]="20" class="text-text-muted"
+          /></a>
+        }
+
         <ul class="grid grid-cols-2 gap-2 tablet:grid-cols-4" aria-label="Stanje upita">
           @for (c of counts(); track c.label) {
             <li class="flex flex-col rounded-[14px] bg-surface-muted px-3 py-2.5">
@@ -211,6 +237,7 @@ export class PlanTracking {
   private readonly store = inject(DemoStore);
   private readonly api = inject(PlanApi);
   private readonly toast = inject(ToastService);
+  private readonly invitations = inject(InvitationsApi);
 
   protected readonly plan = computed(() => this.api.byToken(this.token()));
   protected readonly daysLeft = computed(() =>
@@ -295,6 +322,17 @@ export class PlanTracking {
       (r) => r.provider.category === 'venue' && r.inquiry.status === 'DepositPaid',
     );
     return v && this.daysLeft() >= 0 ? ['/pracenje', v.inquiry.token, 'izmena'] : undefined;
+  });
+
+  protected readonly invitation = computed(() => {
+    const venue = this.rows().find((r) => r.provider.category === 'venue');
+    return venue ? this.invitations.byInquiry().get(venue.inquiry.id) : undefined;
+  });
+  protected readonly rsvpLine = computed(() => {
+    const inv = this.invitation();
+    if (!inv) return '';
+    const c = rsvpCounts(inv);
+    return `Dolaze ${c.kids} dece · ${c.adults} odraslih${c.waiting ? ` · ${c.waiting} porodica nije odgovorilo` : ''}`;
   });
 
   protected long = formatDayLong;

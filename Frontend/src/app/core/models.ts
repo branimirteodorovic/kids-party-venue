@@ -316,6 +316,39 @@ export interface Review {
   status: 'published' | 'pending' | 'hidden';
 }
 
+// ── Invitations ────────────────────────────────────────────────────────────
+
+export type InvitationTheme = 'balloons' | 'space' | 'jungle' | 'confetti';
+export type RsvpAnswer = 'yes' | 'maybe' | 'no';
+
+export interface Rsvp {
+  id: string;
+  name: string;
+  answer: RsvpAnswer;
+  kids: number;
+  adults: number;
+  note?: string;
+  at: string;
+}
+
+/** A digital invitation for one party, shared as a link in the kindergarten's Viber group. */
+export interface Invitation {
+  id: string;
+  /** Guest link, /p/:code */
+  code: string;
+  inquiryId: string;
+  theme: InvitationTheme;
+  childName: string;
+  age: number;
+  message: string;
+  rsvpBy: string;
+  /** How many families were invited, only to count who hasn't answered. */
+  families?: number;
+  createdAt: string;
+  sentAt?: string;
+  rsvps: Rsvp[];
+}
+
 // ── Subscription ───────────────────────────────────────────────────────────
 
 export type PlanId = 'free' | 'trial' | 'pro-monthly' | 'pro-yearly';

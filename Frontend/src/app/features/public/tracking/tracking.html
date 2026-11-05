@@ -517,6 +517,30 @@
           </dl>
         </section>
 
+        <!-- Invitation -->
+        @if (canInvite()) {
+          @if (invitation(); as inv) {
+            <a
+              [routerLink]="['/pozivnica', inv.id, 'gosti']"
+              class="flex min-h-[52px] items-center justify-between gap-3 rounded-md border-[1.5px] border-border-input bg-surface px-4 py-2 font-semibold text-text no-underline hover:border-primary-600 hover:text-text"
+              ><span class="inline-flex items-center gap-2"
+                ><app-icon name="mail" [size]="20" class="text-primary-600" />Pozivnica i gosti ·
+                {{ inv.rsvps.length }} odgovora</span
+              ><app-icon name="chevron-right" [size]="20" class="text-text-muted"
+            /></a>
+          } @else {
+            <a
+              [routerLink]="['/pozivnica', 'nova']"
+              [queryParams]="{ upit: q.token }"
+              class="flex min-h-[52px] items-center justify-between rounded-md border-[1.5px] border-border-input bg-surface px-4 font-semibold text-text no-underline hover:border-primary-600 hover:text-text"
+              ><span class="inline-flex items-center gap-2"
+                ><app-icon name="mail" [size]="20" class="text-primary-600" />Napravi pozivnicu za
+                goste</span
+              ><app-icon name="chevron-right" [size]="20" class="text-text-muted"
+            /></a>
+          }
+        }
+
         <!-- Changes -->
         @if (cancellable()) {
           <section aria-label="Izmene" class="flex flex-col gap-2">

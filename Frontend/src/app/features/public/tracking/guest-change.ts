@@ -43,6 +43,9 @@ interface AnswerView {
 })
 export class GuestChange {
   readonly token = input.required<string>();
+  /** Prefilled from the guest list: the confirmed numbers. */
+  readonly deca = input<string>();
+  readonly odrasli = input<string>();
 
   private readonly store = inject(DemoStore);
   private readonly inquiries = inject(InquiriesApi);
@@ -71,8 +74,10 @@ export class GuestChange {
     return plan ? ['/plan', plan.token] : ['/pracenje', this.token()];
   });
 
-  protected readonly kids = linkedSignal(() => this.venue()?.kids ?? 0);
-  protected readonly adults = linkedSignal(() => this.venue()?.adults ?? 0);
+  protected readonly kids = linkedSignal(() => Number(this.deca()) || (this.venue()?.kids ?? 0));
+  protected readonly adults = linkedSignal(() =>
+    this.odrasli() !== undefined ? Number(this.odrasli()) : (this.venue()?.adults ?? 0),
+  );
   protected readonly overrides = signal<Record<string, ChangeOverrides>>({});
   protected readonly sending = signal(false);
   protected readonly newRequest = signal(false);
