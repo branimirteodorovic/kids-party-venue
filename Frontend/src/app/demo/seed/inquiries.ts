@@ -475,17 +475,42 @@ export function buildBlocks(
   return blocks;
 }
 
-const REVIEW_POOL: { rating: number; text: string }[] = [
+const REVIEW_POOL: { rating: number; text: string; tags: string[] }[] = [
   {
     rating: 5,
     text: 'Sve je bilo savršeno organizovano, deca su uživala od prvog do poslednjeg minuta.',
+    tags: ['Deca su uživala', 'Čisto'],
   },
-  { rating: 5, text: 'Animatori su divni i strpljivi. Sledeći rođendan opet ovde.' },
-  { rating: 4, text: 'Lep prostor i dobra hrana. Malo je bilo gužve na ulazu.' },
-  { rating: 5, text: 'Čisto, toplo i bezbedno. Roditelji su imali gde da sednu.' },
-  { rating: 4, text: 'Cena je bila tačno kao na sajtu, bez iznenađenja.' },
-  { rating: 3, text: 'Deca su se zabavila, ali je muzika bila preglasna.' },
-  { rating: 5, text: 'Vlasnica je odgovorila za sat vremena i sve dogovorila preko poruka.' },
+  {
+    rating: 5,
+    text: 'Animatori su divni i strpljivi. Sledeći rođendan opet ovde.',
+    tags: ['Dobar animator', 'Ljubazno osoblje'],
+  },
+  {
+    rating: 4,
+    text: 'Lep prostor i dobra hrana. Malo je bilo gužve na ulazu.',
+    tags: ['Dobra hrana'],
+  },
+  {
+    rating: 5,
+    text: 'Čisto, toplo i bezbedno. Roditelji su imali gde da sednu.',
+    tags: ['Čisto', 'Ljubazno osoblje'],
+  },
+  {
+    rating: 4,
+    text: 'Cena je bila tačno kao na sajtu, bez iznenađenja.',
+    tags: ['Tačno na vreme'],
+  },
+  {
+    rating: 3,
+    text: 'Deca su se zabavila, ali je muzika bila preglasna.',
+    tags: ['Deca su uživala'],
+  },
+  {
+    rating: 5,
+    text: 'Vlasnica je odgovorila za sat vremena i sve dogovorila preko poruka.',
+    tags: ['Ljubazno osoblje', 'Tačno na vreme'],
+  },
 ];
 
 const AUTHORS = [
@@ -502,6 +527,47 @@ const AUTHORS = [
 export function buildReviews(today: string, providers: Provider[]): Review[] {
   const reviews: Review[] = [
     {
+      id: 'r-liman-jelena',
+      providerId: 'lunapark-liman',
+      author: 'Jelena M.',
+      date: addDays(today, -6),
+      kids: 15,
+      childAge: 6,
+      rating: 5,
+      tags: ['Čisto', 'Deca su uživala', 'Dobar animator'],
+      text: 'Animator je bio sjajan, deca nisu htela kući. Roditelji su imali gde da sednu uz kafu i da sve vide kroz staklo.',
+      reply: 'Hvala, Jelena! Pozdravite Luku — rado vas čekamo opet.',
+      replyBy: 'Marija',
+      status: 'published',
+    },
+    {
+      id: 'r-liman-sanja',
+      providerId: 'lunapark-liman',
+      author: 'Sanja K.',
+      date: addDays(today, -19),
+      kids: 12,
+      childAge: 5,
+      rating: 3,
+      tags: ['Ljubazno osoblje'],
+      text: 'Deci je bilo lepo, ali je u sali bilo hladno prvih pola sata, a parking je bio pun.',
+      reply:
+        'Hvala na iskrenosti, Sanja. Grejanje sada palimo sat ranije, a parking iza zgrade je besplatan posle 17h — dodali smo to i u uputstva za dolazak.',
+      replyBy: 'Marija',
+      status: 'published',
+    },
+    {
+      id: 'r-liman-dragan',
+      providerId: 'lunapark-liman',
+      author: 'Dragan P.',
+      date: addDays(today, -27),
+      kids: 18,
+      childAge: 7,
+      rating: 5,
+      tags: ['Deca su uživala', 'Tačno na vreme'],
+      text: 'Sve po dogovoru, bez iznenađenja u ceni.',
+      status: 'published',
+    },
+    {
       id: 'r-baloncic-1',
       providerId: 'igraonica-baloncic',
       author: 'Jelena M.',
@@ -509,8 +575,10 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
       kids: 18,
       childAge: 5,
       rating: 5,
+      tags: ['Dobar animator', 'Deca su uživala'],
       text: 'Animatorka je bila sjajna, deca nisu htela kući. Dvorište je ograđeno pa smo bili mirni. Jedina zamerka — parking se brzo popuni subotom.',
       reply: 'Hvala, Jelena! Od novembra imamo još 4 mesta u dvorištu iza zgrade.',
+      replyBy: 'Dragan',
       status: 'published',
     },
     {
@@ -521,6 +589,7 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
       kids: 12,
       childAge: 7,
       rating: 4,
+      tags: ['Tačno na vreme'],
       text: 'Sve po dogovoru, cena tačno kao na sajtu. Pica je mogla biti toplija.',
       status: 'published',
     },
@@ -532,10 +601,11 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
         id: `r-${provider.id}-${i}`,
         providerId: provider.id,
         author: AUTHORS[Math.floor(chance(provider.id + 'a' + i) * AUTHORS.length)],
-        date: addDays(today, -(8 + i * 17)),
+        date: addDays(today, -(34 + i * 17)),
         kids: 10 + Math.floor(chance(provider.id + 'k' + i) * 15),
         childAge: 3 + Math.floor(chance(provider.id + 'g' + i) * 7),
         rating: pool.rating,
+        tags: pool.tags,
         text: pool.text,
         status: i === 3 && provider.id === 'lunapark-liman' ? 'pending' : 'published',
       });

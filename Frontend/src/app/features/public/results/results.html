@@ -272,38 +272,7 @@
       }
     }
 
-    @if (compare.ids().length) {
-      <div
-        role="region"
-        aria-label="Poređenje"
-        class="sticky bottom-24 z-20 flex flex-wrap items-center gap-3 rounded-lg bg-ink py-2.5 pr-2.5 pl-[18px] text-white shadow-window tablet:bottom-4"
-      >
-        <span class="min-w-[200px] flex-1">
-          Izabrano za poređenje: <strong>{{ compareNames() }}</strong>
-          @if (compare.ids().length < 2) {
-            · izaberite još 1–2
-          }
-        </span>
-        <button
-          type="button"
-          class="h-11 rounded-[10px] px-3.5 font-bold text-primary-200 hover:bg-white/10"
-          (click)="compare.clear()"
-        >
-          Obriši
-        </button>
-        <a
-          routerLink="/uporedi"
-          class="inline-flex h-11 items-center rounded-[10px] px-[18px] font-bold no-underline"
-          [class]="
-            compare.ids().length > 1
-              ? 'bg-primary-600 text-white hover:bg-primary-700 hover:text-white'
-              : 'pointer-events-none bg-text-secondary text-border-strong'
-          "
-          [attr.aria-disabled]="compare.ids().length < 2 || null"
-          >Uporedi ({{ compare.ids().length }})</a
-        >
-      </div>
-    }
+    <app-compare-bar class="sticky bottom-24 z-20 tablet:bottom-4" />
   </main>
 
   <!-- Map: tablet/desktop column, phone full screen -->

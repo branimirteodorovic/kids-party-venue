@@ -206,8 +206,18 @@ export const routes: Routes = [
         title: 'Praćenje upita · Slavljenik.rs',
       },
       soon('pracenje/:token/izmena', 'Izmena broja gostiju'),
-      soon('ocena/:token', 'Ocena proslave'),
-      soon('uporedi', 'Uporedi rođendaonice'),
+      {
+        path: 'ocena/:token',
+        loadComponent: () =>
+          import('./features/public/review/review-page').then((m) => m.ReviewPage),
+        title: 'Ocena proslave · Slavljenik.rs',
+      },
+      {
+        path: 'uporedi',
+        loadComponent: () =>
+          import('./features/public/compare/compare-page').then((m) => m.ComparePage),
+        title: 'Uporedi rođendaonice · Slavljenik.rs',
+      },
       soon('plan', 'Plan proslave'),
       {
         path: 'moje-proslave',

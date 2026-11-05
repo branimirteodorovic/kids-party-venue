@@ -450,74 +450,13 @@
         }
 
         <!-- Reviews -->
-        <section
+        <app-provider-reviews
           id="recenzije"
           aria-labelledby="vp-reviews"
-          class="flex scroll-mt-24 flex-col gap-3"
-        >
-          <h2 id="vp-reviews" class="text-[22px] desktop:text-h2-lg">Recenzije</h2>
-          <div
-            class="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 desktop:max-w-[520px]"
-          >
-            <span class="flex flex-col items-center">
-              <span class="font-heading text-[40px] leading-[44px] font-extrabold">{{
-                p.rating.toFixed(1).replace('.', ',')
-              }}</span>
-              <span class="text-caption text-text-muted">{{ reviewLabel(p.reviewCount) }}</span>
-            </span>
-            <div class="flex flex-1 flex-col gap-1 text-[13px]">
-              @for (row of distribution(); track row.stars) {
-                <span class="flex items-center gap-2">
-                  {{ row.stars }}
-                  <span class="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
-                    ><span
-                      class="block h-full rounded-full bg-accent-600"
-                      [style.width.%]="row.pct"
-                    ></span
-                  ></span>
-                </span>
-              }
-            </div>
-          </div>
-          <span class="flex gap-2 text-caption text-text-secondary">
-            <app-icon name="shield-check" [size]="18" class="mt-0.5 text-success-fg" />Recenzije
-            ostavljaju samo roditelji koji su imali proslavu ovde.
-          </span>
-          @for (r of reviews(); track r.id) {
-            <article class="flex flex-col gap-2 border-t border-border py-3.5">
-              <div class="flex items-center gap-2.5">
-                <span
-                  class="flex size-10 items-center justify-center rounded-full bg-primary-100 font-bold text-primary-800"
-                  >{{ initials(r.author) }}</span
-                >
-                <span class="flex flex-1 flex-col leading-5">
-                  <strong>{{ r.author }}</strong>
-                  <span class="text-[13px] text-text-muted"
-                    >Proslava u {{ reviewDate(r.date) }} · {{ r.kids }} dece,
-                    {{ r.childAge }} god.</span
-                  >
-                </span>
-                <strong class="flex items-center gap-1"
-                  ><app-icon name="star" [size]="16" filled class="text-accent-600" />{{
-                    r.rating
-                  }}</strong
-                >
-              </div>
-              <p>{{ r.text }}</p>
-              @if (r.reply) {
-                <div class="ml-4 rounded-md bg-surface-muted px-3 py-2.5">
-                  <span class="text-[13px] font-bold">Odgovor vlasnika</span><br />{{ r.reply }}
-                </div>
-              }
-            </article>
-          }
-          <button
-            type="button"
-            class="flex h-12 items-center justify-center rounded-md border-2 border-primary-200 font-bold text-primary-700 hover:bg-primary-50 desktop:self-start desktop:px-6"
-          >
-            Sve recenzije ({{ p.reviewCount }})
-          </button>
-        </section>
+          class="scroll-mt-24"
+          [provider]="p"
+          role="region"
+        />
 
         <!-- Location -->
         <section aria-labelledby="vp-location" class="flex flex-col gap-3">

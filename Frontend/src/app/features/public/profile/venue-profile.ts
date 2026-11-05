@@ -46,22 +46,9 @@ import {
 } from '../../../shared/util/dates';
 import { CATEGORY_META } from '../../../core/models';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { ProviderReviews } from './provider-reviews';
 
 const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
-const MONTHS = [
-  'januaru',
-  'februaru',
-  'martu',
-  'aprilu',
-  'maju',
-  'junu',
-  'julu',
-  'avgustu',
-  'septembru',
-  'oktobru',
-  'novembru',
-  'decembru',
-];
 
 /** /prostor/:slug — everything a parent needs to decide, and the inquiry one tap away. */
 @Component({
@@ -80,6 +67,7 @@ const MONTHS = [
     MonthCalendar,
     SlotPicker,
     EmptyState,
+    ProviderReviews,
   ],
   templateUrl: './venue-profile.html',
 })
@@ -214,22 +202,6 @@ export class VenueProfile {
     };
   });
 
-  protected readonly reviews = computed(() =>
-    this.store
-      .reviews()
-      .filter((r) => r.providerId === this.provider()?.id && r.status === 'published')
-      .slice(0, 2),
-  );
-  protected readonly distribution = computed(() => {
-    const r = this.provider()?.rating ?? 0;
-    const five = Math.min(0.95, Math.max(0.3, (r - 4) * 1.04));
-    const rest = 1 - five;
-    return [five, rest * 0.65, rest * 0.18, rest * 0.17, 0].map((x, i) => ({
-      stars: 5 - i,
-      pct: Math.round(x * 100),
-    }));
-  });
-
   protected readonly similar = computed(() => {
     const p = this.provider();
     if (!p) return [];
@@ -290,18 +262,6 @@ export class VenueProfile {
   protected on = formatOn;
   protected reviewLabel(n: number) {
     return pluralSr(n, REVIEW_FORMS);
-  }
-  protected reviewDate(iso: string) {
-    const d = new Date(iso);
-    return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}.`;
-  }
-  protected initials(name: string) {
-    return name
-      .split(' ')
-      .map((p) => p[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
   }
   protected dayMonthGenitive = formatDayMonthGenitive;
   protected distance(km: number) {

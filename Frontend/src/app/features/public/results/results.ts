@@ -23,7 +23,7 @@ import { Illustration } from '../../../shared/ui/feedback/illustration';
 import { MapMarker, VenueMap } from '../../../shared/ui/media/venue-map';
 import { Photo } from '../../../shared/ui/media/photo';
 import { SessionService } from '../../../core/session';
-import { CompareState } from '../compare/compare-state';
+import { CompareBar } from '../compare/compare-bar';
 import { priceFrom } from '../../../core/domain/pricing';
 import { AGE_GROUPS } from '../../../core/models';
 import { formatDin, formatTimeRange, pluralSr } from '../../../shared/util/format';
@@ -55,13 +55,13 @@ const RESULT_FORMS = { one: 'rezultat', few: 'rezultata', other: 'rezultata' };
     Illustration,
     VenueMap,
     Photo,
+    CompareBar,
   ],
   templateUrl: './results.html',
 })
 export class Results {
   protected readonly state = inject(SearchState);
   protected readonly session = inject(SessionService);
-  protected readonly compare = inject(CompareState);
   private readonly store = inject(DemoStore);
   private readonly router = inject(Router);
   private readonly query = toSignal(inject(ActivatedRoute).queryParams, { requireSync: true });
@@ -226,14 +226,6 @@ export class Results {
     }
     return list;
   });
-
-  protected readonly compareNames = computed(() =>
-    this.compare
-      .ids()
-      .map((id) => this.store.providers().find((p) => p.id === id)?.name)
-      .filter(Boolean)
-      .join(', '),
-  );
 
   constructor() {
     // URL → state, on every change of the query string.

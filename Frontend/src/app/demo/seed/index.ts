@@ -14,7 +14,7 @@ import { AMENITIES, CITIES } from './catalog';
 import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 
 export interface DemoState {
   version: number;

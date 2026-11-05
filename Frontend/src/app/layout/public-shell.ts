@@ -13,13 +13,13 @@ import { DemoStore } from '../demo/demo-store';
   template: `
     <header class="border-b border-surface-sunken bg-surface">
       <div
-        class="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-4 pr-1 pl-4 tablet:h-[72px] tablet:px-6 desktop:px-8"
+        class="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-1 pr-1 pl-4 tablet:h-[72px] tablet:gap-4 tablet:px-6 desktop:px-8"
       >
         <a routerLink="/" class="no-underline hover:text-text" aria-label="Slavljenik.rs, početna">
           <span class="desktop:hidden"><app-logo [size]="32" [textSize]="20" /></span>
           <span class="hidden desktop:inline"><app-logo [size]="40" [textSize]="24" /></span>
         </a>
-        <nav aria-label="Glavna" class="flex items-center gap-1">
+        <nav aria-label="Glavna" class="flex items-center tablet:gap-1">
           @if (favorites() > 0) {
             <a
               routerLink="/sacuvano"
@@ -49,7 +49,7 @@ import { DemoStore } from '../demo/demo-store';
           >
           <button
             type="button"
-            class="flex size-12 items-center justify-center rounded-full hover:bg-surface-sunken tablet:hidden"
+            class="flex size-11 items-center justify-center rounded-full hover:bg-surface-sunken tablet:hidden"
             aria-label="Meni: Za ponuđače, Prijava"
             (click)="menuOpen.set(true)"
           >

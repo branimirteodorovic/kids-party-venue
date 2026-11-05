@@ -8,6 +8,7 @@ import { priceFrom } from '../../../core/domain/pricing';
 import { formatDin } from '../../../shared/util/format';
 import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
+import { CompareState } from '../compare/compare-state';
 
 /** A compact venue card for the home and city pages: photo, name, rating, one line, price. */
 @Component({
@@ -72,6 +73,32 @@ import { SessionService } from '../../../core/session';
           <strong class="font-heading text-xl">{{ din(price().amount) }}</strong>
           <span class="text-text-muted"> {{ price().unit }}</span>
         </span>
+        @if (showCompare()) {
+          <div class="relative z-10 flex items-center gap-2 pt-1.5">
+            <label
+              class="inline-flex min-h-11 flex-1 cursor-pointer items-center gap-2 text-sm font-semibold"
+            >
+              <input
+                type="checkbox"
+                class="peer sr-only"
+                [checked]="compare.has(p.id)"
+                [disabled]="!compare.has(p.id) && compare.ids().length >= 3"
+                (change)="compare.toggle(p.id)"
+              />
+              <span
+                class="flex size-[22px] items-center justify-center rounded-[6px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
+                [class]="
+                  compare.has(p.id) ? 'bg-primary-600 text-white' : 'border-2 border-border-input'
+                "
+              >
+                @if (compare.has(p.id)) {
+                  <app-icon name="check" [size]="16" />
+                }
+              </span>
+              Uporedi
+            </label>
+          </div>
+        }
       </div>
     </article>
   `,
@@ -82,8 +109,10 @@ export class VenueTile {
   readonly showFavorite = input(false, { transform: booleanAttribute });
   readonly showChips = input(false, { transform: booleanAttribute });
   readonly fixedHeight = input(false, { transform: booleanAttribute });
+  readonly showCompare = input(false, { transform: booleanAttribute });
 
   protected readonly session = inject(SessionService);
+  protected readonly compare = inject(CompareState);
   private readonly store = inject(DemoStore);
 
   protected readonly price = computed(() => priceFrom(this.provider()));

@@ -274,7 +274,13 @@ export interface Review {
   childAge: number;
   rating: number;
   text: string;
+  /** "Čisto", "Deca su uživala" … */
+  tags?: string[];
+  /** The party the review came from (always booked through Slavljenik.rs). */
+  inquiryId?: string;
   reply?: string;
+  /** Who answered: "Marija". */
+  replyBy?: string;
   status: 'published' | 'pending' | 'hidden';
 }
 
