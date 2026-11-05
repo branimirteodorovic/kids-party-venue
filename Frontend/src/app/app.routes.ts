@@ -74,8 +74,17 @@ export const routes: Routes = [
           import('./features/panel/profile/profile-wizard').then((m) => m.ProfileWizard),
         title: 'Profil · Panel',
       },
-      soon('statistika', 'Statistika'),
-      soon('predlozi', 'Predlozi'),
+      {
+        path: 'statistika',
+        loadComponent: () => import('./features/panel/stats/stats-page').then((m) => m.StatsPage),
+        title: 'Statistika · Panel',
+      },
+      {
+        path: 'predlozi',
+        loadComponent: () =>
+          import('./features/panel/suggestions/suggestions-page').then((m) => m.SuggestionsPage),
+        title: 'Predlozi · Panel',
+      },
       {
         path: 'pretplata',
         loadComponent: () =>
@@ -100,7 +109,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/panel/profile/profile-page').then((m) => m.NewProvider),
       },
-      soon('kalendar-za-sajt', 'Kalendar za vaš sajt'),
+      {
+        path: 'kalendar-za-sajt',
+        loadComponent: () =>
+          import('./features/panel/widget/website-calendar').then((m) => m.WebsiteCalendar),
+        title: 'Kalendar za vaš sajt · Panel',
+      },
     ],
   },
   {
@@ -118,6 +132,11 @@ export const routes: Routes = [
       soon('sifarnici', 'Šifarnici'),
       soon('vise', 'Više'),
     ],
+  },
+  {
+    path: 'k/:slug',
+    loadComponent: () => import('./features/widget/widget-page').then((m) => m.WidgetPage),
+    title: 'Slobodni termini · Slavljenik.rs',
   },
   {
     path: 'prijava',

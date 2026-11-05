@@ -166,6 +166,7 @@ export class PanelShell {
     { label: 'Kalendar', icon: 'calendar-days', link: '/panel/kalendar' },
     { label: 'Profil', icon: 'user', link: '/panel/profil' },
     { label: 'Statistika', icon: 'chart-column', link: '/panel/statistika', secondary: true },
+    { label: 'Kalendar za sajt', icon: 'code', link: '/panel/kalendar-za-sajt', secondary: true },
     {
       label: 'Predlozi',
       icon: 'lightbulb',
