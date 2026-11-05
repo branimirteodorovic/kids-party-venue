@@ -7,6 +7,7 @@ import { Rating } from '../../../shared/ui/feedback/display';
 import { SponsoredLabel } from '../../../shared/ui/badge/badge';
 import { SessionService } from '../../../core/session';
 import { CompareState } from '../compare/compare-state';
+import { AddToPlan } from '../plan/add-to-plan';
 import { DemoStore } from '../../../demo/demo-store';
 import { priceFrom } from '../../../core/domain/pricing';
 import { formatDin, pluralSr } from '../../../shared/util/format';
@@ -19,7 +20,7 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
 @Component({
   selector: 'app-venue-card',
   host: { class: '@container block' },
-  imports: [RouterLink, Photo, Icon, Rating, SponsoredLabel],
+  imports: [RouterLink, Photo, Icon, Rating, SponsoredLabel, AddToPlan],
   template: `
     @let p = result().provider;
     <article
@@ -168,7 +169,8 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
             </span>
             Uporedi
           </label>
-          <span class="flex flex-col items-end text-right leading-[22px]">
+          <app-add-to-plan [providerId]="p.id" />
+          <span class="ml-auto flex flex-col items-end text-right leading-[22px]">
             <span>
               @if (price().from) {
                 <span class="text-text-muted">{{

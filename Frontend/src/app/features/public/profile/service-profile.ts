@@ -7,6 +7,7 @@ import { Gallery } from '../../../shared/ui/media/gallery';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Counter } from '../../../shared/ui/form/counter';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { AddToPlan } from '../plan/add-to-plan';
 import { CATEGORY_META } from '../../../core/models';
 import { slotsFor } from '../../../core/domain/availability';
 import { quote } from '../../../core/domain/pricing';
@@ -24,7 +25,7 @@ import {
 /** /usluga/:slug — cakes, catering, animators: "do they deliver on my date?" and the offer. */
 @Component({
   selector: 'app-service-profile',
-  imports: [RouterLink, Gallery, Icon, Counter, EmptyState],
+  imports: [RouterLink, Gallery, Icon, Counter, EmptyState, AddToPlan],
   template: `
     @if (provider(); as p) {
       <div
@@ -255,6 +256,7 @@ import {
               >
                 Pošalji upit
               </button>
+              <app-add-to-plan [providerId]="p.id" large class="[&>button]:w-full" />
               <span class="text-center text-caption text-text-secondary"
                 >Još ništa ne plaćate. {{ p.name }} potvrđuje porudžbinu i cenu, pa uplaćujete
                 kaparu.</span
@@ -273,6 +275,7 @@ import {
             >{{ shortDate(date()) }} · {{ guests() }} gostiju</span
           ></span
         >
+        <app-add-to-plan [providerId]="p.id" large />
         <button
           type="button"
           class="h-14 rounded-[14px] bg-primary-600 px-[22px] text-button font-bold text-white"

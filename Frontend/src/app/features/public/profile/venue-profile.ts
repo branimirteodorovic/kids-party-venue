@@ -47,6 +47,7 @@ import {
 import { CATEGORY_META } from '../../../core/models';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ProviderReviews } from './provider-reviews';
+import { AddToPlan } from '../plan/add-to-plan';
 
 const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
 
@@ -68,6 +69,7 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
     SlotPicker,
     EmptyState,
     ProviderReviews,
+    AddToPlan,
   ],
   templateUrl: './venue-profile.html',
 })

@@ -252,6 +252,12 @@ export interface Inquiry {
   messages: InquiryMessage[];
   changeRequest?: ChangeRequest;
   reviewed?: boolean;
+  /** Sent together with other providers from a party plan. */
+  planId?: string;
+  /** Catering portions and cake weight, for inquiries from a plan. */
+  kidsPortions?: number;
+  adultPortions?: number;
+  kg?: number;
 }
 
 // ── People ─────────────────────────────────────────────────────────────────
@@ -325,4 +331,6 @@ export interface Session {
   /** The parent proved this phone with an SMS code (for Moje proslave). */
   parentPhone?: string;
   favorites: string[];
+  /** The party plan being put together. */
+  planId?: string;
 }

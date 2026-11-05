@@ -8,6 +8,8 @@ import { DemoRole } from '../core/models';
 import { ToastService } from '../shared/ui/feedback/toast';
 import { formatFull } from '../shared/util/dates';
 import { OWNER_DRAGAN } from './seed/providers';
+import { CompareState } from '../features/public/compare/compare-state';
+import { PlanApi } from '../core/api/plan-api';
 
 interface Jump {
   label: string;
@@ -128,6 +130,8 @@ export class DemoSwitcher {
   private readonly store = inject(DemoStore);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly compare = inject(CompareState);
+  private readonly plan = inject(PlanApi);
 
   protected readonly open = signal(false);
   protected readonly confirmReset = signal(false);
@@ -195,12 +199,45 @@ export class DemoSwitcher {
           { label: 'Profil: Lunapark Liman', link: '/prostor/lunapark-liman' },
           { label: 'Profil: Igraonica Balončić', link: '/prostor/igraonica-baloncic' },
           { label: 'Moje proslave', link: '/moje-proslave' },
+          { label: 'Rođendaonice na Limanu', link: '/rodjendaonice/novi-sad/liman' },
+          {
+            label: 'Uporedi 3 rođendaonice',
+            link: '/uporedi',
+            run: () =>
+              this.compare.set(['lunapark-liman', 'igraonica-baloncic', 'mali-svet-detelinara']),
+          },
+          ...this.reviewJump(),
+          { label: 'Plan proslave', link: '/plan' },
+          ...this.planJumps(),
           { label: 'Kalendar na sajtu rođendaonice', link: '/k/lunapark-liman' },
           { label: 'Za ponuđače', link: '/za-ponudjace' },
           { label: 'Prijava nove rođendaonice', link: '/registracija' },
         ];
     }
   });
+
+  /** Jelena's last party, still waiting for her review. */
+  private reviewJump(): Jump[] {
+    const q = this.store.inquiries().find((i) => i.status === 'Completed' && i.reviewed === false);
+    return q ? [{ label: 'Ocena posle proslave', link: `/ocena/${q.token}` }] : [];
+  }
+
+  /** The newest plan that was sent: its tracking page, and providers answering it. */
+  private planJumps(): Jump[] {
+    const sent = this.store
+      .plans()
+      .filter((p) => p.sentAt)
+      .sort((a, b) => b.sentAt!.localeCompare(a.sentAt!))[0];
+    if (!sent) return [];
+    return [
+      { label: 'Praćenje plana', link: `/plan/${sent.token}` },
+      {
+        label: 'Plan: ponuđači odgovaraju',
+        link: `/plan/${sent.token}`,
+        run: () => this.plan.simulateReplies(sent),
+      },
+    ];
+  }
 
   protected switchTo(role: DemoRole) {
     if (role === 'owner') {

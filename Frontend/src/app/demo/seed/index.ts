@@ -13,8 +13,9 @@ import { addDays, todayIso } from '../../shared/util/dates';
 import { AMENITIES, CITIES } from './catalog';
 import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
+import { PartyPlan } from '../../core/domain/plan';
 
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 8;
 
 export interface DemoState {
   version: number;
@@ -28,6 +29,7 @@ export interface DemoState {
   owners: Owner[];
   reviews: Review[];
   subscriptions: Subscription[];
+  plans: PartyPlan[];
   session: Session;
 }
 
@@ -98,6 +100,7 @@ export function buildSeed(today = todayIso()): DemoState {
         invoices: [],
       },
     ],
+    plans: [],
     session: {
       role: 'parent',
       ownerId: OWNER_MARIJA,

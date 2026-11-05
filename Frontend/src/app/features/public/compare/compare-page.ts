@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DemoStore } from '../../../demo/demo-store';
 import { CompareState } from './compare-state';
 import { SearchState, describeWhen } from '../search/search-state';
@@ -11,6 +11,7 @@ import { Photo } from '../../../shared/ui/media/photo';
 import { Rating } from '../../../shared/ui/feedback/display';
 import { Toggle } from '../../../shared/ui/form/toggle';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { PlanApi } from '../../../core/api/plan-api';
 import { formatDin, formatTimeRange } from '../../../shared/util/format';
 import { formatShort, nextWeekday, todayIso } from '../../../shared/util/dates';
 
@@ -262,6 +263,24 @@ const AMENITY_ROWS = ['parking', 'ac', 'cafe', 'yard', 'trampoline', 'accessible
             </div>
           </div>
         </div>
+
+        <div
+          class="fixed inset-x-0 bottom-0 z-30 bg-surface px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_-2px_16px_rgb(31_27_24/0.10)]"
+        >
+          <div class="mx-auto flex max-w-[1200px] items-center gap-4">
+            <span class="hidden flex-1 text-text-secondary tablet:block"
+              >Isti datum i broj dece idu svima. Kad jedna potvrdi, ostale otkazujete jednim
+              klikom.</span
+            >
+            <button
+              type="button"
+              class="flex h-14 flex-1 items-center justify-center gap-2 rounded-[14px] bg-primary-600 px-6 text-lg font-bold text-white hover:bg-primary-700 tablet:flex-none"
+              (click)="sendAll()"
+            >
+              <app-icon name="send" [size]="20" />Pošalji upit svima ({{ venues().length }})
+            </button>
+          </div>
+        </div>
       }
     </div>
   `,
@@ -270,6 +289,8 @@ export class ComparePage {
   protected readonly compare = inject(CompareState);
   private readonly store = inject(DemoStore);
   private readonly search = inject(SearchState);
+  private readonly plan = inject(PlanApi);
+  private readonly router = inject(Router);
 
   protected readonly dimSame = signal(true);
 
@@ -389,6 +410,13 @@ export class ComparePage {
       },
     ];
   });
+
+  /** All compared venues go into the party plan, where one form sends every inquiry. */
+  protected sendAll() {
+    const from = { date: this.date(), kids: this.kids(), adults: this.search.criteria().adults };
+    for (const p of this.venues()) this.plan.add(p.id, from);
+    this.router.navigate(['/plan']);
+  }
 
   protected isSame(r: Row): boolean {
     const keys = r.cells.map((c) => JSON.stringify(c));

@@ -24,6 +24,7 @@ import { MapMarker, VenueMap } from '../../../shared/ui/media/venue-map';
 import { Photo } from '../../../shared/ui/media/photo';
 import { SessionService } from '../../../core/session';
 import { CompareBar } from '../compare/compare-bar';
+import { PlanPill } from '../plan/plan-pill';
 import { priceFrom } from '../../../core/domain/pricing';
 import { AGE_GROUPS } from '../../../core/models';
 import { formatDin, formatTimeRange, pluralSr } from '../../../shared/util/format';
@@ -56,6 +57,7 @@ const RESULT_FORMS = { one: 'rezultat', few: 'rezultata', other: 'rezultata' };
     VenueMap,
     Photo,
     CompareBar,
+    PlanPill,
   ],
   templateUrl: './results.html',
 })

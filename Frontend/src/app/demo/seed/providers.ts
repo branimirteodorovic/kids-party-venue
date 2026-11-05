@@ -979,7 +979,7 @@ export function buildProviders(today: string): Provider[] {
             id: 'odrasli',
             name: 'Meni za odrasle',
             pricing: 'perChild',
-            price: 1200,
+            price: 950,
             minKids: 10,
             durationHours: 0,
             includes: ['Hladna plata', 'Pita', 'Salate'],

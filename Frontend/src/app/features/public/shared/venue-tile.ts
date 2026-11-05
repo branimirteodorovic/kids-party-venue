@@ -9,11 +9,12 @@ import { formatDin } from '../../../shared/util/format';
 import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
 import { CompareState } from '../compare/compare-state';
+import { AddToPlan } from '../plan/add-to-plan';
 
 /** A compact venue card for the home and city pages: photo, name, rating, one line, price. */
 @Component({
   selector: 'app-venue-tile',
-  imports: [RouterLink, Photo, Icon, SponsoredLabel],
+  imports: [RouterLink, Photo, Icon, SponsoredLabel, AddToPlan],
   template: `
     @let p = provider();
     <article
@@ -97,6 +98,7 @@ import { CompareState } from '../compare/compare-state';
               </span>
               Uporedi
             </label>
+            <app-add-to-plan [providerId]="p.id" />
           </div>
         }
       </div>

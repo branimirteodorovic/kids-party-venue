@@ -218,7 +218,17 @@ export const routes: Routes = [
           import('./features/public/compare/compare-page').then((m) => m.ComparePage),
         title: 'Uporedi rođendaonice · Slavljenik.rs',
       },
-      soon('plan', 'Plan proslave'),
+      {
+        path: 'plan',
+        loadComponent: () => import('./features/public/plan/plan-page').then((m) => m.PlanPage),
+        title: 'Plan proslave · Slavljenik.rs',
+      },
+      {
+        path: 'plan/:token',
+        loadComponent: () =>
+          import('./features/public/plan/plan-tracking').then((m) => m.PlanTracking),
+        title: 'Vaš plan proslave · Slavljenik.rs',
+      },
       {
         path: 'moje-proslave',
         loadComponent: () =>

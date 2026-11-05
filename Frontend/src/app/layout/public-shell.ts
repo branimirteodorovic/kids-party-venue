@@ -5,11 +5,12 @@ import { Icon } from '../shared/ui/icon/icon';
 import { SessionService } from '../core/session';
 import { Sheet } from '../shared/ui/feedback/sheet';
 import { DemoStore } from '../demo/demo-store';
+import { PlanPill } from '../features/public/plan/plan-pill';
 
 /** Header, page and footer of the public site. */
 @Component({
   selector: 'app-public-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, LogoMark, Icon, Sheet],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, LogoMark, Icon, Sheet, PlanPill],
   template: `
     <header class="border-b border-surface-sunken bg-surface">
       <div
@@ -62,6 +63,7 @@ import { DemoStore } from '../demo/demo-store';
     <main id="main" class="min-h-[60vh]">
       <router-outlet />
     </main>
+    <app-plan-pill />
 
     <footer class="bg-ink text-surface-sunken">
       <div
