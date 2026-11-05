@@ -78,6 +78,24 @@ export class PlanApi {
     return plan;
   }
 
+  /** A ready combination (from the planning assistant) replaces the plan being put together. */
+  startFrom(basics: PlanBasics, items: PlanItem[]): PartyPlan {
+    const id = newId('plan');
+    const plan: PartyPlan = {
+      id,
+      token: makeToken(id),
+      ...basics,
+      items: structuredClone(items),
+      createdAt: new Date().toISOString(),
+    };
+    this.store.update((s) => {
+      s.plans = s.plans.filter((p) => p.sentAt || p.id !== s.session.planId);
+      s.plans.push(plan);
+      s.session.planId = id;
+    });
+    return plan;
+  }
+
   add(providerId: string, from: { date?: string; kids: number; adults: number }): AddResult {
     const plan = this.ensureDraft(from);
     const p = this.provider(providerId);

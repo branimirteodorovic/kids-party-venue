@@ -1,0 +1,513 @@
+<div
+  class="mx-auto flex w-full max-w-[1040px] flex-col gap-4 px-4 pt-5 pb-24 tablet:px-6 desktop:pt-10"
+>
+  @switch (step()) {
+    @case ('describe') {
+      <h1 class="text-[26px] leading-8 desktop:text-[36px] desktop:leading-[44px]">
+        Opišite proslavu svojim rečima
+      </h1>
+      <p class="text-ink-soft">
+        Napišite kao da pišete prijateljici — predložićemo rođendaonicu, ketering i tortu koji su
+        slobodni i uklapaju se u budžet.
+      </p>
+      <label for="opis" class="sr-only">Opis proslave</label>
+      <textarea
+        id="opis"
+        rows="4"
+        placeholder="npr. 6. rođendan, sa keteringom i tortom, za 15 dece i 20 odraslih, do 30.000 din, 19.11."
+        class="resize-y rounded-[14px] border-2 border-primary-600 bg-surface px-4 py-3 text-body-lg focus:outline-none"
+        [value]="text()"
+        (input)="text.set($any($event.target).value)"
+      ></textarea>
+      <span class="text-sm text-text-secondary">Ili dodirnite primer:</span>
+      <div class="flex flex-wrap gap-2">
+        @for (e of examples; track e) {
+          <button
+            type="button"
+            class="rounded-full border-[1.5px] border-primary-200 bg-surface px-3.5 py-2 text-left text-[15px] font-semibold text-primary-800 hover:bg-primary-50"
+            (click)="useExample(e)"
+          >
+            {{ e }}
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-primary-600 px-6 text-lg font-bold text-white hover:bg-primary-700 disabled:bg-disabled-fg tablet:self-start"
+        [disabled]="!text().trim()"
+        (click)="understand()"
+      >
+        <app-icon name="sparkles" [size]="20" />Predloži kombinacije
+      </button>
+      <span class="text-sm text-text-muted">Predlog je samo početak — sve možete promeniti.</span>
+    }
+
+    @case ('understood') {
+      <div class="flex flex-col gap-2 rounded-lg bg-surface-muted p-4">
+        <span class="text-sm font-semibold text-text-secondary">Vaš opis</span>
+        <p class="text-body-lg">„{{ state.description() }}“</p>
+        <button
+          type="button"
+          class="inline-flex h-10 items-center gap-1 self-start rounded-[10px] px-2 font-bold text-primary-700 hover:bg-primary-50"
+          (click)="step.set('describe')"
+        >
+          <app-icon name="pencil" [size]="16" />Izmeni
+        </button>
+      </div>
+      <h1 class="text-[24px] leading-8">Ovako smo razumeli</h1>
+      <div class="grid grid-cols-2 gap-2 tablet:grid-cols-3">
+        @for (c of chips(); track c.field) {
+          <button
+            type="button"
+            class="flex min-h-16 flex-col items-start justify-center rounded-[14px] border-[1.5px] border-border-input bg-surface px-3.5 py-2 text-left hover:border-primary-600"
+            [class.col-span-2]="c.field === 'services'"
+            [class.tablet:col-span-1]="c.field === 'services'"
+            (click)="edit(c.field)"
+          >
+            <span class="text-[13px] font-semibold text-text-secondary">{{ c.label }}</span>
+            <strong class="text-[17px]">{{ c.value }}</strong>
+          </button>
+        }
+      </div>
+      <span class="-mt-1 text-sm text-text-muted">Dodirnite bilo šta da promenite.</span>
+
+      @if (question(); as q) {
+        <section
+          class="flex flex-col gap-3 rounded-lg border-[1.5px] border-primary-200 bg-primary-50 p-4"
+        >
+          <strong class="text-lg"
+            >{{ short(q.date).split(', ')[1] }} je {{ dayName(q.date) }}. Da li ste mislili na
+            subotu, {{ short(q.saturday).split(', ')[1] }}?</strong
+          >
+          <div class="flex flex-col gap-2 tablet:flex-row">
+            <button
+              type="button"
+              class="h-12 rounded-[12px] border-[1.5px] border-primary-200 bg-surface px-4 font-bold text-primary-800 hover:bg-primary-50"
+              (click)="pickDate(q.date)"
+            >
+              {{ short(q.date) }} je u redu
+            </button>
+            <button
+              type="button"
+              class="h-12 rounded-[12px] bg-primary-600 px-4 font-bold text-white hover:bg-primary-700"
+              (click)="pickDate(q.saturday)"
+            >
+              Subota, {{ short(q.saturday).split(', ')[1] }}
+            </button>
+            <button
+              type="button"
+              class="h-12 rounded-[12px] px-4 font-bold text-primary-700 hover:bg-primary-100"
+              (click)="edit('date')"
+            >
+              Drugi datum
+            </button>
+          </div>
+        </section>
+      } @else if (needsDate()) {
+        <section
+          class="flex flex-col gap-3 rounded-lg border-[1.5px] border-primary-200 bg-primary-50 p-4"
+        >
+          <strong class="text-lg">Kada slavite?</strong>
+          <button
+            type="button"
+            class="h-12 self-start rounded-[12px] bg-primary-600 px-4 font-bold text-white hover:bg-primary-700"
+            (click)="edit('date')"
+          >
+            Izaberite datum
+          </button>
+        </section>
+      } @else {
+        <button
+          type="button"
+          class="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-primary-600 px-6 text-lg font-bold text-white hover:bg-primary-700 tablet:self-start"
+          (click)="run()"
+        >
+          <app-icon name="sparkles" [size]="20" />Predloži kombinacije
+        </button>
+      }
+      <p class="flex gap-2 text-sm text-text-secondary">
+        <app-icon name="info" [size]="16" class="mt-0.5 shrink-0" />Ovo su predlozi iz slobodnih
+        termina i cena koje su upisali ponuđači. Vi birate — ništa se ne šalje bez vašeg dodira.
+      </p>
+    }
+
+    @case ('loading') {
+      <div class="flex flex-wrap gap-2">
+        @for (s of summary(); track s) {
+          <span
+            class="inline-flex h-9 items-center rounded-full bg-surface-muted px-3 text-sm font-semibold"
+            >{{ s }}</span
+          >
+        }
+      </div>
+      <ol
+        class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
+        aria-live="polite"
+      >
+        @for (
+          l of [
+            'Razumeli smo opis',
+            'Tražim slobodne termine…',
+            'Računam porcije i veličinu torte',
+            'Slažem kombinacije u okviru budžeta',
+          ];
+          track l;
+          let i = $index
+        ) {
+          <li class="flex gap-3" [class.text-text-muted]="i > progress()">
+            <span
+              class="flex size-7 shrink-0 items-center justify-center rounded-full"
+              [class]="
+                i < progress()
+                  ? 'bg-success-fg text-white'
+                  : i === progress()
+                    ? 'border-2 border-primary-600 text-primary-600'
+                    : 'border-2 border-border'
+              "
+            >
+              @if (i < progress()) {
+                <app-icon name="check" [size]="16" />
+              } @else if (i === progress()) {
+                <app-icon name="loader-circle" [size]="16" class="animate-spin" />
+              }
+            </span>
+            <span class="flex flex-col leading-6"
+              ><strong [class.font-semibold]="i > progress()">{{ l }}</strong>
+              @if (i === 1 && progress() >= 1) {
+                <span class="text-sm text-text-secondary"
+                  >{{ freeVenues() }} rođendaonica ima slobodno {{ short(brief().date!) }}</span
+                >
+              }
+            </span>
+          </li>
+        }
+      </ol>
+      <span class="text-sm text-text-muted">Obično traje par sekundi.</span>
+      <button
+        type="button"
+        class="h-12 self-start rounded-[12px] px-3 font-bold text-primary-700 hover:bg-primary-50"
+        (click)="stop()"
+      >
+        Prekini i pretraži sam/a
+      </button>
+    }
+
+    @case ('results') {
+      <div class="flex flex-col gap-2">
+        <span class="text-sm font-semibold text-primary-700">Predlog</span>
+        <h1 class="text-[26px] leading-8 desktop:text-[32px] desktop:leading-10">
+          @if (combos().length) {
+            {{ combos().length }}
+            {{ combos().length === 1 ? 'kombinacija' : 'kombinacije' }} za vaš opis
+          } @else {
+            Za {{ din(brief().budget ?? 0) }} teško je naći sve usluge za
+            {{ short(brief().date!) }}
+          }
+        </h1>
+        <div class="flex flex-wrap items-center gap-2">
+          @for (c of resultChips(); track c.field) {
+            <button
+              type="button"
+              class="inline-flex h-9 items-center gap-1 rounded-full border-[1.5px] border-border-input bg-surface px-3 text-sm font-semibold hover:border-primary-600"
+              (click)="edit(c.field)"
+            >
+              {{ c.value }}
+            </button>
+          }
+          <button
+            type="button"
+            class="inline-flex h-9 items-center gap-1 rounded-full px-2 text-sm font-bold text-primary-700 hover:bg-primary-50"
+            (click)="step.set('describe')"
+          >
+            <app-icon name="pencil" [size]="14" />Izmeni opis
+          </button>
+        </div>
+      </div>
+
+      @if (!combos().length) {
+        @if (result().cheapest; as ch) {
+          <p class="text-ink-soft">
+            Najjeftinija kombinacija za {{ short(brief().date!) }} je
+            <strong>{{ din(ch.total) }}</strong
+            >. Evo šta se uklapa:
+          </p>
+        }
+        @for (idea of ideas(); track idea.title) {
+          <button
+            type="button"
+            class="flex flex-col gap-1 rounded-lg border border-border bg-surface p-4 text-left hover:border-primary-600"
+            (click)="tryIdea(idea.patch)"
+          >
+            <span class="flex w-full flex-wrap items-baseline justify-between gap-2"
+              ><strong class="text-lg">{{ idea.title }} – {{ din(idea.total) }}</strong
+              ><span class="text-sm font-bold text-success-fg"
+                >ostaje {{ din((brief().budget ?? 0) - idea.total) }}</span
+              ></span
+            >
+            <span class="text-ink-soft">{{ idea.when }}</span>
+            <span class="text-sm text-text-secondary">{{ idea.note }}</span>
+          </button>
+        }
+        @if (result().cheapest; as ch) {
+          <button
+            type="button"
+            class="flex h-12 items-center justify-center rounded-[12px] border-2 border-primary-200 font-bold text-primary-800 hover:bg-primary-50 tablet:self-start tablet:px-5"
+            (click)="raiseBudget(ch.total)"
+          >
+            Prikaži sa budžetom {{ din(ch.total) }}
+          </button>
+        } @else {
+          <p class="rounded-lg bg-surface-muted p-4 text-ink-soft">
+            Za ovaj datum nema slobodnih termina koji odgovaraju opisu.
+            <button type="button" class="font-bold text-primary-700" (click)="edit('date')">
+              Izaberite drugi datum
+            </button>
+          </p>
+        }
+      }
+
+      <div class="grid gap-4 desktop:grid-cols-3">
+        @for (c of combos(); track $index; let ci = $index) {
+          <article class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+            <span
+              class="inline-flex h-7 items-center self-start rounded-full px-2.5 text-[13px] font-bold"
+              [class]="
+                ci === 0 ? 'bg-success-bg text-success-fg' : 'bg-primary-50 text-primary-800'
+              "
+              >{{ c.label }}</span
+            >
+            <h2 class="text-[19px] leading-6">
+              {{ c.title }} – {{ din(c.total) }}
+              @if (left(c) !== undefined) {
+                <span class="block text-sm font-bold text-success-fg">u budžetu</span>
+              }
+            </h2>
+            @if (c.start) {
+              <span class="-mt-1 text-sm text-text-secondary"
+                >{{ short(brief().date!) }} · {{ c.start }}–{{ c.end }} ·
+                {{ c.parts.length > 1 ? 'sve slobodne' : 'slobodno' }}</span
+              >
+            }
+            @for (p of c.parts; track p.provider.id) {
+              <div class="flex flex-col gap-1 border-t border-surface-sunken pt-2.5">
+                <span class="flex items-center gap-2 text-sm text-text-muted"
+                  >{{ label(p.category) }}
+                  @if (p.provider.sponsored) {
+                    <app-sponsored-label />
+                  }
+                </span>
+                <span class="flex items-start justify-between gap-2">
+                  <span class="leading-5"
+                    ><strong>{{ p.provider.name }}</strong
+                    ><br /><span class="text-sm text-text-secondary">{{ p.line }}</span></span
+                  >
+                  <strong class="shrink-0 tabular-nums">{{ din(p.quote.total) }}</strong>
+                </span>
+                <span class="flex items-center justify-between gap-2 text-sm text-text-muted">
+                  {{ p.quote.amount }}
+                  <button
+                    type="button"
+                    class="h-9 rounded-[10px] px-2 font-bold text-primary-700 hover:bg-primary-50"
+                    (click)="openSwap(ci, p.category)"
+                  >
+                    Zameni
+                  </button>
+                </span>
+              </div>
+            }
+            <dl class="flex flex-col gap-1 rounded-[12px] bg-surface-muted p-3 text-[15px]">
+              @for (p of c.parts; track p.provider.id) {
+                <div class="flex justify-between">
+                  <dt>{{ label(p.category) }}</dt>
+                  <dd class="tabular-nums">{{ din(p.quote.total) }}</dd>
+                </div>
+              }
+              @if (c.cakeFee) {
+                <div class="flex justify-between">
+                  <dt>Naknada za spoljnu tortu</dt>
+                  <dd class="tabular-nums">{{ din(c.cakeFee) }}</dd>
+                </div>
+              }
+              @if (left(c) !== undefined) {
+                <div class="flex justify-between border-t border-border pt-1 font-bold">
+                  <dt>Ostaje od budžeta</dt>
+                  <dd class="text-success-fg tabular-nums">{{ din(left(c)!) }}</dd>
+                </div>
+              }
+            </dl>
+            @if (c.reasons.length) {
+              <div class="flex flex-col gap-1.5">
+                <strong class="text-[15px]">Zašto ovo predlažemo</strong>
+                <ul class="flex flex-col gap-1 text-[15px] text-ink-soft">
+                  @for (r of c.reasons; track r) {
+                    <li class="flex gap-1.5">
+                      <app-icon name="check" [size]="16" class="mt-1 shrink-0 text-success-fg" />{{
+                        r
+                      }}
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+            <div class="mt-auto flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                class="flex h-12 items-center justify-center gap-2 rounded-[12px] bg-primary-600 font-bold text-white hover:bg-primary-700"
+                (click)="send(c)"
+              >
+                <app-icon name="send" [size]="18" />Pošalji upite ({{ c.parts.length }})
+              </button>
+              @if (hasVenue(c)) {
+                <button
+                  type="button"
+                  class="h-11 rounded-[12px] font-bold text-primary-700 hover:bg-primary-50"
+                  (click)="details(c)"
+                >
+                  Prikaži detalje
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+      <p class="flex gap-2 text-sm text-text-secondary">
+        <app-icon name="info" [size]="16" class="mt-0.5 shrink-0" />Ovo su predlozi iz slobodnih
+        termina i cena koje su upisali ponuđači. Vi birate — ništa se ne šalje bez vašeg dodira.
+      </p>
+      <button
+        type="button"
+        class="h-12 self-start rounded-[12px] px-3 font-bold text-primary-700 hover:bg-primary-50"
+        (click)="searchMyself()"
+      >
+        Radije pretražujem sam/a
+      </button>
+    }
+  }
+</div>
+
+<!-- Edit one part of the brief -->
+<app-sheet
+  [open]="editOpen()"
+  (openChange)="closeEdit($event)"
+  heading="Promenite"
+  variant="bottom"
+>
+  @switch (editing()) {
+    @case ('date') {
+      <label for="ai-date" class="mb-2 block font-bold">Datum proslave</label>
+      <input
+        id="ai-date"
+        type="date"
+        class="h-14 w-full rounded-md border-[1.5px] border-border-input px-4"
+        [min]="today"
+        [value]="eDate()"
+        (change)="eDate.set($any($event.target).value)"
+      />
+    }
+    @case ('budget') {
+      <label for="ai-budget" class="mb-2 block font-bold">Budžet do (din)</label>
+      <input
+        id="ai-budget"
+        type="text"
+        inputmode="numeric"
+        class="h-14 w-full rounded-md border-[1.5px] border-border-input px-4"
+        [value]="eNumber() || ''"
+        (input)="setBudget($event)"
+      />
+      <span class="mt-1 block text-sm text-text-muted">Ostavite prazno ako nema granice.</span>
+    }
+    @case ('services') {
+      <span class="mb-2 block font-bold">Šta vam treba?</span>
+      <div class="flex flex-wrap gap-2">
+        @for (s of serviceList; track s.id) {
+          <button
+            type="button"
+            class="inline-flex h-12 items-center gap-1.5 rounded-full px-4 font-semibold"
+            [class]="
+              eServices().includes(s.id)
+                ? 'border-2 border-primary-600 bg-primary-50 text-primary-800'
+                : 'border-[1.5px] border-border-input'
+            "
+            [attr.aria-pressed]="eServices().includes(s.id)"
+            (click)="toggleService(s.id)"
+          >
+            @if (eServices().includes(s.id)) {
+              <app-icon name="check" [size]="16" />
+            }
+            {{ s.label }}
+          </button>
+        }
+      </div>
+    }
+    @default {
+      <div class="flex items-center justify-between gap-3">
+        <strong>{{
+          editing() === 'kids' ? 'Deca' : editing() === 'adults' ? 'Odrasli' : 'Slavljenik puni'
+        }}</strong>
+        <app-counter
+          [(value)]="eNumber"
+          [min]="editing() === 'kids' || editing() === 'age' ? 1 : 0"
+          [max]="80"
+        />
+      </div>
+    }
+  }
+  <button
+    sheetFooter
+    type="button"
+    class="h-14 flex-1 rounded-[14px] bg-primary-600 text-lg font-bold text-white hover:bg-primary-700"
+    (click)="saveEdit()"
+  >
+    Sačuvaj
+  </button>
+</app-sheet>
+
+<!-- Swap one service -->
+<app-sheet [open]="swapOpen()" (openChange)="closeSwap($event)" [heading]="swapTitle()">
+  @if (swapCurrent(); as cur) {
+    <p class="mb-3 text-sm text-text-secondary">
+      Sada {{ cur.provider.name }}, {{ din(cur.quote.total) }} · {{ cur.quote.amount }}.
+    </p>
+  }
+  <div class="flex flex-col gap-2">
+    @for (o of swapList(); track o.provider.id) {
+      <button
+        type="button"
+        class="flex flex-col gap-1 rounded-lg border border-border bg-surface p-3.5 text-left hover:border-primary-600"
+        (click)="choose(o.provider)"
+      >
+        <span class="flex w-full items-start justify-between gap-2">
+          <span class="leading-5"
+            ><strong>{{ o.provider.name }}</strong
+            ><br /><span class="text-sm text-text-secondary"
+              >{{ o.provider.area }} · {{ o.provider.rating.toFixed(1).replace('.', ',') }}</span
+            ></span
+          >
+          <strong class="shrink-0 tabular-nums">{{ din(o.quote.total) }}</strong>
+        </span>
+        <span class="text-sm text-text-secondary">{{ o.quote.amount }}</span>
+        <span class="text-sm font-bold" [class]="o.fits ? 'text-success-fg' : 'text-warning-fg'"
+          >{{ o.delta >= 0 ? '+' : '−' }}{{ din(o.delta < 0 ? -o.delta : o.delta) }} ·
+          {{ o.fits ? 'u budžetu' : 'preko budžeta ' + din(o.over) }}</span
+        >
+      </button>
+    }
+  </div>
+  @if (swap()?.category !== 'venue') {
+    <button
+      sheetFooter
+      type="button"
+      class="h-12 flex-1 rounded-[12px] border-2 border-border-strong font-bold text-text-secondary"
+      (click)="choose(undefined)"
+    >
+      Bez
+      {{
+        swap()?.category === 'catering'
+          ? 'keteringa'
+          : swap()?.category === 'cake'
+            ? 'torte'
+            : 'animatora'
+      }}
+    </button>
+  }
+</app-sheet>

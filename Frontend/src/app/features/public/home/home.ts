@@ -1,5 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AssistantState } from '../assistant/assistant-state';
+import { BRIEF_EXAMPLES } from '../../../core/domain/assistant';
 import { SearchForm } from '../search/search-form';
 import { SearchState } from '../search/search-state';
 import { VenueTile } from '../shared/venue-tile';
@@ -49,7 +51,68 @@ import { HowItWorksArt } from './how-it-works-art';
           </div>
         </div>
       </div>
-      <app-search-form class="mt-3 desktop:mt-0" />
+      <div class="mt-3 flex flex-col gap-3 desktop:mt-0">
+        <div
+          role="tablist"
+          aria-label="Kako tražite"
+          class="grid grid-cols-2 self-start rounded-[14px] bg-surface-sunken p-1"
+        >
+          @for (t of tabs; track t.id) {
+            <button
+              type="button"
+              role="tab"
+              class="flex h-11 items-center justify-center gap-1.5 rounded-[10px] px-4"
+              [class]="
+                mode() === t.id
+                  ? 'bg-surface font-bold shadow-sm'
+                  : 'font-semibold text-text-secondary'
+              "
+              [attr.aria-selected]="mode() === t.id"
+              (click)="mode.set(t.id)"
+            >
+              <app-icon [name]="t.icon" [size]="18" />{{ t.label }}
+            </button>
+          }
+        </div>
+        @if (mode() === 'search') {
+          <app-search-form />
+        } @else {
+          <div class="flex flex-col gap-3 rounded-[20px] bg-primary-50 p-4 desktop:p-5">
+            <label for="home-opis" class="font-bold">Opiši proslavu svojim rečima</label>
+            <textarea
+              id="home-opis"
+              rows="3"
+              placeholder="npr. 6. rođendan, sa keteringom i tortom, za 15 dece i 20 odraslih, do 30.000 din"
+              class="resize-y rounded-[14px] border-2 border-primary-600 bg-surface px-4 py-3 text-body-lg focus:outline-none"
+              [value]="opis()"
+              (input)="opis.set($any($event.target).value)"
+            ></textarea>
+            <span class="text-sm text-text-secondary">Ili dodirnite primer:</span>
+            <div class="flex flex-wrap gap-2">
+              @for (e of examples; track e) {
+                <button
+                  type="button"
+                  class="rounded-full border-[1.5px] border-primary-200 bg-surface px-3.5 py-2 text-left text-[15px] font-semibold text-primary-800 hover:bg-primary-100"
+                  (click)="opis.set(e)"
+                >
+                  {{ e }}
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              class="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-primary-600 px-6 text-lg font-bold text-white hover:bg-primary-700 disabled:bg-disabled-fg"
+              [disabled]="!opis().trim()"
+              (click)="suggest()"
+            >
+              <app-icon name="sparkles" [size]="20" />Predloži kombinacije
+            </button>
+            <span class="text-sm text-text-muted"
+              >Predlog je samo početak — sve možete promeniti.</span
+            >
+          </div>
+        }
+      </div>
       <span
         class="flex items-center justify-center gap-1.5 pt-1 text-caption text-text-muted desktop:-mt-4 desktop:justify-start"
       >
@@ -168,6 +231,21 @@ import { HowItWorksArt } from './how-it-works-art';
   `,
 })
 export class Home {
+  private readonly router = inject(Router);
+  private readonly assistant = inject(AssistantState);
+  protected readonly mode = signal<'search' | 'words'>('search');
+  protected readonly opis = signal('');
+  protected readonly examples = BRIEF_EXAMPLES;
+  protected readonly tabs = [
+    { id: 'search' as const, label: 'Pretraga', icon: 'search' },
+    { id: 'words' as const, label: 'Svojim rečima', icon: 'sparkles' },
+  ];
+
+  protected suggest() {
+    this.assistant.set(this.opis().trim());
+    this.router.navigate(['/predlog']);
+  }
+
   protected readonly state = inject(SearchState);
   private readonly store = inject(DemoStore);
 

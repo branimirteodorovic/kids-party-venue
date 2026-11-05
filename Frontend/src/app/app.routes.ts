@@ -224,6 +224,12 @@ export const routes: Routes = [
         title: 'Uporedi rođendaonice · Slavljenik.rs',
       },
       {
+        path: 'predlog',
+        loadComponent: () =>
+          import('./features/public/assistant/assistant-page').then((m) => m.AssistantPage),
+        title: 'Predlog proslave · Slavljenik.rs',
+      },
+      {
         path: 'plan',
         loadComponent: () => import('./features/public/plan/plan-page').then((m) => m.PlanPage),
         title: 'Plan proslave · Slavljenik.rs',
