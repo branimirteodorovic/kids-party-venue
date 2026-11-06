@@ -11,6 +11,7 @@ import {
 } from '../../core/models';
 import { PhotoData, PhotoTone } from '../../shared/ui/media/photo';
 import { addDays } from '../../shared/util/dates';
+import { withPhoto } from './photos';
 
 const WEEKEND: SlotTemplate[] = [
   { start: '10:00', end: '12:00' },
@@ -46,8 +47,10 @@ function schedule(
 
 const TONES: PhotoTone[] = ['primary', 'accent', 'paid', 'sunken', 'lavender', 'info'];
 
-function photos(labels: string[], offset = 0): PhotoData[] {
-  return labels.map((label, i) => ({ label, tone: TONES[(i + offset) % TONES.length] }));
+function photos(labels: string[], offset = 0, variant = 0): PhotoData[] {
+  return labels.map((label, i) =>
+    withPhoto({ label, tone: TONES[(i + offset) % TONES.length] }, variant + i),
+  );
 }
 
 const VENUE_PHOTOS = [
@@ -64,6 +67,34 @@ const VENUE_PHOTOS = [
   'Torta na stolu',
   'Igra sa animatorom',
 ];
+
+/** Venues in the same city get different covers: eight cover photos, two shots of each. */
+const VENUE_COVERS = [
+  'Glavna sala',
+  'Lavirint',
+  'Trampolina',
+  'Sto za slavljenika',
+  'Dekoracija',
+  'Dvorište',
+  'Ulaz',
+  'Sala za žurke',
+];
+
+function venuePhotos(n: number): PhotoData[] {
+  const cover = VENUE_COVERS[n % VENUE_COVERS.length];
+  const variant = Math.floor(n / VENUE_COVERS.length);
+  return photos([cover, ...VENUE_PHOTOS.filter((l) => l !== cover)], n, variant);
+}
+
+function withCovers(list: Provider[]): Provider[] {
+  const perCity = new Map<string, number>();
+  for (const p of list.filter((x) => x.category === 'venue')) {
+    const n = perCity.get(p.cityId) ?? 0;
+    perCity.set(p.cityId, n + 1);
+    p.photos = venuePhotos(n);
+  }
+  return list;
+}
 
 function deposit(amount: number, overrides: Partial<DepositPolicy> = {}): DepositPolicy {
   return {
@@ -165,7 +196,6 @@ interface VenueInput {
   schedule?: WeeklySchedule;
   deposit?: DepositPolicy;
   responseHours?: number;
-  photoOffset?: number;
   completion?: number;
   createdDaysAgo?: number;
 }
@@ -189,7 +219,7 @@ function venue(v: VenueInput, today: string): Provider {
     rating: v.rating,
     reviewCount: v.reviews,
     tagline: v.tagline,
-    photos: photos(VENUE_PHOTOS, v.photoOffset ?? 0),
+    photos: venuePhotos(0),
     kidsCapacity: v.kids,
     adultsCapacity: v.adults,
     minAge: v.minAge ?? 3,
@@ -336,7 +366,6 @@ export function buildProviders(today: string): Provider[] {
       ownerId: OWNER_MARIJA,
       minAge: 2,
       responseHours: 2,
-      photoOffset: 2,
       completion: 70,
     },
     today,
@@ -352,7 +381,7 @@ export function buildProviders(today: string): Provider[] {
   lunapark.transit = 'Autobus 7 i 12, stanica ispred';
   lunapark.parking = 'Garaža zgrade, prva 2 sata besplatno';
 
-  return [
+  return withCovers([
     baloncic,
     lunapark,
     venue(
@@ -375,7 +404,6 @@ export function buildProviders(today: string): Provider[] {
         ownerId: OWNER_MARIJA,
         minAge: 2,
         maxAge: 8,
-        photoOffset: 3,
         completion: 90,
       },
       today,
@@ -432,7 +460,6 @@ export function buildProviders(today: string): Provider[] {
         sponsored: true,
         schedule: schedule(WEEKDAY_3H, WEEKEND_3H, [0]),
         deposit: deposit(8000),
-        photoOffset: 1,
       },
       today,
     ),
@@ -453,7 +480,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Gusarski brod, tobogan i bazen sa lopticama.',
         packages: standardPackages(1000, 1250, 17000, 20),
         occupancy: 0.5,
-        photoOffset: 2,
       },
       today,
     ),
@@ -474,7 +500,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Igraonica u zelenilu, sa voćnjakom i kućicom na drvetu.',
         packages: standardPackages(1300, 1600, 24000, 25),
         occupancy: 0.92,
-        photoOffset: 4,
       },
       today,
     ),
@@ -495,7 +520,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Šarena igraonica sa kreativnim radionicama.',
         packages: standardPackages(950, 1200, 19000, 25),
         occupancy: 0.4,
-        photoOffset: 5,
       },
       today,
     ),
@@ -518,7 +542,6 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0.6,
         minAge: 4,
         maxAge: 11,
-        photoOffset: 0,
       },
       today,
     ),
@@ -541,7 +564,6 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0.35,
         minAge: 4,
         maxAge: 12,
-        photoOffset: 3,
       },
       today,
     ),
@@ -564,7 +586,6 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0.3,
         minAge: 1,
         maxAge: 6,
-        photoOffset: 1,
       },
       today,
     ),
@@ -587,7 +608,6 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0.5,
         minAge: 5,
         maxAge: 12,
-        photoOffset: 4,
       },
       today,
     ),
@@ -608,7 +628,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Peščani park i igralište na otvorenom, idealno za proleće i leto.',
         packages: standardPackages(800, 1050, 18000, 40),
         occupancy: 0.2,
-        photoOffset: 2,
       },
       today,
     ),
@@ -629,7 +648,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Lavirint, mini-disko i kafić za roditelje.',
         packages: standardPackages(1000, 1300, 20000, 25),
         occupancy: 0.45,
-        photoOffset: 5,
       },
       today,
     ),
@@ -652,7 +670,6 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0.4,
         minAge: 5,
         maxAge: 12,
-        photoOffset: 0,
       },
       today,
     ),
@@ -674,7 +691,6 @@ export function buildProviders(today: string): Provider[] {
         packages: standardPackages(1500, 1900, 32000, 35),
         occupancy: 0.65,
         schedule: schedule(WEEKDAY_3H, WEEKEND_3H, [0, 1]),
-        photoOffset: 3,
       },
       today,
     ),
@@ -695,7 +711,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Igraonica sa velikim dvorištem i peskarom.',
         packages: standardPackages(750, 1000, 14000, 20),
         occupancy: 0.25,
-        photoOffset: 1,
         createdDaysAgo: 12,
       },
       today,
@@ -719,7 +734,6 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0.35,
         minAge: 5,
         maxAge: 14,
-        photoOffset: 4,
       },
       today,
     ),
@@ -742,7 +756,6 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0.5,
         minAge: 6,
         maxAge: 13,
-        photoOffset: 2,
       },
       today,
     ),
@@ -763,7 +776,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Porodična igraonica u staroj kući sa dvorištem.',
         packages: standardPackages(900, 1200, 16000, 20),
         occupancy: 0.3,
-        photoOffset: 5,
       },
       today,
     ),
@@ -784,7 +796,6 @@ export function buildProviders(today: string): Provider[] {
         tagline: 'Viteški rođendani u podnožju tvrđave.',
         packages: standardPackages(1200, 1500, 23000),
         occupancy: 0.5,
-        photoOffset: 0,
       },
       today,
     ),
@@ -807,7 +818,6 @@ export function buildProviders(today: string): Provider[] {
         packages: standardPackages(1500, 1900, 30000, 25),
         occupancy: 0.3,
         city: 'beograd',
-        photoOffset: 1,
         createdDaysAgo: 9,
       },
       today,
@@ -830,7 +840,6 @@ export function buildProviders(today: string): Provider[] {
         packages: standardPackages(1300, 1700, 28000),
         occupancy: 0.3,
         city: 'beograd',
-        photoOffset: 3,
         createdDaysAgo: 5,
       },
       today,
@@ -853,7 +862,6 @@ export function buildProviders(today: string): Provider[] {
         packages: standardPackages(800, 1050, 15000, 20),
         occupancy: 0.3,
         city: 'nis',
-        photoOffset: 2,
         createdDaysAgo: 3,
       },
       today,
@@ -1238,9 +1246,8 @@ export function buildProviders(today: string): Provider[] {
         occupancy: 0,
         ownerId: OWNER_DRAGAN,
         createdDaysAgo: 9,
-        photoOffset: 2,
       },
       today,
     ),
-  ];
+  ]);
 }

@@ -29,8 +29,9 @@ The source is `docs/UI Design.html` (222 screens in 26 groups). Everything excep
   inquiry status meta stay as they are. Missing g0 components are added under `shared/ui`.
 - **No SSR.** It's a client-only build (`outputMode: static`), easy to host as plain files later.
 - **Map:** Leaflet with OpenStreetMap tiles, which is fine for demo traffic.
-- **Photos:** the design uses colored placeholders. A later polish step can swap in free stock
-  photos (Unsplash/Pexels) under `public/demo/`.
+- **Photos:** free Unsplash photos under `public/demo/photos/` (sources in `CREDITS.txt`), matched
+  to the seed's photo labels in `demo/seed/photos.ts`. Photos without a match keep the design's
+  colored placeholder.
 
 ## Seed data (Novi Sad, plus Beograd and Niš for the multi-city screens)
 
@@ -60,6 +61,8 @@ Phases 1–2 are the core of the pitch, so they come first and get the most poli
 | 4 | **Parent extras**: compare, reviews (form, thanks, on profile), SEO neighborhood page, Plan proslave (add, send all, tracking), guest-count change (parent and owner sides), planning assistant (canned answers), digital invitations + RSVP + guest list, parent account and reminders | g16, g14, g15, g18, g19, g20 (parent part) | Every phase-2/3 idea in the design can be clicked through |
 | 5 | **Admin**: overview, review queue with highlighted changes, providers, invitations, change history, actions, new provider → invitation, potential providers, subscriptions and payments, reviews, catalogs, cities (open/close with warnings), phone views | g13, g24 | Admin approves Marija's submitted profile and it shows on the public site |
 | 6 | **Polish and handover**: responsive pass on every screen, real-looking photos, favicon/title, a short demo script (which screens to show in what order), optional static hosting (Cloudflare Pages / Netlify) | — | Builds clean, lint passes, the demo script works start to finish on a phone and a laptop |
+
+The walkthrough for a meeting is in [demo-script.md](demo-script.md).
 
 Out of scope: g25 (language switcher, English and Russian), a real backend, real SMS or payments,
 SEO/SSR.

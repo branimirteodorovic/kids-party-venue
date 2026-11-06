@@ -13,6 +13,7 @@ import {
 import { addDays, timestampAt } from '../../shared/util/dates';
 import { chance } from './random';
 import { minutesAgo } from './inquiries';
+import { withPhoto } from './photos';
 
 const OWNER_NAMES = [
   'Ana',
@@ -140,7 +141,7 @@ export function applyAdminSeed(
       section: 'Slike',
       field: 'cover',
       label: 'Naslovna slika',
-      photos: [{ label: 'Lavirint na tri nivoa', tone: 'accent' }],
+      photos: [withPhoto({ label: 'Lavirint na tri nivoa', tone: 'accent' })],
       beforeNote: 'mutna',
     },
     {
@@ -254,9 +255,9 @@ export function applyAdminSeed(
       field: 'photos',
       label: 'Nove slike',
       photos: [
-        { label: 'Torta sa jednorogom', tone: 'lavender' },
-        { label: 'Slatki sto', tone: 'accent' },
-        { label: 'Mafini', tone: 'warning' },
+        withPhoto({ label: 'Torta sa jednorogom', tone: 'lavender' }),
+        withPhoto({ label: 'Slatki sto', tone: 'accent' }),
+        withPhoto({ label: 'Mafini', tone: 'warning' }),
       ],
     },
   ];

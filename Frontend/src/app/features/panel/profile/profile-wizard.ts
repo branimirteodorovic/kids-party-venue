@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DemoStore, newId } from '../../../demo/demo-store';
+import { withPhoto } from '../../../demo/seed/photos';
 import { SessionService } from '../../../core/session';
 import { OwnerApi } from '../../../core/api/owner-api';
 import { PackageOption, Provider, Rule } from '../../../core/models';
@@ -304,10 +305,15 @@ export class ProfileWizard {
       'Trampolina',
     ];
     this.save((p) =>
-      p.photos.push({
-        label: labels[p.photos.length % labels.length],
-        tone: TONES[p.photos.length % TONES.length],
-      }),
+      p.photos.push(
+        withPhoto(
+          {
+            label: labels[p.photos.length % labels.length],
+            tone: TONES[p.photos.length % TONES.length],
+          },
+          Math.floor(p.photos.length / labels.length),
+        ),
+      ),
     );
   }
 

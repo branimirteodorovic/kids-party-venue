@@ -29,7 +29,7 @@ import {
   SEARCH_MISSES,
 } from './admin';
 
-export const SEED_VERSION = 12;
+export const SEED_VERSION = 13;
 
 export interface DemoState {
   version: number;

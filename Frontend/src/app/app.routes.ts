@@ -5,6 +5,7 @@ import { PublicShell } from './layout/public-shell';
 import { PanelShell } from './layout/panel-shell';
 import { AdminShell } from './layout/admin-shell';
 import { Placeholder } from './features/dev/placeholder';
+import { cityTitle, providerTitle } from './page-titles';
 
 /** A route whose screen isn't built yet. */
 function soon(path: string, title: string) {
@@ -266,24 +267,24 @@ export const routes: Routes = [
       {
         path: 'rodjendaonice/:citySlug',
         loadComponent: () => import('./features/public/city/city-page').then((m) => m.CityPage),
-        title: 'Rođendaonice · Slavljenik.rs',
+        title: cityTitle,
       },
       {
         path: 'rodjendaonice/:citySlug/:districtSlug',
         loadComponent: () => import('./features/public/city/city-page').then((m) => m.CityPage),
-        title: 'Rođendaonice · Slavljenik.rs',
+        title: cityTitle,
       },
       {
         path: 'prostor/:slug',
         loadComponent: () =>
           import('./features/public/profile/venue-profile').then((m) => m.VenueProfile),
-        title: 'Profil prostora · Slavljenik.rs',
+        title: providerTitle('Profil prostora'),
       },
       {
         path: 'usluga/:slug',
         loadComponent: () =>
           import('./features/public/profile/service-profile').then((m) => m.ServiceProfile),
-        title: 'Profil usluge · Slavljenik.rs',
+        title: providerTitle('Profil usluge'),
       },
       {
         path: 'pracenje/:token',

@@ -34,8 +34,11 @@ import { PlanPill } from '../features/public/plan/plan-pill';
             routerLink="/moje-proslave"
             routerLinkActive="bg-primary-50"
             [class]="navLink + ' inline-flex px-2.5 tablet:px-3.5'"
+            aria-label="Moje proslave"
           >
-            <app-icon name="calendar-days" [size]="20" />Moje proslave
+            <app-icon name="calendar-days" [size]="20" /><span class="max-[359px]:hidden"
+              >Moje proslave</span
+            >
           </a>
           @if (accountName(); as name) {
             <a

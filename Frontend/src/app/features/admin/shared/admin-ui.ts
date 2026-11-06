@@ -76,7 +76,7 @@ export interface TabOption<T extends string = string> {
       }
     </div>
   `,
-  host: { class: 'block border-b border-border' },
+  host: { class: 'block min-w-0 max-w-full border-b border-border' },
 })
 export class AdminTabs<T extends string> {
   readonly tabs = input.required<TabOption<T>[]>();
