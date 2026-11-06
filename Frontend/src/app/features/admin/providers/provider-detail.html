@@ -1,0 +1,542 @@
+@if (p(); as p) {
+  <div [class]="page" class="max-w-[1100px]!">
+    <div class="flex flex-col gap-2">
+      <a
+        routerLink="/admin/ponudjaci"
+        class="inline-flex min-h-10 items-center gap-1 self-start font-semibold"
+        ><app-icon name="chevron-left" [size]="20" />Ponuđači</a
+      >
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="font-heading text-[28px] leading-9 font-extrabold">{{ p.name }}</h1>
+        <app-provider-status [status]="p.status" />
+        <app-badge size="sm" [tone]="claim().tone">{{ claimText() }}</app-badge>
+        @if (p.status === 'published') {
+          <a
+            [routerLink]="[p.category === 'venue' ? '/prostor' : '/usluga', p.slug]"
+            [class]="btnSecondary"
+            class="ml-auto h-10!"
+            ><app-icon name="external-link" [size]="18" />Pogledaj javno</a
+          >
+        }
+      </div>
+      <span class="text-text-secondary">{{ subtitle() }}</span>
+    </div>
+
+    <nav aria-label="Delovi profila" class="flex gap-1 overflow-x-auto border-b border-border">
+      @for (t of tabs; track t.id) {
+        <a
+          [routerLink]="
+            t.id === 'profil' ? ['/admin/ponudjaci', p.id] : ['/admin/ponudjaci', p.id, t.id]
+          "
+          class="flex h-12 shrink-0 items-center border-b-[3px] px-3.5 whitespace-nowrap no-underline"
+          [class]="
+            current() === t.id
+              ? 'border-primary-600 font-bold text-primary-800 hover:text-primary-800'
+              : 'border-transparent font-semibold text-text-secondary hover:text-text'
+          "
+          [attr.aria-current]="current() === t.id ? 'page' : null"
+          >{{ t.label }}</a
+        >
+      }
+    </nav>
+
+    @switch (current()) {
+      <!-- ── Profil ── -->
+      @case ('profil') {
+        @if (waiting()) {
+          <app-banner tone="warning" heading="Čeka proveru" icon="clock">
+            {{ p.status === 'review' ? 'Novi profil' : 'Izmene u profilu' }} čekaju odobrenje.
+            <a [routerLink]="['/admin/na-proveri', p.id]" class="font-bold">Otvori proveru</a>
+          </app-banner>
+        }
+        @if (p.reviewComment) {
+          <app-banner tone="neutral" heading="Vraćeno vlasniku" icon="undo-2"
+            >„{{ p.reviewComment }}“</app-banner
+          >
+        }
+        @if (p.admin?.hidden; as h) {
+          <app-banner tone="neutral" heading="Profil je sakriven" icon="eye-off"
+            >{{ h.reason }} · {{ stamp(h.at) }}.
+            <a [routerLink]="['/admin/ponudjaci', p.id, 'akcije']" class="font-bold">Akcije</a>
+          </app-banner>
+        }
+        <div class="grid gap-4 tablet:grid-cols-2">
+          <section [class]="card" class="flex flex-col gap-3 p-4" aria-labelledby="pr-basic">
+            <h2 id="pr-basic" class="text-lg">Osnovno</h2>
+            <dl class="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 text-[15px]">
+              <dt class="text-text-muted">Adresa</dt>
+              <dd>{{ p.address }}, {{ cityName() }}</dd>
+              <dt class="text-text-muted">Telefon</dt>
+              <dd>{{ p.phone }}</dd>
+              <dt class="text-text-muted">Vlasnik</dt>
+              <dd>
+                {{ p.admin?.ownerName ?? '—' }}
+                @if (p.admin?.ownerPhone) {
+                  · {{ p.admin?.ownerPhone }}
+                }
+              </dd>
+              <dt class="text-text-muted">Aktivnost</dt>
+              <dd>{{ activity() }}</dd>
+              <dt class="text-text-muted">Ocena</dt>
+              <dd>
+                @if (p.reviewCount) {
+                  {{ p.rating }} · {{ p.reviewCount }} ocena
+                } @else {
+                  još nema ocena
+                }
+              </dd>
+            </dl>
+            <app-progress [value]="p.profileCompletion" label="Profil je popunjen" [height]="8" />
+          </section>
+          <section [class]="card" class="flex flex-col gap-3 p-4" aria-labelledby="pr-offer">
+            <h2 id="pr-offer" class="text-lg">Ponuda</h2>
+            <p class="text-text-secondary">{{ p.tagline }}</p>
+            <ul class="flex flex-col gap-1.5">
+              @for (pk of p.packages; track pk.id) {
+                <li class="flex justify-between gap-3 rounded-[10px] bg-surface-muted px-3 py-2">
+                  <strong>{{ pk.name }}</strong
+                  ><span class="tabular-nums"
+                    >{{ din(pk.price) }}
+                    {{ pk.pricing === 'perChild' ? 'po detetu' : 'ukupno' }}</span
+                  >
+                </li>
+              }
+            </ul>
+            @if (p.category === 'venue') {
+              <span class="text-[14px] text-text-secondary"
+                >do {{ p.kidsCapacity }} dece · kapara
+                {{ p.deposit.amount ? din(p.deposit.amount) : 'nije podešena' }}</span
+              >
+            }
+          </section>
+        </div>
+      }
+
+      <!-- ── Pozivnice ── -->
+      @case ('pozivnice') {
+        <div class="grid items-start gap-5 desktop:grid-cols-[1fr_380px]">
+          <section
+            [class]="card"
+            class="flex flex-col gap-3.5 p-4 tablet:p-5"
+            aria-labelledby="inv-send"
+          >
+            <h2 id="inv-send" class="text-lg">Pošalji pozivnicu</h2>
+            @if (p.admin?.claim === 'claimed') {
+              <p class="flex gap-2 rounded-[12px] bg-success-bg px-3.5 py-2.5 text-success-fg">
+                <app-icon name="circle-check" [size]="20" class="mt-px" />{{
+                  p.admin?.ownerName ?? 'Vlasnik'
+                }}
+                je već preuzeo profil i ulazi u panel. Nova pozivnica nije potrebna.
+              </p>
+            } @else {
+              <span id="inv-how" class="font-bold">Kako?</span>
+              <div class="flex flex-wrap gap-2" role="group" aria-labelledby="inv-how">
+                @for (c of channels; track c.id) {
+                  <app-choice-chip [selected]="via() === c.id" (click)="via.set(c.id)"
+                    ><app-icon [name]="c.icon" [size]="18" />{{ c.label }}</app-choice-chip
+                  >
+                }
+              </div>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-bold">Kome</span>
+                <input
+                  [class]="input"
+                  [type]="via() === 'email' ? 'email' : 'tel'"
+                  [value]="to()"
+                  [attr.aria-invalid]="!!inviteError() || null"
+                  (input)="to.set($any($event.target).value)"
+                />
+              </label>
+              @if (inviteError()) {
+                <p class="-mt-1.5 font-semibold text-danger-fg" role="alert">{{ inviteError() }}</p>
+              }
+              <label class="flex flex-col gap-1.5">
+                <span class="font-bold">Poruka</span>
+                <textarea
+                  rows="4"
+                  class="rounded-[10px] border-[1.5px] border-border-input px-3 py-2.5 focus:border-primary-600 focus:outline-none"
+                  [value]="message()"
+                  (input)="message.set($any($event.target).value)"
+                ></textarea>
+                <span class="text-[13px] text-text-muted"
+                  >[LINK] menjamo ličnim linkom za preuzimanje.</span
+                >
+              </label>
+              <div class="flex flex-wrap items-center gap-3">
+                <button type="button" [class]="btnPrimary" (click)="sendInvite()">
+                  <app-icon name="send" [size]="18" />{{
+                    invites().length ? 'Pošalji novu pozivnicu' : 'Pošalji pozivnicu'
+                  }}
+                </button>
+                @if (invites().length) {
+                  <span class="text-[14px] text-text-secondary">Stari link prestaje da važi.</span>
+                }
+              </div>
+            }
+          </section>
+
+          <div class="flex flex-col gap-3">
+            @if (expiredAfterOpen(); as e) {
+              <app-banner tone="warning" icon="phone">
+                Link je istekao {{ e.when }}. Pozivnica je otvorena {{ e.opened }}, ali lozinka nije
+                postavljena — možda
+                {{
+                  p.admin?.ownerName
+                    ? 'je ' + p.admin?.ownerName + ' najlakše pozvati'
+                    : 'je najlakše pozvati'
+                }}
+                telefonom.
+              </app-banner>
+            }
+            <section [class]="card" class="flex flex-col p-4" aria-labelledby="inv-hist">
+              <h2 id="inv-hist" class="mb-2 text-lg">Istorija pozivnica</h2>
+              <ol class="flex flex-col">
+                @for (e of invites(); track e.at + e.kind; let last = $last) {
+                  <li class="relative flex gap-3 pb-4" [class.pb-0]="last">
+                    @if (!last) {
+                      <span
+                        class="absolute top-6 bottom-0 left-[11px] w-0.5 bg-surface-sunken"
+                        aria-hidden="true"
+                      ></span>
+                    }
+                    <span
+                      class="relative flex size-6 shrink-0 items-center justify-center rounded-full"
+                      [class]="
+                        e.kind === 'expired'
+                          ? 'bg-danger-bg text-danger-fg'
+                          : e.kind === 'claimed'
+                            ? 'bg-success-bg text-success-fg'
+                            : e.kind === 'opened'
+                              ? 'bg-info-bg text-info-fg'
+                              : 'bg-surface-sunken text-text-secondary'
+                      "
+                      ><app-icon
+                        [name]="
+                          e.kind === 'expired'
+                            ? 'timer-off'
+                            : e.kind === 'claimed'
+                              ? 'check'
+                              : e.kind === 'opened'
+                                ? 'eye'
+                                : 'send'
+                        "
+                        [size]="14"
+                    /></span>
+                    <span class="flex flex-col leading-5">
+                      <strong class="text-[15px]">{{ inviteTitle(e) }}</strong>
+                      <span class="text-[13px] text-text-muted">{{ inviteNote(e) }}</span>
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="text-text-secondary">Pozivnica još nije poslata.</li>
+                }
+              </ol>
+            </section>
+          </div>
+        </div>
+      }
+
+      <!-- ── Pretplata ── -->
+      @case ('pretplata') {
+        @if (sub(); as s) {
+          <section
+            [class]="card"
+            class="flex flex-col gap-3 p-4 tablet:p-5"
+            aria-labelledby="sub-h"
+          >
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h2 id="sub-h" class="mr-auto text-lg">{{ planLabel() }}</h2>
+              <app-badge
+                size="sm"
+                [tone]="subState().state === 'active' ? 'success' : subState().tone"
+                >{{
+                  subState().state === 'active'
+                    ? 'Aktivna · do ' + short(s.until)
+                    : subState().label
+                }}</app-badge
+              >
+            </div>
+            @if (sharedWith()) {
+              <span class="text-[14px] text-text-secondary"
+                >Ista pretplata pokriva i: {{ sharedWith() }}</span
+              >
+            }
+            @if (s.invoices.length) {
+              <div class="overflow-x-auto rounded-[12px] border border-border">
+                <table class="w-full border-collapse">
+                  <thead>
+                    <tr>
+                      <th scope="col" [class]="th">Faktura</th>
+                      <th scope="col" [class]="th">Datum</th>
+                      <th scope="col" [class]="th">Iznos</th>
+                      <th scope="col" [class]="th">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (i of s.invoices; track i.id) {
+                      <tr>
+                        <td [class]="td">{{ i.number }}</td>
+                        <td [class]="td">{{ short(i.date) }}</td>
+                        <td [class]="td" class="tabular-nums">{{ din(i.amount) }}</td>
+                        <td [class]="td">
+                          @if (i.status === 'paid') {
+                            <span class="font-semibold text-success-fg"
+                              >Plaćeno {{ i.paidOn ? short(i.paidOn) : '' }}</span
+                            >
+                          } @else {
+                            <span class="font-semibold text-danger-fg">{{
+                              i.status === 'overdue' ? 'Kasni' : 'Čeka uplatu'
+                            }}</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="text-text-secondary">Probni period — još nema faktura.</p>
+            }
+            @if (s.plan !== 'trial' && s.plan !== 'free') {
+              <a
+                routerLink="/admin/uplate"
+                [queryParams]="{ uplata: s.ownerId }"
+                [class]="btnPrimary"
+                class="self-start"
+                ><app-icon name="banknote" [size]="18" />Evidentiraj uplatu</a
+              >
+            }
+          </section>
+        } @else {
+          <app-empty-state
+            icon="credit-card"
+            heading="Besplatni plan"
+            message="Profil, slike, paketi i upiti su besplatni. Pretplata dodaje slobodne termine u pretrazi i statistiku."
+          />
+        }
+      }
+
+      <!-- ── Istorija izmena ── -->
+      @case ('istorija') {
+        @if (history().length) {
+          <div class="grid items-start gap-5 desktop:grid-cols-[340px_1fr]">
+            <ol [class]="card" class="flex flex-col p-1.5" aria-label="Verzije">
+              @for (v of history(); track v.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="flex w-full flex-col gap-0.5 rounded-[12px] px-3 py-2.5 text-left"
+                    [class]="
+                      versionId() === v.id
+                        ? 'bg-primary-50 outline-2 outline-primary-600'
+                        : 'hover:bg-surface-muted'
+                    "
+                    [attr.aria-pressed]="versionId() === v.id"
+                    (click)="versionId.set(v.id)"
+                  >
+                    <span class="flex justify-between gap-2 text-[13px] text-text-muted"
+                      ><span>{{ stamp(v.at) }}</span
+                      ><span
+                        [class]="
+                          v.outcome === 'waiting'
+                            ? 'font-semibold text-warning-fg'
+                            : v.outcome === 'returned'
+                              ? 'font-semibold text-accent-800'
+                              : 'text-success-fg'
+                        "
+                        >{{ outcomeText(v) }}</span
+                      ></span
+                    >
+                    <strong>{{ v.by }} ({{ v.role === 'owner' ? 'vlasnik' : 'admin' }})</strong>
+                    <span class="text-[14px] text-text-secondary">{{ v.summary }}</span>
+                  </button>
+                </li>
+              }
+            </ol>
+
+            @if (version(); as v) {
+              <section
+                [class]="card"
+                class="flex flex-col gap-3 p-4 tablet:p-5"
+                aria-labelledby="ver-h"
+              >
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h2 id="ver-h" class="mr-auto text-lg">{{ versionTitle(v) }}</h2>
+                  @if (v.restore) {
+                    <button type="button" [class]="btnSecondary" (click)="restore()">
+                      <app-icon name="rotate-ccw" [size]="18" />Vrati ovu verziju
+                    </button>
+                  }
+                </div>
+                @if (v.comment) {
+                  <blockquote
+                    class="rounded-[12px] border-l-4 border-warning-icon bg-warning-bg px-3.5 py-2.5"
+                  >
+                    „{{ v.comment }}“
+                  </blockquote>
+                }
+                @if (v.rows?.length) {
+                  <div class="overflow-x-auto rounded-[12px] border border-border">
+                    <table class="w-full border-collapse">
+                      <thead>
+                        <tr>
+                          <th scope="col" [class]="th">Polje</th>
+                          <th scope="col" [class]="th">Pre</th>
+                          <th scope="col" [class]="th">Posle</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (r of v.rows; track r.field) {
+                          <tr>
+                            <th scope="row" [class]="td" class="text-left font-semibold">
+                              {{ r.field }}
+                            </th>
+                            <td [class]="td">
+                              <span class="bg-danger-bg text-danger-fg line-through">{{
+                                r.before
+                              }}</span>
+                            </td>
+                            <td [class]="td">
+                              <span class="bg-success-bg text-success-fg">{{ r.after }}</span>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else if (!v.comment) {
+                  <p class="text-text-secondary">
+                    {{
+                      v.outcome === 'waiting'
+                        ? 'Izmene čekaju proveru.'
+                        : 'Za ovu verziju nema pojedinačnih polja.'
+                    }}
+                    @if (v.outcome === 'waiting') {
+                      <a [routerLink]="['/admin/na-proveri', p.id]" class="font-bold"
+                        >Otvori proveru</a
+                      >
+                    }
+                  </p>
+                }
+                @if (v.restore) {
+                  <p class="flex gap-2 text-[14px] text-text-secondary">
+                    <app-icon name="info" [size]="18" class="mt-0.5 shrink-0" />„Vrati ovu verziju“
+                    pravi novu verziju sa starim vrednostima — ništa se ne briše, a vlasnik dobija
+                    obaveštenje šta je vraćeno.
+                  </p>
+                }
+              </section>
+            }
+          </div>
+        } @else {
+          <app-empty-state
+            icon="clock"
+            heading="Još nema izmena"
+            message="Profil je napravljen, ali još nije objavljen."
+          />
+        }
+      }
+
+      <!-- ── Akcije ── -->
+      @case ('akcije') {
+        <div class="grid items-start gap-5 desktop:grid-cols-2">
+          <section
+            [class]="card"
+            class="flex flex-col gap-3 p-4 tablet:p-5"
+            aria-labelledby="act-hide"
+          >
+            <h2 id="act-hide" class="flex items-center gap-2 text-lg">
+              <app-icon name="eye-off" [size]="20" />Sakrij profil
+            </h2>
+            <p class="text-text-secondary">
+              Profil nestaje iz pretrage i sa javne adrese. Vlasnik i dalje ulazi u panel i vidi
+              zašto je sakriven. Može se vratiti jednim klikom.
+            </p>
+            @if (p.admin?.hidden; as h) {
+              <p class="rounded-[12px] bg-refunded-bg px-3.5 py-2.5 text-refunded-fg">
+                Sakriven {{ stamp(h.at) }} · {{ h.reason }}
+              </p>
+              <button type="button" [class]="btnPrimary" class="self-start" (click)="unhide()">
+                <app-icon name="eye" [size]="18" />Vrati profil u pretragu
+              </button>
+            } @else {
+              <span id="hide-why" class="font-bold">Razlog (vidi ga vlasnik)</span>
+              <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="hide-why">
+                @for (r of hideReasons; track r) {
+                  <app-choice-chip [selected]="hideReason() === r" (click)="hideReason.set(r)">{{
+                    r
+                  }}</app-choice-chip>
+                }
+              </div>
+              <button
+                type="button"
+                class="inline-flex h-11 items-center gap-1.5 self-start rounded-[12px] border-[1.5px] border-danger-border bg-surface px-4 font-bold text-danger-fg hover:bg-danger-bg"
+                (click)="hide()"
+              >
+                <app-icon name="eye-off" [size]="18" />Sakrij profil
+              </button>
+            }
+          </section>
+
+          <section
+            [class]="card"
+            class="flex flex-col gap-3 p-4 tablet:p-5"
+            aria-labelledby="act-block"
+          >
+            <h2 id="act-block" class="flex items-center gap-2 text-lg">
+              <app-icon name="ban" [size]="20" />Blokiraj nalog
+            </h2>
+            <p class="text-text-secondary">
+              Vlasnik ne može da se prijavi, profil je sakriven, a otvoreni upiti se zatvaraju uz
+              poruku roditeljima. Koristite samo za zloupotrebu.
+            </p>
+            @if (p.admin?.blocked; as b) {
+              <p class="rounded-[12px] bg-danger-bg px-3.5 py-2.5 text-danger-fg">
+                Blokiran {{ stamp(b.at) }} · {{ b.reason }}
+              </p>
+              <button type="button" [class]="btnQuiet" class="self-start" (click)="unblock()">
+                Odblokiraj nalog
+              </button>
+            } @else {
+              <label class="flex flex-col gap-1.5">
+                <span class="font-bold">Razlog (obavezno, interno)</span>
+                <textarea
+                  rows="2"
+                  class="rounded-[10px] border-[1.5px] px-3 py-2.5 focus:border-primary-600 focus:outline-none"
+                  [class]="blockError() ? 'border-danger-fg' : 'border-border-input'"
+                  [value]="blockReason()"
+                  (input)="blockReason.set($any($event.target).value)"
+                ></textarea>
+              </label>
+              @if (blockError()) {
+                <p class="-mt-1.5 font-semibold text-danger-fg" role="alert">{{ blockError() }}</p>
+              }
+              <button
+                type="button"
+                class="inline-flex h-11 items-center gap-1.5 self-start rounded-[12px] bg-danger-fg px-4 font-bold text-white hover:bg-danger-hover"
+                (click)="askBlock()"
+              >
+                <app-icon name="ban" [size]="18" />Blokiraj nalog
+              </button>
+            }
+          </section>
+        </div>
+        <app-confirm-dialog
+          [(open)]="confirmBlock"
+          [heading]="'Blokirati nalog za ' + p.name + '?'"
+          confirmLabel="Da, blokiraj"
+          (confirmed)="block()"
+        >
+          Vlasnik se više ne može prijaviti.
+          @if (openInquiries()) {
+            {{ openInquiries() }} otvorenih upita se zatvara uz poruku roditeljima.
+          }
+        </app-confirm-dialog>
+      }
+    }
+  </div>
+} @else {
+  <app-empty-state class="mt-12" icon="store" heading="Ponuđač nije pronađen">
+    <a routerLink="/admin/ponudjaci" class="font-bold">Svi ponuđači</a>
+  </app-empty-state>
+}

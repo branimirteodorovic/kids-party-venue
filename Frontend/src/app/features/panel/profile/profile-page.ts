@@ -111,6 +111,8 @@ import { CityWaitingNote } from '../shared/city-waiting';
             </div>
             @if (p.status === 'published' && waitingCity()) {
               <app-badge tone="info" icon="clock">Objavljen · čeka otvaranje grada</app-badge>
+            } @else if (p.status === 'paused') {
+              <app-badge tone="refunded" icon="eye-off">Sakriven</app-badge>
             } @else {
               <app-badge
                 [tone]="p.status === 'published' ? 'success' : 'neutral'"
@@ -120,6 +122,32 @@ import { CityWaitingNote } from '../shared/city-waiting';
               </app-badge>
             }
           </div>
+          @if (p.admin?.hidden; as h) {
+            <app-banner tone="warning" heading="Profil je sakriven" icon="eye-off"
+              >Razlog: {{ h.reason }}. Roditelji ga ne vide u pretrazi. Pišite nam na
+              podrska&#64;slavljenik.rs i vraćamo ga čim sve bude u redu.</app-banner
+            >
+          }
+          @if (p.status === 'published' && p.reviewComment) {
+            <app-banner tone="warning" heading="Izmene su vraćene na doradu" icon="pencil">
+              „{{ p.reviewComment }}“ Roditelji do tada vide prethodnu verziju.
+            </app-banner>
+            @for (issue of issues(); track issue) {
+              <a
+                [routerLink]="['/panel/profil/korak', stepOf(issue)]"
+                class="flex min-h-14 items-center justify-between rounded-lg border border-border bg-surface px-4 font-semibold text-text no-underline hover:border-primary-600 hover:text-text"
+              >
+                {{ issue }}<app-icon name="chevron-right" [size]="20" class="text-text-muted" />
+              </a>
+            }
+            <button
+              type="button"
+              class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+              (click)="resubmit()"
+            >
+              Pošalji izmene ponovo
+            </button>
+          }
           @if (p.status === 'published' && waitingCity(); as c) {
             <app-city-waiting-note [city]="c" />
           }

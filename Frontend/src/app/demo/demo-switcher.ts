@@ -192,8 +192,23 @@ export class DemoSwitcher {
       case 'admin':
         return [
           { label: 'Pregled', link: '/admin' },
-          { label: 'Na proveri', link: '/admin/na-proveri' },
+          { label: 'Na proveri: Lunapark Liman', link: '/admin/na-proveri/lunapark-liman' },
           { label: 'Ponuđači', link: '/admin/ponudjaci' },
+          {
+            label: 'Pozivnice: Ketering Kod Bake',
+            link: '/admin/ponudjaci/ketering-kod-bake/pozivnice',
+          },
+          { label: 'Istorija izmena', link: '/admin/ponudjaci/lunapark-liman/istorija' },
+          { label: 'Akcije: sakrij profil', link: '/admin/ponudjaci/igraonica-zabac/akcije' },
+          {
+            label: 'Novi ponuđač → pozivnica',
+            link: '/admin/novi-ponudjac',
+            query: { potencijalni: 'pp-mila' },
+          },
+          { label: 'Potencijalni ponuđači', link: '/admin/potencijalni' },
+          { label: 'Pretplate i uplate', link: '/admin/uplate' },
+          { label: 'Recenzije', link: '/admin/recenzije' },
+          { label: 'Šifarnici', link: '/admin/sifarnici' },
           { label: 'Gradovi', link: '/admin/gradovi' },
         ];
       default:

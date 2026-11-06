@@ -145,7 +145,10 @@ export class ProfileWizard {
   protected readonly districts = computed<SelectOption[]>(
     () => this.city()?.districts.map((d) => ({ value: d.id, label: d.name })) ?? [],
   );
-  protected readonly amenities = this.store.amenities;
+  /** Ones the admin switched off stay only on profiles that already have them. */
+  protected readonly amenities = computed(() =>
+    this.store.amenities().filter((a) => !a.off || this.p().amenityIds.includes(a.id)),
+  );
 
   protected readonly addressOpen = signal(false);
   protected readonly pinConfirmed = signal(false);

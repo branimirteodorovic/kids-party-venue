@@ -85,8 +85,9 @@ export class VenueProfile {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
+  /** A profile the admin hid is gone from its public address too. */
   protected readonly provider = computed(() =>
-    this.store.providers().find((p) => p.slug === this.slug()),
+    this.store.providers().find((p) => p.slug === this.slug() && p.status !== 'paused'),
   );
   protected readonly district = computed(() => {
     const p = this.provider();

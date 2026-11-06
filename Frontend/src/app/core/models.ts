@@ -57,6 +57,8 @@ export interface Amenity {
   icon: string;
   /** Shown as a filter on search. */
   filter: boolean;
+  /** Switched off by the admin: gone from the list for new profiles. */
+  off?: boolean;
 }
 
 export type AgeGroup = 'toddler' | 'preschool' | 'school' | 'teen';
@@ -181,6 +183,122 @@ export interface Provider {
   depositMode?: 'none' | 'fixed' | 'percent';
   depositPercent?: number;
   outsideCakeFee?: number;
+  /** Name, description and photo changes waiting for the admin (or returned with a comment). */
+  changes?: ProfileChange[];
+  /** Sent again after the admin returned it. */
+  resubmitted?: boolean;
+  admin?: ProviderAdmin;
+}
+
+// ── Admin ──────────────────────────────────────────────────────────────────
+
+export type ReviewSection = 'Osnovno' | 'Slike' | 'Kapacitet' | 'Paketi' | 'Pravila' | 'Kapara';
+
+export const REVIEW_SECTIONS: ReviewSection[] = [
+  'Osnovno',
+  'Slike',
+  'Kapacitet',
+  'Paketi',
+  'Pravila',
+  'Kapara',
+];
+
+/** One field the owner changed on a published profile. */
+export interface ProfileChange {
+  section: ReviewSection;
+  field: 'name' | 'tagline' | 'cover' | 'photos';
+  /** "Opis", "Naslovna slika" */
+  label: string;
+  before?: string;
+  after?: string;
+  /** The new cover, or the photos added. */
+  photos?: PhotoData[];
+  /** "mutna", shown under the old photo. */
+  beforeNote?: string;
+}
+
+/** A package field a past version can be restored to. */
+export interface PackageRestore {
+  packageId: string;
+  price?: number;
+  minKids?: number;
+  includes?: string[];
+}
+
+export interface ProfileVersion {
+  id: string;
+  at: string;
+  by: string;
+  role: 'owner' | 'admin';
+  /** "Opis, naslovna slika" */
+  summary: string;
+  outcome: 'waiting' | 'returned' | 'published';
+  /** The admin's comment when it was returned. */
+  comment?: string;
+  rows?: { field: string; before: string; after: string }[];
+  /** "Vrati ovu verziju" puts these values back. */
+  restore?: PackageRestore[];
+}
+
+export type InviteChannel = 'viber' | 'sms' | 'email';
+
+export interface InviteEvent {
+  at: string;
+  kind: 'sent' | 'opened' | 'expired' | 'claimed';
+  via?: InviteChannel;
+  to?: string;
+  /** Sent, but the link was never opened. */
+  unopened?: boolean;
+}
+
+/** What only the portal team sees about a provider. */
+export interface ProviderAdmin {
+  /** The owner's first name and contact, known before they claim the profile. */
+  ownerName?: string;
+  ownerPhone?: string;
+  ownerEmail?: string;
+  claim: 'claimed' | 'opened' | 'invited' | 'none';
+  /** The admin made the profile on the owner's behalf. */
+  createdByAdmin?: string;
+  lastActiveAt?: string;
+  invites: InviteEvent[];
+  history: ProfileVersion[];
+  hidden?: { reason: string; at: string };
+  blocked?: { reason: string; at: string };
+}
+
+export type ProspectStatus = 'todo' | 'visited' | 'interested' | 'declined';
+
+/** The admin's own list of places to call; providers never see it. */
+export interface Prospect {
+  id: string;
+  name: string;
+  category: ProviderCategory;
+  contact: string;
+  /** Owner's first name, when known. */
+  person?: string;
+  phone?: string;
+  districtId: string;
+  status: ProspectStatus;
+  note?: string;
+  nextStep?: string;
+  /** The profile made from this entry. */
+  providerId?: string;
+}
+
+export interface PromoCode {
+  code: string;
+  /** "−10% na 1 fakturu" */
+  text: string;
+  until?: string;
+  used: number;
+  limit?: number;
+}
+
+/** "subota posle podne · 30+ dece · Petrovaradin", searched 7 times with nothing found. */
+export interface SearchMiss {
+  text: string;
+  count: number;
 }
 
 // ── Calendar ───────────────────────────────────────────────────────────────
@@ -314,6 +432,8 @@ export interface Review {
   /** Who answered: "Marija". */
   replyBy?: string;
   status: 'published' | 'pending' | 'hidden';
+  /** Why the admin turned it down. */
+  rejectReason?: string;
 }
 
 // ── Invitations ────────────────────────────────────────────────────────────
@@ -388,6 +508,8 @@ export interface Invoice {
 
 export interface Subscription {
   ownerId: string;
+  /** The profile the subscription is listed under in the admin. */
+  providerId?: string;
   plan: PlanId;
   /** Unpaid invoice past its due date: the profile drops to the free plan in 7 days. */
   overdue?: boolean;

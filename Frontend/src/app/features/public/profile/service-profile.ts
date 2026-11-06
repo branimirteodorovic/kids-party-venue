@@ -305,8 +305,9 @@ export class ServiceProfile {
   private readonly search = inject(SearchState);
   private readonly router = inject(Router);
 
+  /** A profile the admin hid is gone from its public address too. */
   protected readonly provider = computed(() =>
-    this.store.providers().find((p) => p.slug === this.slug()),
+    this.store.providers().find((p) => p.slug === this.slug() && p.status !== 'paused'),
   );
   protected readonly meta = computed(() => CATEGORY_META[this.provider()?.category ?? 'cake']);
   protected readonly date = linkedSignal(

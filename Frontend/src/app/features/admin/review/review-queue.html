@@ -1,0 +1,190 @@
+<div [class]="page">
+  <div class="flex-col gap-4" [class]="id() ? 'hidden desktop:flex' : 'flex'">
+    <div class="flex gap-2 desktop:hidden">
+      <a
+        routerLink="/admin/recenzije"
+        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-info-bg px-3 text-[14px] font-bold text-info-fg no-underline"
+        ><app-icon name="star" [size]="16" />{{ pendingReviews() }} recenzija</a
+      >
+      <a
+        routerLink="/admin/uplate"
+        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-danger-bg px-3 text-[14px] font-bold text-danger-fg no-underline"
+        ><app-icon name="credit-card" [size]="16" />{{ late() }} kasni uplata</a
+      >
+    </div>
+    <app-admin-header heading="Na proveri" [sub]="sub()">
+      <app-admin-tabs [tabs]="tabs()" [(selected)]="tab" label="Šta čeka" />
+    </app-admin-header>
+  </div>
+
+  @if (!all().length) {
+    <app-empty-state
+      class="mt-6"
+      icon="circle-check"
+      heading="Sve je provereno"
+      message="Kad vlasnik pošalje nov profil ili izmenu, pojaviće se ovde."
+    >
+      <a routerLink="/admin/ponudjaci" class="font-bold">Svi ponuđači</a>
+    </app-empty-state>
+  } @else {
+    <div class="flex items-start gap-5">
+      <!-- The list -->
+      <nav
+        aria-label="Profili na proveri"
+        class="w-full flex-col gap-2 desktop:w-[260px] desktop:shrink-0"
+        [class]="id() ? 'hidden desktop:flex' : 'flex'"
+      >
+        @for (q of items(); track q.provider.id) {
+          <a
+            [routerLink]="['/admin/na-proveri', q.provider.id]"
+            class="flex flex-col gap-0.5 rounded-[14px] p-3 text-text no-underline hover:text-text"
+            [class]="
+              selected()?.provider?.id === q.provider.id
+                ? 'border border-border bg-surface desktop:border-2 desktop:border-primary-600 desktop:bg-primary-50'
+                : 'border border-border bg-surface hover:border-primary-300'
+            "
+            [attr.aria-current]="selected()?.provider?.id === q.provider.id ? 'true' : null"
+          >
+            <span class="flex justify-between gap-2"
+              ><strong>{{ q.title }}</strong
+              ><span class="text-[13px] whitespace-nowrap text-text-muted">{{
+                ago(q.at)
+              }}</span></span
+            >
+            <span
+              class="text-[14px] font-semibold"
+              [class]="q.kind === 'new' ? 'text-info-fg' : 'text-warning-fg'"
+              >{{ q.label }}</span
+            >
+            <span class="text-[13px] text-text-secondary">{{ q.detail }}</span>
+          </a>
+        } @empty {
+          <p class="px-1 text-text-secondary">U ovom prikazu nema ničega.</p>
+        }
+      </nav>
+
+      @if (selected(); as q) {
+        <!-- The profile -->
+        <div class="min-w-0 flex-1 flex-col gap-3" [class]="id() ? 'flex' : 'hidden desktop:flex'">
+          <div class="flex flex-col gap-1 desktop:hidden">
+            <a
+              routerLink="/admin/na-proveri"
+              class="inline-flex min-h-10 items-center gap-1 font-semibold"
+              ><app-icon name="chevron-left" [size]="20" />Na proveri</a
+            >
+            <h1 class="font-heading text-[24px] leading-8 font-extrabold">{{ q.title }}</h1>
+            <span class="font-semibold text-warning-fg">{{ phoneSub() }}</span>
+          </div>
+
+          <div class="hidden flex-wrap items-center gap-2.5 desktop:flex">
+            <h2 class="mr-auto text-xl">{{ heading() }}</h2>
+            <span class="text-[14px] text-text-secondary">{{ contact() }}</span>
+            <a
+              [routerLink]="['/admin/ponudjaci', q.provider.id, 'istorija']"
+              [class]="btnSecondary"
+              class="h-10!"
+              ><app-icon name="clock" [size]="18" />Istorija</a
+            >
+          </div>
+
+          <article
+            [class]="card"
+            class="hidden flex-col gap-3.5 p-4 desktop:flex"
+            aria-label="Pregled javnog profila"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-[13px] font-semibold text-text-muted">Kako će izgledati javno</span>
+              @if (q.kind !== 'new') {
+                <app-checkbox [(checked)]="onlyChanges" class="text-[14px] font-semibold"
+                  >Prikaži samo izmene</app-checkbox
+                >
+              }
+            </div>
+            <app-profile-preview [item]="q" [dim]="onlyChanges()" />
+          </article>
+
+          <div class="flex flex-col gap-3.5 pb-20 desktop:hidden">
+            <app-profile-preview [item]="q" compact />
+            @if (lastComment(); as c) {
+              <p class="rounded-[12px] border border-border bg-surface px-3.5 py-3 text-[15px]">
+                <span class="text-text-muted">Prethodni komentar ({{ ago(c.at) }}):</span>
+                „{{ c.comment }}“
+              </p>
+            }
+            <div
+              class="fixed inset-x-3 bottom-[92px] z-20 flex gap-2 rounded-[16px] border border-border bg-surface p-2 shadow-sticky"
+            >
+              <button
+                type="button"
+                [class]="btnSecondary"
+                class="h-12! flex-1"
+                (click)="returning.set(true)"
+              >
+                <app-icon name="undo-2" [size]="18" />Vrati
+              </button>
+              <button type="button" [class]="btnPrimary" class="h-12! flex-1" (click)="approve()">
+                <app-icon name="check" [size]="18" />Odobri
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop: checks and decision -->
+        <aside class="hidden w-[320px] shrink-0 flex-col gap-3.5 desktop:flex" aria-label="Odluka">
+          <section [class]="card" class="flex flex-col px-4 py-3.5" aria-labelledby="checks">
+            <h2 id="checks" class="mb-1 text-base">Provera</h2>
+            @for (c of checks; track c; let i = $index) {
+              <app-checkbox
+                [checked]="checked()[i]"
+                (checkedChange)="toggleCheck(i, $event)"
+                class="text-[15px]"
+                >{{ c }}</app-checkbox
+              >
+            }
+          </section>
+          <button
+            type="button"
+            [class]="btnPrimary"
+            class="h-[52px]! text-[17px]"
+            (click)="approve()"
+          >
+            <app-icon name="check" [size]="20" />Odobri i objavi
+          </button>
+          <section [class]="card" class="flex flex-col gap-2.5 px-4 py-3.5" aria-labelledby="ret">
+            <h2 id="ret" class="text-base">Vrati sa komentarom</h2>
+            <app-return-form
+              [owner]="owner()"
+              [start]="startSection()"
+              [key]="q.provider.id"
+              (sent)="sendBack($event)"
+            />
+          </section>
+        </aside>
+
+        <app-sheet [(open)]="returning" heading="Vrati sa komentarom" variant="bottom">
+          <app-return-form
+            #sheetForm
+            [owner]="owner()"
+            [start]="startSection()"
+            [key]="q.provider.id"
+            hideSubmit
+            (sent)="sendBack($event)"
+          />
+          <ng-container sheetFooter>
+            <button
+              type="button"
+              [class]="btnSecondary"
+              class="h-12! flex-1"
+              (click)="returning.set(false)"
+            >
+              Nazad
+            </button>
+            <button type="button" [class]="btnPrimary" class="h-12! flex-1" (click)="submitSheet()">
+              {{ returnLabel() }}
+            </button>
+          </ng-container>
+        </app-sheet>
+      }
+    </div>
+  }
+</div>

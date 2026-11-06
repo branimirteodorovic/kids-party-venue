@@ -121,16 +121,78 @@ export const routes: Routes = [
     path: 'admin',
     component: AdminShell,
     children: [
-      soon('', 'Pregled'),
-      soon('na-proveri', 'Na proveri'),
-      soon('ponudjaci', 'Ponuđači'),
-      soon('novi-ponudjac', 'Novi ponuđač'),
-      soon('potencijalni', 'Potencijalni ponuđači'),
-      soon('uplate', 'Pretplate i uplate'),
-      soon('recenzije', 'Recenzije'),
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/admin/overview/admin-overview').then((m) => m.AdminOverview),
+        title: 'Pregled · Admin',
+      },
+      {
+        path: 'na-proveri',
+        loadComponent: () =>
+          import('./features/admin/review/review-queue').then((m) => m.ReviewQueue),
+        title: 'Na proveri · Admin',
+      },
+      {
+        path: 'na-proveri/:id',
+        loadComponent: () =>
+          import('./features/admin/review/review-queue').then((m) => m.ReviewQueue),
+        title: 'Na proveri · Admin',
+      },
+      {
+        path: 'ponudjaci',
+        loadComponent: () =>
+          import('./features/admin/providers/providers-page').then((m) => m.ProvidersPage),
+        title: 'Ponuđači · Admin',
+      },
+      {
+        path: 'ponudjaci/:id',
+        loadComponent: () =>
+          import('./features/admin/providers/provider-detail').then((m) => m.ProviderDetail),
+        title: 'Ponuđač · Admin',
+      },
+      {
+        path: 'ponudjaci/:id/:tab',
+        loadComponent: () =>
+          import('./features/admin/providers/provider-detail').then((m) => m.ProviderDetail),
+        title: 'Ponuđač · Admin',
+      },
+      {
+        path: 'novi-ponudjac',
+        loadComponent: () =>
+          import('./features/admin/new-provider/new-provider').then((m) => m.NewProvider),
+        title: 'Novi ponuđač · Admin',
+      },
+      {
+        path: 'potencijalni',
+        loadComponent: () =>
+          import('./features/admin/prospects/prospects-page').then((m) => m.ProspectsPage),
+        title: 'Potencijalni ponuđači · Admin',
+      },
+      {
+        path: 'uplate',
+        loadComponent: () =>
+          import('./features/admin/payments/payments-page').then((m) => m.PaymentsPage),
+        title: 'Pretplate i uplate · Admin',
+      },
+      {
+        path: 'recenzije',
+        loadComponent: () =>
+          import('./features/admin/reviews/admin-reviews').then((m) => m.AdminReviews),
+        title: 'Recenzije · Admin',
+      },
       soon('gradovi', 'Gradovi'),
-      soon('sifarnici', 'Šifarnici'),
-      soon('vise', 'Više'),
+      {
+        path: 'sifarnici',
+        loadComponent: () =>
+          import('./features/admin/catalogs/catalogs-page').then((m) => m.CatalogsPage),
+        title: 'Šifarnici · Admin',
+      },
+      {
+        path: 'vise',
+        loadComponent: () => import('./features/admin/more/admin-more').then((m) => m.AdminMore),
+        title: 'Više · Admin',
+      },
     ],
   },
   {

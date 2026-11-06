@@ -341,6 +341,15 @@ export class OwnerApi {
         occupancy: 0,
         profileCompletion: 10,
         createdAt: todayIso(),
+        admin: {
+          ownerName: owner.name,
+          ownerPhone: owner.phone,
+          ownerEmail: owner.email,
+          claim: 'claimed',
+          lastActiveAt: new Date().toISOString(),
+          invites: [],
+          history: [],
+        },
       };
       s.providers.push(draft);
       owner.providerIds.push(id);
@@ -351,11 +360,20 @@ export class OwnerApi {
 
   submitForReview(providerId: string) {
     this.updateProvider(providerId, (p) => {
+      if (p.reviewComment) p.resubmitted = true;
       if (p.status === 'published') {
-        p.pendingChanges = (p.pendingChanges ?? 0) + 1;
+        p.pendingChanges = Math.max(p.changes?.length ?? 0, (p.pendingChanges ?? 0) + 1);
       } else {
         p.status = 'review';
       }
+      p.admin?.history.unshift({
+        id: newId('ver'),
+        at: new Date().toISOString(),
+        by: this.store.owners().find((o) => o.providerIds.includes(p.id))?.name ?? 'Vlasnik',
+        role: 'owner',
+        summary: p.changes?.map((c) => c.label).join(', ') || 'Ceo profil',
+        outcome: 'waiting',
+      });
       p.submittedAt = new Date().toISOString();
       p.reviewComment = undefined;
       p.reviewIssues = undefined;

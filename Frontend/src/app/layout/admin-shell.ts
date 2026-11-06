@@ -4,6 +4,8 @@ import { LogoMark } from '../shared/ui/logo/logo';
 import { Icon } from '../shared/ui/icon/icon';
 import { BottomNav, NavItem, SideNavLinks } from './nav';
 import { DemoStore } from '../demo/demo-store';
+import { AdminApi } from '../core/api/admin-api';
+import { subscriptionStatus } from '../core/domain/admin';
 
 /** The portal owner's admin. Light sidebar with an "Admin" label so it's never mixed up with the owner panel. */
 @Component({
@@ -59,12 +61,13 @@ import { DemoStore } from '../demo/demo-store';
 })
 export class AdminShell {
   private readonly store = inject(DemoStore);
+  private readonly api = inject(AdminApi);
 
-  private readonly inReview = computed(
-    () =>
-      this.store.providers().filter((p) => p.status === 'review' || (p.pendingChanges ?? 0) > 0)
-        .length,
+  private readonly inReview = computed(() => this.api.queue().length);
+  private readonly late = computed(
+    () => this.store.subscriptions().filter((s) => subscriptionStatus(s).state === 'late').length,
   );
+  private readonly reviews = computed(() => this.api.pendingReviews().length);
 
   protected readonly sideItems = computed<NavItem[]>(() => [
     { label: 'Pregled', icon: 'chart-column', link: '/admin', exact: true },
@@ -72,8 +75,14 @@ export class AdminShell {
     { label: 'Ponuđači', icon: 'store', link: '/admin/ponudjaci' },
     { label: 'Novi ponuđač', icon: 'plus', link: '/admin/novi-ponudjac' },
     { label: 'Potencijalni ponuđači', icon: 'archive', link: '/admin/potencijalni' },
-    { label: 'Pretplate i uplate', icon: 'credit-card', link: '/admin/uplate', badge: 3 },
-    { label: 'Recenzije', icon: 'star', link: '/admin/recenzije' },
+    { label: 'Pretplate i uplate', icon: 'credit-card', link: '/admin/uplate', badge: this.late() },
+    {
+      label: 'Recenzije',
+      icon: 'star',
+      link: '/admin/recenzije',
+      badge: this.reviews(),
+      badgeTone: 'info',
+    },
     { label: 'Gradovi', icon: 'map-pin', link: '/admin/gradovi' },
     { label: 'Šifarnici', icon: 'list', link: '/admin/sifarnici' },
   ]);
@@ -82,7 +91,7 @@ export class AdminShell {
     { label: 'Pregled', icon: 'chart-column', link: '/admin', exact: true },
     { label: 'Provera', icon: 'clock', link: '/admin/na-proveri', badge: this.inReview() },
     { label: 'Ponuđači', icon: 'store', link: '/admin/ponudjaci' },
-    { label: 'Uplate', icon: 'credit-card', link: '/admin/uplate', badge: 3 },
+    { label: 'Uplate', icon: 'credit-card', link: '/admin/uplate', badge: this.late() },
     { label: 'Više', icon: 'menu', link: '/admin/vise' },
   ]);
 }

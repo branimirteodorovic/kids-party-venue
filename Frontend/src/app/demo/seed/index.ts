@@ -6,8 +6,11 @@ import {
   Invitation,
   Owner,
   ParentAccount,
+  PromoCode,
+  Prospect,
   Provider,
   Review,
+  SearchMiss,
   Session,
   Subscription,
 } from '../../core/models';
@@ -17,8 +20,16 @@ import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 import { PartyPlan } from '../../core/domain/plan';
 import { buildVukInvitation, buildVukParty } from './party';
+import {
+  adminReviews,
+  adminSubscriptions,
+  applyAdminSeed,
+  buildPromoCodes,
+  buildProspects,
+  SEARCH_MISSES,
+} from './admin';
 
-export const SEED_VERSION = 11;
+export const SEED_VERSION = 12;
 
 export interface DemoState {
   version: number;
@@ -34,45 +45,60 @@ export interface DemoState {
   subscriptions: Subscription[];
   plans: PartyPlan[];
   invitations: Invitation[];
+  /** The admin's list of places to call. */
+  prospects: Prospect[];
+  promoCodes: PromoCode[];
+  /** Searches that found nothing in the last 30 days. */
+  searchMisses: SearchMiss[];
   /** The parent's optional account (email or Google). */
   account?: ParentAccount;
   session: Session;
 }
 
+function buildOwners(): Owner[] {
+  return [
+    {
+      id: OWNER_MARIJA,
+      name: 'Marija',
+      fullName: 'Marija Petrović',
+      phone: '+381 64 222 3344',
+      email: 'marija@lunapark.rs',
+      providerIds: ['lunapark-liman', 'lunapark-detelinara', 'lunapark-ketering'],
+    },
+    {
+      id: OWNER_DRAGAN,
+      name: 'Dragan',
+      fullName: 'Dragan Jovanović',
+      phone: '+381 63 111 2233',
+      email: 'dragan@baloncic.rs',
+      providerIds: ['igraonica-baloncic', 'igraonica-zvoncic'],
+    },
+  ];
+}
+
 export function buildSeed(today = todayIso()): DemoState {
-  const providers = buildProviders(today);
+  const cities = structuredClone(CITIES);
+  const owners = buildOwners();
+  const providers = applyAdminSeed(buildProviders(today), owners, cities, today);
   const party = buildVukParty(today, providers);
   const inquiries = [...buildInquiries(today, providers), ...party.inquiries];
+  const reviews = buildReviews(today, providers);
+  // The seeded pending review came from a party booked here.
+  for (const r of reviews.filter((x) => x.status === 'pending')) r.inquiryId ??= `q-portal-${r.id}`;
   return {
     version: SEED_VERSION,
     seedDate: today,
-    cities: structuredClone(CITIES),
-    amenities: AMENITIES,
+    cities,
+    amenities: structuredClone(AMENITIES),
     providers,
     blocks: buildBlocks(today, providers, inquiries),
     inquiries,
-    owners: [
-      {
-        id: OWNER_MARIJA,
-        name: 'Marija',
-        fullName: 'Marija Petrović',
-        phone: '+381 64 222 3344',
-        email: 'marija@lunapark.rs',
-        providerIds: ['lunapark-liman', 'lunapark-detelinara', 'lunapark-ketering'],
-      },
-      {
-        id: OWNER_DRAGAN,
-        name: 'Dragan',
-        fullName: 'Dragan Jovanović',
-        phone: '+381 63 111 2233',
-        email: 'dragan@baloncic.rs',
-        providerIds: ['igraonica-baloncic', 'igraonica-zvoncic'],
-      },
-    ],
-    reviews: buildReviews(today, providers),
+    owners,
+    reviews: [...adminReviews(today), ...reviews],
     subscriptions: [
       {
         ownerId: OWNER_MARIJA,
+        providerId: 'lunapark-liman',
         plan: 'pro-monthly',
         until: addDays(today, 5),
         autoRenew: false,
@@ -101,14 +127,19 @@ export function buildSeed(today = todayIso()): DemoState {
       },
       {
         ownerId: OWNER_DRAGAN,
+        providerId: 'igraonica-baloncic',
         plan: 'trial',
         until: addDays(today, 18),
         autoRenew: false,
         invoices: [],
       },
+      ...adminSubscriptions(today),
     ],
     plans: [party.plan],
     invitations: [buildVukInvitation(today, party.inquiries[0])],
+    prospects: buildProspects(today),
+    promoCodes: buildPromoCodes(today),
+    searchMisses: SEARCH_MISSES,
     session: {
       role: 'parent',
       ownerId: OWNER_MARIJA,

@@ -8,6 +8,8 @@ export interface NavItem {
   link: string;
   /** Red count on the icon, e.g. inquiries waiting for an answer. */
   badge?: number;
+  /** Blue for things to look at, red (the default) for things that are late. */
+  badgeTone?: 'danger' | 'info';
   /** Small text on the right in the sidebar, e.g. "2 nova". */
   note?: string;
   noteTone?: 'primary' | 'warning';
@@ -93,7 +95,8 @@ export class BottomNav {
         <span class="flex-1">{{ item.label }}</span>
         @if (item.badge) {
           <span
-            class="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-danger-fg px-1.5 text-caption text-white"
+            class="inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-caption text-white"
+            [class]="item.badgeTone === 'info' ? 'bg-info-fg' : 'bg-danger-fg'"
             >{{ item.badge }}</span
           >
         } @else if (item.note) {
