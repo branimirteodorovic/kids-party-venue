@@ -209,7 +209,7 @@ export class DemoSwitcher {
           { label: 'Pretplate i uplate', link: '/admin/uplate' },
           { label: 'Recenzije', link: '/admin/recenzije' },
           { label: 'Šifarnici', link: '/admin/sifarnici' },
-          { label: 'Gradovi', link: '/admin/gradovi' },
+          { label: 'Gradovi: otvori Beograd', link: '/admin/gradovi/beograd' },
         ];
       default:
         return [

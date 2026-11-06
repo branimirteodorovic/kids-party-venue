@@ -181,7 +181,18 @@ export const routes: Routes = [
           import('./features/admin/reviews/admin-reviews').then((m) => m.AdminReviews),
         title: 'Recenzije · Admin',
       },
-      soon('gradovi', 'Gradovi'),
+      {
+        path: 'gradovi',
+        loadComponent: () =>
+          import('./features/admin/cities/cities-page').then((m) => m.CitiesPage),
+        title: 'Gradovi · Admin',
+      },
+      {
+        path: 'gradovi/:id',
+        loadComponent: () =>
+          import('./features/admin/cities/cities-page').then((m) => m.CitiesPage),
+        title: 'Gradovi · Admin',
+      },
       {
         path: 'sifarnici',
         loadComponent: () =>
