@@ -174,6 +174,15 @@ export class OffersApi {
     });
   }
 
+  /** For undo of changes that touch several offers. */
+  snapshotAll(): Offer[] {
+    return structuredClone(this.store.offers());
+  }
+
+  restoreAll(offers: Offer[]) {
+    this.store.update((s) => (s.offers = offers));
+  }
+
   /** Undo: put an offer back exactly as it was. */
   restore(snapshot: Offer) {
     this.store.update((s) => {

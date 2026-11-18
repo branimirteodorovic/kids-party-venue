@@ -59,6 +59,25 @@ export class Badge {
   );
 }
 
+/** "Last minute −20%" / "Ponuda −15%": the offer, on cards, photos and slots. */
+@Component({
+  selector: 'app-offer-badge',
+  imports: [Icon],
+  template: `<app-icon [name]="kind() === 'lastMinute' ? 'zap' : 'tag'" [size]="14" />{{
+      kind() === 'lastMinute' ? 'Last minute' : 'Ponuda'
+    }}
+    {{ label() }}`,
+  host: {
+    class:
+      'inline-flex h-7 items-center gap-1 self-start whitespace-nowrap rounded-full bg-accent-700 pr-2.5 pl-2 text-caption font-bold text-white',
+  },
+})
+export class OfferBadge {
+  readonly kind = input<'lastMinute' | 'special'>('lastMinute');
+  /** "−20%" */
+  readonly label = input.required<string>();
+}
+
 /** "Sponzorisano" label. `overlay` sits on top of a photo. */
 @Component({
   selector: 'app-sponsored-label',

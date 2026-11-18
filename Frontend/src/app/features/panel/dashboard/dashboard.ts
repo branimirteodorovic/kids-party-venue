@@ -22,6 +22,15 @@ import {
 } from '../../../shared/util/dates';
 import { dayTag, dueText, greeting } from '../shared/panel-format';
 import { Inquiry } from '../../../core/models';
+import { OffersApi } from '../../../core/api/offers-api';
+import { slotsFor } from '../../../core/domain/availability';
+import {
+  benefitLabel,
+  isSlotOpen,
+  lastMinuteDates,
+  thisWeekend,
+} from '../../../core/domain/offers';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 
 interface UpcomingItem {
   id: string;
@@ -34,11 +43,26 @@ interface UpcomingItem {
 }
 
 const INQUIRY_FORMS = { one: 'upit', few: 'upita', other: 'upita' };
+const FREE_SLOT_FORMS = {
+  one: 'slobodan termin',
+  few: 'slobodna termina',
+  other: 'slobodnih termina',
+};
+const LM_SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
 
 /** /panel — "what needs me now": inquiries to answer, deposits, change requests, the next parties. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon, Banner, Illustration, OwnerInquiryCard, InquiryActions, CityWaiting],
+  imports: [
+    RouterLink,
+    Icon,
+    Banner,
+    Illustration,
+    OwnerInquiryCard,
+    InquiryActions,
+    CityWaiting,
+    OfferBadge,
+  ],
   template: `
     @if (waitingCity(); as c) {
       <app-city-waiting [city]="c" />
@@ -96,6 +120,63 @@ const INQUIRY_FORMS = { one: 'upit', few: 'upita', other: 'upita' };
             <app-icon name="plus" [size]="22" />Zauzmi termin
           </a>
         </div>
+
+        @if (lastMinute(); as lm) {
+          @if (lm.free) {
+            <section
+              aria-labelledby="db-lm"
+              class="-mt-2 flex flex-col gap-3 rounded-[18px] border border-accent-200 bg-accent-50 p-4 tablet:flex-row tablet:items-center tablet:gap-4 desktop:px-5"
+            >
+              <span class="flex items-start gap-3 tablet:flex-1 tablet:items-center">
+                <span
+                  class="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface text-accent-700"
+                  ><app-icon name="zap" [size]="24"
+                /></span>
+                <span class="flex flex-col gap-0.5">
+                  <h2 id="db-lm" class="font-sans text-body-lg leading-6 font-bold">
+                    {{ lm.heading }}
+                  </h2>
+                  <span class="text-[15px] leading-[21px] text-text-secondary">{{
+                    lm.canUse
+                      ? 'Napravite last minute ponudu — roditelji je vide na početnoj strani i u pretrazi.'
+                      : 'Popunite ih last minute ponudom. Ponude su deo Pro plana.'
+                  }}</span>
+                </span>
+              </span>
+              @if (lm.canUse) {
+                <a
+                  routerLink="/panel/kalendar"
+                  [queryParams]="{ lastminute: lm.weekend ? 'vikend' : '7' }"
+                  class="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-[14px] bg-primary-600 px-5 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
+                  ><app-icon name="zap" [size]="20" />Napravi last minute ponudu</a
+                >
+              } @else {
+                <a
+                  routerLink="/panel/pretplata"
+                  class="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-[14px] border-2 border-primary-200 bg-surface px-5 font-bold text-primary-800 no-underline hover:bg-primary-50"
+                  ><app-icon name="lock" [size]="18" />Pogledaj Pro plan</a
+                >
+              }
+            </section>
+          }
+          @if (lm.offered) {
+            <a
+              routerLink="/panel/kalendar"
+              class="-mt-3 flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 text-text no-underline hover:border-border-strong hover:text-text"
+            >
+              <span
+                class="flex min-w-0 flex-1 flex-col items-start gap-1.5 tablet:flex-row tablet:items-center tablet:gap-3"
+              >
+                <app-offer-badge [label]="lm.label" />
+                <span
+                  ><strong>{{ lm.offered }}</strong> u ponudi · roditelji vide popust na početnoj
+                  strani</span
+                >
+              </span>
+              <app-icon name="chevron-right" [size]="20" class="shrink-0 text-text-muted" />
+            </a>
+          }
+        }
 
         <div class="grid gap-7 desktop:grid-cols-[1fr_380px] desktop:items-start">
           <div class="flex flex-col gap-7">
@@ -323,6 +404,7 @@ export class Dashboard {
   private readonly session = inject(SessionService);
   private readonly api = inject(OwnerApi);
   private readonly toast = inject(ToastService);
+  private readonly offers = inject(OffersApi);
   protected readonly actions = viewChild.required(InquiryActions);
 
   protected readonly owner = this.session.owner;
@@ -407,6 +489,36 @@ export class Dashboard {
   protected readonly subscriptionUntil = computed(() =>
     formatDayMonth(this.subscription()?.until ?? this.today),
   );
+
+  /** Free slots of the next 7 days not in a last-minute offer yet, and the ones that are. */
+  protected readonly lastMinute = computed(() => {
+    const p = this.provider();
+    if (p.category !== 'venue' || p.status !== 'published') return undefined;
+    const data = this.store.availability();
+    const now = new Date().toISOString();
+    const live = this.offers.liveFor(p.id).filter((o) => o.kind === 'lastMinute');
+    const offered = live.flatMap((o) => o.slots ?? []);
+    const free = lastMinuteDates(this.today).flatMap((date) =>
+      slotsFor(p, date, data).filter(
+        (s) =>
+          s.status === 'free' &&
+          !offered.some((x) => x.date === date && x.start === s.start) &&
+          isSlotOpen(p, s, data, now),
+      ),
+    );
+    const weekendDays = thisWeekend(this.today);
+    const weekend = free.filter((s) => weekendDays.includes(s.date)).length;
+    return {
+      canUse: this.offers.canUse(p.id),
+      free: free.length,
+      weekend,
+      heading: weekend
+        ? `${pluralSr(weekend, FREE_SLOT_FORMS)} ovog vikenda`
+        : `${pluralSr(free.length, FREE_SLOT_FORMS)} u narednih 7 dana`,
+      offered: offered.length ? pluralSr(offered.length, LM_SLOT_FORMS) : '',
+      label: live[0] ? benefitLabel(live[0].benefit) : '',
+    };
+  });
 
   protected readonly depositSoon = computed(() => {
     const first = this.deposits()[0]?.depositDueAt;

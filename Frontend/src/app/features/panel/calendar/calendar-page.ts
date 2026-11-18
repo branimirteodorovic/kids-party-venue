@@ -4,6 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
 import { OwnerApi } from '../../../core/api/owner-api';
+import { OffersApi } from '../../../core/api/offers-api';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Sheet } from '../../../shared/ui/feedback/sheet';
 import { Chip } from '../../../shared/ui/chip/chip';
@@ -23,6 +24,17 @@ import {
 } from '../../../shared/util/dates';
 import { OwnerSlot, ownerSlots, SLOT_LOOK } from './owner-slots';
 import { availabilityMap } from '../../../core/domain/availability';
+import {
+  benefitLabel,
+  covers,
+  isSlotOpen,
+  lastMinuteDates,
+  thisWeekend,
+} from '../../../core/domain/offers';
+import { Offer } from '../../../core/models';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
+import { LastMinuteSheet, PickedSlot } from '../offers/last-minute-sheet';
+import { OfferLock } from '../offers/offer-lock';
 
 type View = 'day' | 'week';
 
@@ -33,17 +45,31 @@ const PERIOD_REASONS = ['Praznici', 'Godišnji odmor', 'Renoviranje', 'Drugo'];
 /** /panel/kalendar — every slot with who's in it. Free slots are booked or closed with one tap, with Undo. */
 @Component({
   selector: 'app-calendar-page',
-  imports: [RouterLink, NgTemplateOutlet, Icon, Sheet, Chip, Checkbox, MonthCalendar],
+  imports: [
+    RouterLink,
+    NgTemplateOutlet,
+    Icon,
+    Sheet,
+    Chip,
+    Checkbox,
+    MonthCalendar,
+    OfferBadge,
+    LastMinuteSheet,
+    OfferLock,
+  ],
   templateUrl: './calendar-page.html',
 })
 export class CalendarPage {
   readonly zauzmi = input<string>();
+  /** From the dashboard: "vikend" starts with this weekend's free slots picked. */
+  readonly lastminute = input<string>();
 
   private readonly store = inject(DemoStore);
   private readonly session = inject(SessionService);
   private readonly api = inject(OwnerApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly offers = inject(OffersApi);
 
   protected readonly provider = this.session.activeProvider;
   protected readonly today = todayIso();
@@ -122,7 +148,51 @@ export class CalendarPage {
     };
   });
 
+  // Last minute: pick open slots of the next 7 days, then set the discount.
+  protected readonly canOffer = computed(() => this.offers.canUse(this.provider().id));
+  protected readonly selecting = signal(false);
+  protected readonly picked = signal<string[]>([]);
+  protected readonly lmOpen = signal(false);
+  protected readonly lmSlots = signal<PickedSlot[]>([]);
+  protected readonly lockOpen = signal(false);
+
+  private readonly liveOffers = computed(() => this.offers.liveFor(this.provider().id));
+  private readonly lastDay = addDays(this.today, lastMinuteDates(this.today).length - 1);
+
+  /** Open slots from now to 6 days ahead, by day. */
+  protected readonly windowDays = computed(() => {
+    const now = new Date().toISOString();
+    return lastMinuteDates(this.today)
+      .map((date) => ({
+        date,
+        slots: ownerSlots(this.provider(), date, this.data()).filter(
+          (s) => s.kind === 'free' && isSlotOpen(this.provider(), s, this.data(), now),
+        ),
+      }))
+      .filter((d) => d.slots.length);
+  });
+  protected readonly pickedLabel = computed(() => this.slotLabel(this.picked().length));
+  protected readonly windowLabel = computed(() => this.short(this.lastDay));
+
   constructor() {
+    effect(() => {
+      const mode = this.lastminute();
+      if (mode) {
+        untracked(() => {
+          const weekend = thisWeekend(this.today);
+          this.startLastMinute(
+            mode === 'vikend'
+              ? this.windowDays()
+                  .filter((d) => weekend.includes(d.date))
+                  .flatMap((d) =>
+                    d.slots.filter((s) => this.offerOf(s)?.kind !== 'lastMinute').map((s) => s.id),
+                  )
+              : [],
+          );
+          this.router.navigate([], { queryParams: {}, replaceUrl: true });
+        });
+      }
+    });
     effect(() => {
       if (this.zauzmi()) {
         untracked(() => {
@@ -146,6 +216,79 @@ export class CalendarPage {
     return pluralSr(n, SLOT_FORMS);
   }
   protected readonly reasons = PERIOD_REASONS;
+
+  /** The offer parents see on this free slot: last minute, or a special by day and time. */
+  protected offerOf(s: OwnerSlot): Offer | undefined {
+    if (s.kind !== 'free') return undefined;
+    const live = this.liveOffers();
+    return (
+      live.find((o) => o.kind === 'lastMinute' && covers(o, s.date, s.start, '')) ??
+      live.find((o) => o.kind === 'special' && !o.packageId && covers(o, s.date, s.start, ''))
+    );
+  }
+
+  protected offerLabel(o: Offer) {
+    return benefitLabel(o.benefit);
+  }
+
+  protected inWindow(s: OwnerSlot) {
+    return this.windowDays().some((d) => d.slots.some((x) => x.id === s.id));
+  }
+
+  protected startLastMinute(preselect: string[] = []) {
+    if (!this.canOffer()) {
+      this.lockOpen.set(true);
+      return;
+    }
+    this.picked.set(preselect);
+    this.selecting.set(true);
+    this.slotOpen.set(false);
+  }
+
+  protected togglePick(id: string) {
+    this.picked.update((list) =>
+      list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+    );
+  }
+
+  protected openOfferSheet() {
+    const ids = this.picked();
+    this.lmSlots.set(
+      this.windowDays()
+        .flatMap((d) => d.slots)
+        .filter((s) => ids.includes(s.id))
+        .map((s) => ({ date: s.date, start: s.start, end: s.end })),
+    );
+    this.lmOpen.set(true);
+  }
+
+  /** From one slot's sheet: straight to the discount. */
+  protected offerSlot(s: OwnerSlot) {
+    if (!this.canOffer()) {
+      this.slotOpen.set(false);
+      this.lockOpen.set(true);
+      return;
+    }
+    this.slotOpen.set(false);
+    this.lmSlots.set([{ date: s.date, start: s.start, end: s.end }]);
+    this.lmOpen.set(true);
+  }
+
+  protected afterPublish() {
+    this.selecting.set(false);
+    this.picked.set([]);
+  }
+
+  protected async removeFromOffer(s: OwnerSlot) {
+    const offer = this.offerOf(s);
+    if (offer?.kind !== 'lastMinute') return;
+    const before = this.offers.snapshotAll();
+    this.slotOpen.set(false);
+    await this.offers.removeSlot(offer.id, { date: s.date, start: s.start });
+    this.toast.show(`Termin ${this.range(s.start, s.end)} više nije u last minute ponudi.`, {
+      undo: () => this.offers.restoreAll(before),
+    });
+  }
 
   protected lookOf(s: OwnerSlot) {
     return SLOT_LOOK[s.kind];
