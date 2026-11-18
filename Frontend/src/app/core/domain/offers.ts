@@ -241,3 +241,55 @@ export function offerSnapshot(q: Quote): OfferSnapshot | undefined {
 export function offerDelta(snapshot: OfferSnapshot | undefined, delta: number): number {
   return snapshot?.percent ? Math.round((delta * (100 - snapshot.percent)) / 1000) * 10 : delta;
 }
+
+// ── Texts ──────────────────────────────────────────────────────────────────
+
+export const WEEKDAY_SHORT = ['pon', 'uto', 'sre', 'čet', 'pet', 'sub', 'ned'];
+
+/** [0,1,2,3] → "pon–čet", [0,2,5] → "pon, sre, sub", all → "svaki dan". */
+export function weekdaysText(days: number[]): string {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  if (sorted.length === 7) return 'svaki dan';
+  const runs: number[][] = [];
+  for (const d of sorted) {
+    const last = runs.at(-1);
+    if (last && d === last[last.length - 1] + 1) last.push(d);
+    else runs.push([d]);
+  }
+  return runs
+    .map((r) =>
+      r.length >= 3
+        ? `${WEEKDAY_SHORT[r[0]]}–${WEEKDAY_SHORT[r[r.length - 1]]}`
+        : r.map((d) => WEEKDAY_SHORT[d]).join(', '),
+    )
+    .join(', ');
+}
+
+/** What a special offer covers: "Paket „Ceo prostor“" or "pon–čet · 16:00, 18:30". */
+export function scopeText(offer: Offer, provider: Provider): string {
+  if (offer.packageId) {
+    const pkg = provider.packages.find((p) => p.id === offer.packageId);
+    return `Paket „${pkg?.name ?? offer.packageId}“`;
+  }
+  const days = weekdaysText(offer.weekdays?.length ? offer.weekdays : [0, 1, 2, 3, 4, 5, 6]);
+  return offer.times?.length ? `${days} · ${offer.times.join(', ')}` : `${days} · svi termini`;
+}
+
+/** "do 30.12." while running, "1.12.–30.12." before it starts. */
+export function periodText(offer: Offer, today: string): string {
+  if (!offer.to) return '';
+  const dm = (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return `${d}.${m}.`;
+  };
+  return offer.from && offer.from > today
+    ? `${dm(offer.from)}–${dm(offer.to)}`
+    : `do ${dm(offer.to)}`;
+}
+
+/** A package's price with the offer, for "1.300 → 1.105 din po detetu". Percent only changes it. */
+export function offerPackagePrice(price: number, benefit: OfferBenefit): number {
+  return benefit.type === 'percent' && benefit.value
+    ? Math.round((price * (100 - benefit.value)) / 1000) * 10
+    : price;
+}

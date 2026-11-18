@@ -12,6 +12,8 @@ import { CATEGORY_META } from '../../../core/models';
 import { dueText } from '../shared/panel-format';
 import { WIZARD_STEPS } from './profile-wizard';
 import { CityWaitingNote } from '../shared/city-waiting';
+import { OffersApi } from '../../../core/api/offers-api';
+import { MAX_SPECIAL_OFFERS } from '../../../core/domain/offers';
 
 /** /panel/profil — settings once published; "Na proveri" or "Vraćeno na doradu" while in review. */
 @Component({
@@ -166,10 +168,10 @@ import { CityWaitingNote } from '../shared/city-waiting';
             >
           }
           <ul class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
-            @for (s of sections(); track s.step; let first = $first) {
+            @for (s of sections(); track s.title; let first = $first) {
               <li [class.border-t]="!first" [class.border-surface-sunken]="!first">
                 <a
-                  [routerLink]="['/panel/profil/korak', s.step]"
+                  [routerLink]="s.link ?? ['/panel/profil/korak', s.step]"
                   class="flex min-h-[72px] items-center gap-3 px-4 py-3 text-text no-underline hover:bg-surface-muted hover:text-text"
                 >
                   <span class="flex flex-1 flex-col">
@@ -180,6 +182,9 @@ import { CityWaitingNote } from '../shared/city-waiting';
                       >{{ s.summary }}</span
                     >
                   </span>
+                  @if (s.locked) {
+                    <app-icon name="lock" [size]="18" class="text-accent-700" />
+                  }
                   <span class="font-semibold text-primary-600">Izmeni</span>
                 </a>
               </li>
@@ -205,6 +210,7 @@ export class ProfilePage {
   private readonly session = inject(SessionService);
   private readonly api = inject(OwnerApi);
   private readonly store = inject(DemoStore);
+  private readonly offers = inject(OffersApi);
 
   protected readonly provider = this.session.activeProvider;
   protected readonly waitingCity = computed(() => {
@@ -225,7 +231,14 @@ export class ProfilePage {
     const cake = p.rules.find((r) => r.label.startsWith('Spoljna torta'));
     const weekly = p.schedule.reduce((n, d) => n + d.length, 0);
     const minPrice = p.packages.length ? Math.min(...p.packages.map((x) => x.price)) : 0;
-    return [
+    const sections: {
+      step: number;
+      title: string;
+      summary: string;
+      missing: boolean;
+      link?: string[];
+      locked?: boolean;
+    }[] = [
       {
         step: 1,
         title: 'Osnovno',
@@ -254,6 +267,7 @@ export class ProfilePage {
         summary: `${pluralSr(p.packages.length, { one: 'paket', few: 'paketa', other: 'paketa' })}, od ${formatDin(minPrice)} · ${pluralSr(p.extras.length, { one: 'dodatak', few: 'dodatka', other: 'dodataka' })}`,
         missing: !p.packages.length,
       },
+      ...(p.category === 'venue' ? [this.offersSection()] : []),
       {
         step: 5,
         title: 'Pravila',
@@ -281,7 +295,28 @@ export class ProfilePage {
         missing: !weekly,
       },
     ];
+    return sections;
   });
+
+  /** "Ponude", next to the packages: how many are running, or locked on the free plan. */
+  private offersSection() {
+    const id = this.provider().id;
+    const base = { step: 0, title: 'Ponude', missing: false, link: ['/panel/profil/ponude'] };
+    if (!this.offers.canUse(id)) {
+      return { ...base, summary: 'Last minute i posebne ponude · Pro plan', locked: true };
+    }
+    const mine = this.offers.forProvider(id).filter((o) => o.state !== 'ended');
+    const specials = mine.filter((o) => o.offer.kind === 'special').length;
+    const slots = mine
+      .filter((o) => o.offer.kind === 'lastMinute')
+      .reduce((n, o) => n + o.openSlots.length, 0);
+    const parts = [`${specials} od ${MAX_SPECIAL_OFFERS} aktivne`];
+    if (slots)
+      parts.push(
+        `last minute: ${pluralSr(slots, { one: 'termin', few: 'termina', other: 'termina' })}`,
+      );
+    return { ...base, summary: parts.join(' · ') };
+  }
 
   constructor() {
     // A fresh draft goes straight to the wizard.

@@ -76,6 +76,12 @@ export const routes: Routes = [
         title: 'Profil · Panel',
       },
       {
+        path: 'profil/ponude',
+        loadComponent: () =>
+          import('./features/panel/offers/offers-page').then((m) => m.OffersPage),
+        title: 'Ponude · Panel',
+      },
+      {
         path: 'statistika',
         loadComponent: () => import('./features/panel/stats/stats-page').then((m) => m.StatsPage),
         title: 'Statistika · Panel',

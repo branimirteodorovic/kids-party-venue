@@ -8,8 +8,11 @@ import {
   OfferContext,
   offerDelta,
   offerSnapshot,
+  periodText,
   quoteWithOffers,
+  scopeText,
   thisWeekend,
+  weekdaysText,
 } from './offers';
 import { buildProviders } from '../../demo/seed/providers';
 import { buildSeed } from '../../demo/seed';
@@ -215,5 +218,26 @@ describe('seed', () => {
     const sara = state.inquiries.find((i) => i.id === 'q-sara')!;
     expect(sara.offer?.title).toBe('Jesenji popust');
     expect(sara.total).toBeLessThan(sara.offer!.regularTotal);
+  });
+});
+
+describe('texts', () => {
+  it('writes weekdays as ranges', () => {
+    expect(weekdaysText([0, 1, 2, 3])).toBe('pon–čet');
+    expect(weekdaysText([5, 0, 2])).toBe('pon, sre, sub');
+    expect(weekdaysText([0, 1, 4, 5, 6])).toBe('pon, uto, pet–ned');
+    expect(weekdaysText([0, 1, 2, 3, 4, 5, 6])).toBe('svaki dan');
+  });
+
+  it('describes what a special offer covers and until when', () => {
+    const p = venue();
+    expect(scopeText(special({ packageId: 'animator', weekdays: undefined }), p)).toBe(
+      'Paket „Sa animatorom“',
+    );
+    expect(scopeText(special({ weekdays: [0, 1, 2, 3], times: ['16:00', '18:30'] }), p)).toBe(
+      'pon–čet · 16:00, 18:30',
+    );
+    expect(periodText(special({ to: '2030-02-28' }), TODAY)).toBe('do 28.2.');
+    expect(periodText(special({ from: '2030-02-01', to: '2030-02-28' }), TODAY)).toBe('1.2.–28.2.');
   });
 });

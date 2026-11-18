@@ -6,7 +6,7 @@ import { benefitLabel } from '../../../core/domain/offers';
 import { Sheet } from '../../../shared/ui/feedback/sheet';
 import { ToastService } from '../../../shared/ui/feedback/toast';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { Chip } from '../../../shared/ui/chip/chip';
+import { BenefitPicker, benefitValid } from './benefit-picker';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { formatDin, formatTimeRange, pluralSr } from '../../../shared/util/format';
 import { formatShort } from '../../../shared/util/dates';
@@ -17,14 +17,12 @@ export interface PickedSlot {
   end: string;
 }
 
-const PERCENTS = [10, 15, 20, 25, 30];
-const AMOUNTS = [1000, 1500, 2000, 3000];
 const SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
 
 /** "Last minute ponuda": a discount on chosen open slots, with the price parents will see. */
 @Component({
   selector: 'app-last-minute-sheet',
-  imports: [Sheet, Icon, Chip, OfferBadge],
+  imports: [Sheet, Icon, OfferBadge, BenefitPicker],
   template: `
     <app-sheet [(open)]="open" heading="Last minute ponuda">
       <div class="flex flex-col gap-6">
@@ -58,60 +56,7 @@ const SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
           </ul>
         </section>
 
-        <fieldset class="flex flex-col gap-3">
-          <legend class="pb-2.5 text-label font-bold">Popust</legend>
-          <div
-            role="tablist"
-            aria-label="Vrsta popusta"
-            class="grid grid-cols-2 rounded-[14px] bg-surface-sunken p-1"
-          >
-            @for (t of types; track t.id) {
-              <button
-                type="button"
-                role="tab"
-                class="h-11 rounded-[10px]"
-                [attr.aria-selected]="type() === t.id"
-                [class]="
-                  type() === t.id
-                    ? 'bg-surface font-bold text-text shadow-[0_1px_3px_rgb(31_27_24/0.12)]'
-                    : 'font-semibold text-text-secondary'
-                "
-                (click)="setType(t.id)"
-              >
-                {{ t.label }}
-              </button>
-            }
-          </div>
-          <div class="flex flex-wrap gap-2">
-            @for (v of choices(); track v) {
-              <button appChip size="sm" [selected]="value() === v" (click)="value.set(v)">
-                {{ type() === 'percent' ? '−' + v + '%' : '−' + din(v) }}
-              </button>
-            }
-          </div>
-          <label class="flex flex-col gap-1.5">
-            <span class="font-semibold"
-              >Drugi iznos
-              <span class="font-normal text-text-muted">{{
-                type() === 'percent' ? 'od 5 do 50%' : 'u dinarima, do 10.000'
-              }}</span></span
-            >
-            <input
-              type="text"
-              inputmode="numeric"
-              class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-2 focus:border-primary-600 focus:outline-none"
-              [class.border-danger-fg]="!valid()"
-              [placeholder]="type() === 'percent' ? 'npr. 35' : 'npr. 2.500'"
-              [value]="choices().includes(value()) ? '' : value() || ''"
-              (input)="setCustom($event)"
-            />
-            @if (!valid()) {
-              <span class="text-caption font-semibold text-danger-fg">{{
-                type() === 'percent' ? 'Unesite od 5 do 50%.' : 'Unesite od 500 do 10.000 din.'
-              }}</span>
-            }
-          </label>
-        </fieldset>
+        <app-benefit-picker [(type)]="type" [(value)]="value" />
 
         @if (preview(); as pv) {
           <section class="flex flex-col gap-2.5" aria-labelledby="lm-preview">
@@ -186,19 +131,11 @@ export class LastMinuteSheet {
   private readonly api = inject(OffersApi);
   private readonly toast = inject(ToastService);
 
-  protected readonly types = [
-    { id: 'percent' as const, label: 'Procenat' },
-    { id: 'amount' as const, label: 'Iznos u dinarima' },
-  ];
   protected readonly type = signal<OfferBenefit['type']>('percent');
   protected readonly value = signal(20);
   protected readonly busy = signal(false);
 
-  protected readonly choices = computed(() => (this.type() === 'percent' ? PERCENTS : AMOUNTS));
-  protected readonly valid = computed(() => {
-    const v = this.value();
-    return this.type() === 'percent' ? v >= 5 && v <= 50 : v >= 500 && v <= 10000;
-  });
+  protected readonly valid = computed(() => benefitValid(this.type(), this.value()));
   protected readonly benefit = computed<OfferBenefit>(() => ({
     type: this.type(),
     value: this.value(),
@@ -244,16 +181,6 @@ export class LastMinuteSheet {
   protected din = formatDin;
   protected short = formatShort;
   protected range = formatTimeRange;
-
-  protected setType(type: OfferBenefit['type']) {
-    this.type.set(type);
-    this.value.set(type === 'percent' ? 20 : 1500);
-  }
-
-  protected setCustom(event: Event) {
-    const raw = (event.target as HTMLInputElement).value.replace(/\D/g, '');
-    if (raw) this.value.set(Number(raw));
-  }
 
   protected drop(slot: PickedSlot) {
     this.slots.update((list) => list.filter((s) => s !== slot));
