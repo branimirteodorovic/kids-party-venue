@@ -14,7 +14,10 @@ import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
 import { InquiriesApi } from '../../../core/api/inquiries-api';
 import { Inquiry } from '../../../core/models';
-import { packageOf, quote } from '../../../core/domain/pricing';
+import { packageOf } from '../../../core/domain/pricing';
+import { quoteWithOffers } from '../../../core/domain/offers';
+import { OffersApi } from '../../../core/api/offers-api';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { freeSlots, slotsFor } from '../../../core/domain/availability';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Counter } from '../../../shared/ui/form/counter';
@@ -63,6 +66,7 @@ import { AccountOffer } from '../account/account-offer';
     Photo,
     Illustration,
     Banner,
+    OfferBadge,
   ],
   templateUrl: './inquiry-flow.html',
 })
@@ -78,6 +82,7 @@ export class InquiryFlow implements OnDestroy {
   private readonly store = inject(DemoStore);
   private readonly session = inject(SessionService);
   private readonly api = inject(InquiriesApi);
+  private readonly offers = inject(OffersApi);
   private readonly router = inject(Router);
 
   protected readonly steps = STEPS;
@@ -132,9 +137,19 @@ export class InquiryFlow implements OnDestroy {
   protected readonly pkg = computed(() =>
     this.provider() ? packageOf(this.provider()!, this.packageId()) : undefined,
   );
+  /** Same price as on the profile: the best live offer for this slot. Frozen when sent. */
   protected readonly quote = computed(() =>
     this.provider()
-      ? quote(this.provider()!, this.packageId(), this.kids(), this.adults(), this.extraIds())
+      ? quoteWithOffers(
+          this.provider()!,
+          this.packageId(),
+          this.kids(),
+          this.adults(),
+          this.extraIds(),
+          this.offers.liveFor(this.provider()!.id),
+          this.date(),
+          this.start(),
+        )
       : undefined,
   );
   protected readonly packageOptions = computed<RadioCardOption[]>(

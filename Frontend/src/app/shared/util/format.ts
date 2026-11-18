@@ -2,9 +2,10 @@ const LOCALE = 'sr-Latn';
 
 const dinFormatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
-/** 30000 → "30.000 din" */
+/** 30000 → "30.000 din", -3900 → "−3.900 din" (a real minus sign, as for discounts). */
 export function formatDin(amount: number): string {
-  return `${dinFormatter.format(amount)} din`;
+  const sign = Math.round(amount) < 0 ? '−' : '';
+  return `${sign}${dinFormatter.format(Math.abs(amount))} din`;
 }
 
 /** "2026-11-14" → a Date at midnight UTC. Calendar dates are always handled in UTC. */

@@ -24,6 +24,7 @@ import {
 import { dueText, firstName, genitive, slotLine, dative } from '../shared/panel-format';
 import { bankAccount } from '../../public/tracking/party-text';
 import { ChangeRequestBox } from './change-request-box';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 
 interface QuickReply {
   label: string;
@@ -33,7 +34,7 @@ interface QuickReply {
 /** One inquiry, everything the owner needs to decide and act. Money is only recorded, never moved. */
 @Component({
   selector: 'app-inquiry-detail',
-  imports: [RouterLink, NgTemplateOutlet, Icon, Chip, ConfirmDialog, ChangeRequestBox],
+  imports: [RouterLink, NgTemplateOutlet, Icon, Chip, ConfirmDialog, ChangeRequestBox, OfferBadge],
   template: `
     @let q = inquiry();
     <header
@@ -279,7 +280,23 @@ interface QuickReply {
             </dd>
             <dt class="border-t border-surface-sunken px-3.5 py-[11px] text-text-muted">Ukupno</dt>
             <dd class="border-t border-surface-sunken px-3.5 py-[11px] text-right">
-              <strong class="font-heading text-xl">{{ din(q.total) }}</strong>
+              @if (q.offer) {
+                <span class="text-text-muted line-through">{{ din(q.offer.regularTotal) }}</span>
+              }
+              <strong class="font-heading text-xl"> {{ din(q.total) }}</strong>
+              @if (q.offer; as o) {
+                <span class="mt-1 flex flex-wrap items-center justify-end gap-1.5">
+                  <app-offer-badge [kind]="o.kind" [label]="o.label" />
+                  @if (o.freeExtra) {
+                    <span class="text-caption font-semibold text-accent-800"
+                      >+ {{ o.freeExtra }} gratis</span
+                    >
+                  }
+                </span>
+                <span class="text-caption text-text-muted"
+                  >Cena iz upita važi i ako ponudu izmenite ili završite.</span
+                >
+              }
               @if (priceNote()) {
                 <br /><span class="text-caption text-text-muted">{{ priceNote() }}</span>
               }

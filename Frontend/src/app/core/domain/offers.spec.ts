@@ -3,6 +3,7 @@ import { Inquiry, Offer, Provider, Subscription } from '../models';
 import {
   activeSpecialCount,
   benefitLabel,
+  cardOffer,
   covers,
   liveOffers,
   OfferContext,
@@ -11,6 +12,7 @@ import {
   periodText,
   quoteWithOffers,
   scopeText,
+  slotOffer,
   thisWeekend,
   weekdaysText,
 } from './offers';
@@ -239,5 +241,24 @@ describe('texts', () => {
     );
     expect(periodText(special({ to: '2030-02-28' }), TODAY)).toBe('do 28.2.');
     expect(periodText(special({ from: '2030-02-01', to: '2030-02-28' }), TODAY)).toBe('1.2.–28.2.');
+  });
+});
+
+describe('public display', () => {
+  it('tags a slot with its last-minute offer, or a special by day and time', () => {
+    const offers = [lastMinute(), special({ weekdays: [0], times: ['16:00'] })];
+    expect(slotOffer(offers, 'igraonica-baloncic', SATURDAY, '12:30')?.id).toBe('lm');
+    expect(slotOffer(offers, 'igraonica-baloncic', MONDAY, '16:00')?.id).toBe('sp');
+    expect(slotOffer(offers, 'igraonica-baloncic', MONDAY, '10:00')).toBeUndefined();
+  });
+
+  it('shows the card offer only for the slots on the card, and the lower "from" price', () => {
+    const p = venue();
+    const deal = cardOffer(p, [lastMinute()], 15, [], TODAY)!;
+    expect(deal.label).toBe('−20%');
+    expect(deal.perChild).toEqual({ regular: 1000, offer: 800 });
+    expect(deal.estimate).toEqual({ regular: 19500, offer: 15600 });
+    const otherDay = [{ date: MONDAY, slots: [{ start: '10:00' }] }];
+    expect(cardOffer(p, [lastMinute()], 15, otherDay, TODAY)).toBeUndefined();
   });
 });

@@ -11,6 +11,8 @@ export interface SlotOption {
   state: SlotState;
   /** Owner panel only: who booked it. */
   note?: string;
+  /** A free slot with an offer: "−20%". */
+  offer?: string;
 }
 
 /** Big tap targets: 2 per row on a phone, 3–4 on desktop. The state is always written out. */
@@ -36,7 +38,9 @@ export interface SlotOption {
             >
               <span class="text-body-lg font-bold tabular-nums">{{ range(slot) }}</span>
               <span class="flex items-center gap-1 text-caption"
-                ><app-icon name="check" [size]="16" />Izabrano</span
+                ><app-icon name="check" [size]="16" />Izabrano{{
+                  slot.offer ? ' · ' + slot.offer : ''
+                }}</span
               >
             </button>
           }
@@ -47,15 +51,23 @@ export interface SlotOption {
               aria-selected="false"
               [class]="
                 base +
-                ' border-[1.5px] border-border-input bg-surface hover:border-primary-600 hover:bg-primary-50'
+                (slot.offer
+                  ? ' border-2 border-accent-600 bg-accent-50 hover:bg-accent-100'
+                  : ' border-[1.5px] border-border-input bg-surface hover:border-primary-600 hover:bg-primary-50')
               "
               (click)="value.set(slot.id)"
             >
               <span class="text-body-lg font-bold tabular-nums">{{ range(slot) }}</span>
-              <span class="flex items-center gap-1 text-caption text-success-fg"
-                ><span class="size-2.5 rounded-full border-[2.5px] border-current"></span
-                >Slobodno</span
-              >
+              @if (slot.offer) {
+                <span class="flex items-center gap-1 text-caption font-bold text-accent-800"
+                  ><app-icon name="zap" [size]="15" />Slobodno · {{ slot.offer }}</span
+                >
+              } @else {
+                <span class="flex items-center gap-1 text-caption text-success-fg"
+                  ><span class="size-2.5 rounded-full border-[2.5px] border-current"></span
+                  >Slobodno</span
+                >
+              }
             </button>
           }
           @case ('pending') {

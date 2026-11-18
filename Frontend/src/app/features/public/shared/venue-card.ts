@@ -4,14 +4,16 @@ import { SearchResult } from '../../../core/domain/search';
 import { Photo } from '../../../shared/ui/media/photo';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Rating } from '../../../shared/ui/feedback/display';
-import { SponsoredLabel } from '../../../shared/ui/badge/badge';
+import { OfferBadge, SponsoredLabel } from '../../../shared/ui/badge/badge';
+import { OffersApi } from '../../../core/api/offers-api';
+import { benefitLabel, cardOffer, slotOffer } from '../../../core/domain/offers';
 import { SessionService } from '../../../core/session';
 import { CompareState } from '../compare/compare-state';
 import { AddToPlan } from '../plan/add-to-plan';
 import { DemoStore } from '../../../demo/demo-store';
 import { priceFrom } from '../../../core/domain/pricing';
 import { formatDin, pluralSr } from '../../../shared/util/format';
-import { formatShort, formatOn } from '../../../shared/util/dates';
+import { formatShort, formatOn, todayIso } from '../../../shared/util/dates';
 import { formatTimeRange } from '../../../shared/util/format';
 
 const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
@@ -20,7 +22,7 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
 @Component({
   selector: 'app-venue-card',
   host: { class: '@container block' },
-  imports: [RouterLink, Photo, Icon, Rating, SponsoredLabel, AddToPlan],
+  imports: [RouterLink, Photo, Icon, Rating, SponsoredLabel, OfferBadge, AddToPlan],
   template: `
     @let p = result().provider;
     <article
@@ -33,6 +35,13 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
         <app-photo [photo]="p.photos[photoIndex()]" class="size-full" [iconSize]="28" />
         @if (p.sponsored) {
           <app-sponsored-label overlay class="absolute top-3 left-3" />
+        }
+        @if (deal(); as d) {
+          <app-offer-badge
+            [kind]="d.offer.kind"
+            [label]="d.label"
+            class="absolute bottom-3 left-3 shadow-[0_1px_4px_rgb(31_27_24/0.3)]"
+          />
         }
         <button
           type="button"
@@ -111,19 +120,32 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
         }
 
         @if (result().available && result().days.length) {
-          <div class="flex flex-col gap-1.5 pt-1">
+          <div class="flex flex-col gap-2 pt-1">
             @for (day of result().days.slice(0, 2); track day.date) {
               <span class="flex items-center gap-1.5 text-caption font-bold text-success-fg">
                 <app-icon name="circle-check" [size]="16" />Slobodno {{ on(day.date) }}
               </span>
-              <div class="grid grid-cols-2 gap-2 @xl:flex @xl:flex-wrap">
+              <div class="grid grid-cols-2 gap-x-2 gap-y-3 @xl:flex @xl:flex-wrap">
                 @for (slot of day.slots.slice(0, 4); track slot.id) {
+                  @let tag = slotTag(day.date, slot.start);
                   <a
                     [routerLink]="['/prostor', p.slug]"
                     [queryParams]="slotQuery(day.date, slot.start)"
-                    class="flex h-12 items-center justify-center rounded-md border-[1.5px] border-primary-600 bg-surface px-3.5 font-bold text-primary-800 tabular-nums no-underline hover:bg-primary-50 hover:text-primary-800 @xl:h-11"
-                    >{{ range(slot.start, slot.end) }}</a
-                  >
+                    class="relative flex h-12 items-center justify-center rounded-md px-3 font-bold tabular-nums no-underline @xl:h-11"
+                    [class]="
+                      tag
+                        ? 'border-2 border-accent-600 bg-accent-50 text-accent-800 hover:bg-accent-100 hover:text-accent-800'
+                        : 'border-[1.5px] border-primary-600 bg-surface text-primary-800 hover:bg-primary-50 hover:text-primary-800'
+                    "
+                    [attr.aria-label]="range(slot.start, slot.end) + (tag ? ', popust ' + tag : '')"
+                    >{{ range(slot.start, slot.end) }}
+                    @if (tag) {
+                      <span
+                        class="absolute -top-2.5 right-1.5 rounded-full bg-accent-700 px-1.5 text-xs leading-5 text-white"
+                        >{{ tag }}</span
+                      >
+                    }
+                  </a>
                 }
               </div>
             }
@@ -179,14 +201,35 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
               } @else {
                 <span class="text-text-muted">Paket od </span>
               }
-              <strong class="font-heading text-[21px] font-extrabold @xl:text-[22px]">{{
-                din(price().amount)
-              }}</strong>
+              @if (offerPrice(); as op) {
+                <span class="text-text-muted line-through">{{ din(op.regular) }}</span>
+                <strong
+                  class="font-heading text-[21px] font-extrabold text-accent-700 @xl:text-[22px]"
+                >
+                  {{ din(op.offer) }}</strong
+                >
+              } @else {
+                <strong class="font-heading text-[21px] font-extrabold @xl:text-[22px]">{{
+                  din(price().amount)
+                }}</strong>
+              }
               @if (price().unit === 'po detetu') {
                 <span class="text-text-muted"> po detetu</span>
               }
             </span>
-            <span class="text-[13px] text-text-muted @xl:text-caption">{{ priceNote() }}</span>
+            @if (deal(); as d) {
+              @if (price().unit === 'po detetu') {
+                <span class="text-[13px] text-text-muted @xl:text-caption"
+                  >oko <span class="line-through">{{ din(d.estimate.regular) }}</span>
+                  <strong class="text-accent-700"> {{ din(d.estimate.offer) }}</strong> za
+                  {{ kids() }} dece</span
+                >
+              } @else {
+                <span class="text-[13px] text-text-muted @xl:text-caption">{{ priceNote() }}</span>
+              }
+            } @else {
+              <span class="text-[13px] text-text-muted @xl:text-caption">{{ priceNote() }}</span>
+            }
           </span>
         </div>
       </div>
@@ -202,12 +245,33 @@ export class VenueCard {
   protected readonly session = inject(SessionService);
   protected readonly compare = inject(CompareState);
   private readonly store = inject(DemoStore);
+  private readonly offers = inject(OffersApi);
 
   protected readonly photoIndex = signal(0);
   protected readonly favorite = computed(() =>
     this.session.favorites().includes(this.result().provider.id),
   );
   protected readonly price = computed(() => priceFrom(this.result().provider));
+  private readonly liveOffers = computed(() => this.offers.liveFor(this.result().provider.id));
+  /** The best offer among the slots on this card (or any, when no date is searched). */
+  protected readonly deal = computed(() =>
+    cardOffer(
+      this.result().provider,
+      this.liveOffers(),
+      this.kids(),
+      this.result().days,
+      todayIso(),
+    ),
+  );
+  /** "od 1.000 → 800 din": per child for percent offers, the whole package for flat prices. */
+  protected readonly offerPrice = computed(() => {
+    const d = this.deal();
+    if (!d) return undefined;
+    if (d.perChild) return d.perChild;
+    return this.price().unit !== 'po detetu' && d.estimate.regular === this.price().amount
+      ? d.estimate
+      : undefined;
+  });
   protected readonly amenities = computed(() => {
     const ids = this.result().provider.amenityIds;
     return this.store
@@ -234,6 +298,11 @@ export class VenueCard {
   protected range = formatTimeRange;
   protected reviews(n: number) {
     return pluralSr(n, REVIEW_FORMS);
+  }
+
+  protected slotTag(date: string, start: string): string | undefined {
+    const o = slotOffer(this.liveOffers(), this.result().provider.id, date, start);
+    return o ? benefitLabel(o.benefit) : undefined;
   }
 
   protected slotQuery(date: string, start: string) {

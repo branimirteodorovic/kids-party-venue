@@ -440,9 +440,29 @@
               </button>
             }
           </span>
+          @if (quote()?.offer; as o) {
+            <div
+              class="flex items-center justify-between gap-2 rounded-md bg-accent-50 px-3 py-2 font-semibold text-accent-800"
+            >
+              <app-offer-badge [kind]="o.offer.kind" [label]="o.label" />
+              <span class="tabular-nums">{{ din(-o.discount) }}</span>
+            </div>
+            @if (o.freeExtra) {
+              <span class="-mt-1 text-caption font-semibold text-accent-800"
+                >+ {{ o.freeExtra }} gratis</span
+              >
+            }
+          }
           <div class="flex items-baseline justify-between border-t border-surface-sunken pt-3">
-            <span>Ukupno</span
-            ><strong class="font-heading text-2xl">{{ din(quote()?.total ?? 0) }}</strong>
+            <span>Ukupno</span>
+            <span class="text-right">
+              @if (quote()?.regularTotal; as regular) {
+                <span class="text-text-muted line-through">{{ din(regular) }}</span>
+              }
+              <strong class="font-heading text-2xl" [class.text-accent-700]="quote()?.regularTotal">
+                {{ din(quote()?.total ?? 0) }}</strong
+              >
+            </span>
           </div>
         </div>
         @if (step() === 1) {
@@ -460,10 +480,24 @@
           @if (step() === 0) {
             <div class="flex items-center gap-3">
               <span aria-live="polite" class="flex flex-1 flex-col leading-5">
-                <strong class="font-heading text-[22px] leading-7">{{
-                  din(quote()?.total ?? 0)
-                }}</strong>
-                <span class="text-caption text-text-muted">{{ quote()?.lines?.[0]?.label }}</span>
+                <span class="flex items-baseline gap-2">
+                  <strong
+                    class="font-heading text-[22px] leading-7"
+                    [class.text-accent-700]="quote()?.regularTotal"
+                    >{{ din(quote()?.total ?? 0) }}</strong
+                  >
+                  @if (quote()?.regularTotal; as regular) {
+                    <span class="text-caption text-text-muted line-through">{{
+                      din(regular)
+                    }}</span>
+                  }
+                </span>
+                <span class="text-caption text-text-muted">{{
+                  quote()?.offer
+                    ? (quote()!.offer!.offer.kind === 'lastMinute' ? 'Last minute ' : 'Ponuda ') +
+                      quote()!.offer!.label
+                    : quote()?.lines?.[0]?.label
+                }}</span>
               </span>
               <button
                 type="button"

@@ -26,7 +26,7 @@ import { OwnerSlot, ownerSlots, SLOT_LOOK } from './owner-slots';
 import { availabilityMap } from '../../../core/domain/availability';
 import {
   benefitLabel,
-  covers,
+  slotOffer,
   isSlotOpen,
   lastMinuteDates,
   thisWeekend,
@@ -220,11 +220,7 @@ export class CalendarPage {
   /** The offer parents see on this free slot: last minute, or a special by day and time. */
   protected offerOf(s: OwnerSlot): Offer | undefined {
     if (s.kind !== 'free') return undefined;
-    const live = this.liveOffers();
-    return (
-      live.find((o) => o.kind === 'lastMinute' && covers(o, s.date, s.start, '')) ??
-      live.find((o) => o.kind === 'special' && !o.packageId && covers(o, s.date, s.start, ''))
-    );
+    return slotOffer(this.liveOffers(), this.provider().id, s.date, s.start);
   }
 
   protected offerLabel(o: Offer) {

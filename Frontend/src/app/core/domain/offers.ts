@@ -293,3 +293,103 @@ export function offerPackagePrice(price: number, benefit: OfferBenefit): number 
     ? Math.round((price * (100 - benefit.value)) / 1000) * 10
     : price;
 }
+
+// ── Public display ─────────────────────────────────────────────────────────
+
+/** The offer shown on a free slot: last minute, or a special by day and time (not by package). */
+export function slotOffer(
+  offers: Offer[],
+  providerId: string,
+  date: string,
+  start: string,
+): Offer | undefined {
+  const mine = offers.filter((o) => o.providerId === providerId);
+  return (
+    mine.find((o) => o.kind === 'lastMinute' && covers(o, date, start, '')) ??
+    mine.find((o) => o.kind === 'special' && !o.packageId && covers(o, date, start, ''))
+  );
+}
+
+interface DayWithSlots {
+  date: string;
+  slots: { start: string }[];
+}
+
+/** A day and slot the offer covers: among the shown days, or (no date searched) the next one. */
+function sampleSlot(
+  offer: Offer,
+  provider: Provider,
+  packageId: string,
+  days: DayWithSlots[],
+  today: string,
+): OfferSlot | undefined {
+  if (days.length) {
+    for (const d of days) {
+      for (const s of d.slots) {
+        if (covers(offer, d.date, s.start, packageId)) return { date: d.date, start: s.start };
+      }
+    }
+    return undefined;
+  }
+  if (offer.kind === 'lastMinute') return offer.slots?.[0];
+  const first = offer.from && offer.from > today ? offer.from : today;
+  for (let i = 0; i < 60; i++) {
+    const date = addDays(first, i);
+    if (offer.to && date > offer.to) break;
+    for (const t of provider.schedule[weekday(date)] ?? []) {
+      if (covers(offer, date, t.start, packageId)) return { date, start: t.start };
+    }
+  }
+  return undefined;
+}
+
+export interface CardOffer {
+  offer: Offer;
+  /** "−20%" */
+  label: string;
+  /** The "od 1.000 din po detetu" price with the offer (percent offers on the cheapest package). */
+  perChild?: { regular: number; offer: number };
+  /** The usual package for the children searched, with and without the offer. */
+  estimate: { regular: number; offer: number };
+}
+
+/** The best offer for a result card, among the slots it shows (or any, when no date is searched). */
+export function cardOffer(
+  provider: Provider,
+  offers: Offer[],
+  kids: number,
+  days: DayWithSlots[],
+  today: string,
+): CardOffer | undefined {
+  const mine = offers.filter((o) => o.providerId === provider.id);
+  if (!mine.length || !provider.packages.length) return undefined;
+  const popular = provider.packages.find((p) => p.popular) ?? provider.packages[0];
+  let best: { offer: Offer; saving: number; estimate: CardOffer['estimate'] } | undefined;
+  for (const offer of mine) {
+    const pkg = provider.packages.find((p) => p.id === offer.packageId) ?? popular;
+    const at = sampleSlot(offer, provider, pkg.id, days, today);
+    if (!at) continue;
+    const q = quoteWithOffers(provider, pkg.id, kids, 0, [], [offer], at.date, at.start);
+    if (!q.offer) continue;
+    if (!best || q.offer.saving > best.saving) {
+      best = {
+        offer,
+        saving: q.offer.saving,
+        estimate: { regular: q.regularTotal ?? q.total, offer: q.total },
+      };
+    }
+  }
+  if (!best) return undefined;
+  const b = best.offer.benefit;
+  const perChildPackages = provider.packages.filter((p) => p.pricing === 'perChild');
+  const cheapest = perChildPackages.length
+    ? perChildPackages.reduce((a, c) => (a.price <= c.price ? a : c))
+    : undefined;
+  const perChild =
+    cheapest &&
+    b.type === 'percent' &&
+    (!best.offer.packageId || best.offer.packageId === cheapest.id)
+      ? { regular: cheapest.price, offer: offerPackagePrice(cheapest.price, b) }
+      : undefined;
+  return { offer: best.offer, label: benefitLabel(b), perChild, estimate: best.estimate };
+}

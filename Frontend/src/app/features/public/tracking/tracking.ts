@@ -28,6 +28,7 @@ import {
   weekdayName,
 } from '../../../shared/util/dates';
 import { bankAccount, partyTitle } from './party-text';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 
 interface StatusView {
   tone: BadgeTone;
@@ -131,7 +132,7 @@ const BADGE_CLASSES: Record<string, string> = {
 /** /pracenje/:token — the parent's view of one inquiry, without an account. */
 @Component({
   selector: 'app-tracking',
-  imports: [RouterLink, Icon, Sheet, Chip, EmptyState],
+  imports: [RouterLink, Icon, Sheet, Chip, EmptyState, OfferBadge],
   templateUrl: './tracking.html',
 })
 export class Tracking {

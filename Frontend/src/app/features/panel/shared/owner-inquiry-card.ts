@@ -8,11 +8,12 @@ import { packageOf } from '../../../core/domain/pricing';
 import { formatDin } from '../../../shared/util/format';
 import { formatAgo } from '../../../shared/util/dates';
 import { childLine, dueText, slotLine, firstName } from './panel-format';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 
 /** The owner's working card: status on top, who and when in the middle, one big action at the bottom. */
 @Component({
   selector: 'app-owner-inquiry-card',
-  imports: [RouterLink, Icon, InquiryStatusBadge],
+  imports: [RouterLink, Icon, InquiryStatusBadge, OfferBadge],
   template: `
     @let q = inquiry();
     <article class="overflow-hidden rounded-[18px] border-[1.5px] bg-surface" [class]="frame()">
@@ -47,6 +48,12 @@ import { childLine, dueText, slotLine, firstName } from './panel-format';
               }}</span
             >
           </span>
+          @if (q.offer; as o) {
+            <span class="flex flex-wrap items-center gap-2 text-caption text-text-muted">
+              <app-offer-badge [kind]="o.kind" [label]="o.label" />
+              umesto <span class="line-through">{{ din(o.regularTotal) }}</span>
+            </span>
+          }
           @if (q.message) {
             <span class="rounded-md bg-surface-muted px-3 py-2.5 text-[15px] text-ink-soft"
               >„{{ q.message }}“</span
@@ -54,8 +61,11 @@ import { childLine, dueText, slotLine, firstName } from './panel-format';
           }
         } @else {
           <span class="text-[15px] text-ink-soft"
-            >{{ q.kids }} dece · {{ child() }} · {{ din(q.total) }}</span
-          >
+            >{{ q.kids }} dece · {{ child() }} · {{ din(q.total) }}
+            @if (q.offer; as o) {
+              <span class="font-semibold text-accent-800">· {{ o.label }}</span>
+            }
+          </span>
         }
         @switch (q.status) {
           @case ('AwaitingDeposit') {

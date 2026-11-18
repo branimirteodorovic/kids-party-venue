@@ -497,9 +497,31 @@
             <dd class="border-t border-surface-sunken px-4 py-3 text-right">
               {{ q.kids }} dece · {{ q.adults }} odraslih
             </dd>
+            @if (q.offer; as o) {
+              <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Ponuda</dt>
+              <dd
+                class="flex flex-col items-end gap-1 border-t border-surface-sunken px-4 py-3 text-right"
+              >
+                <app-offer-badge [kind]="o.kind" [label]="o.label" class="self-end" />
+                <span class="text-caption text-text-muted"
+                  >{{ o.kind === 'lastMinute' ? 'Last minute popust' : '„' + o.title + '“' }} · cena
+                  važi i ako se ponuda kasnije promeni</span
+                >
+                @if (o.freeExtra) {
+                  <span class="text-caption font-semibold text-accent-800"
+                    >+ {{ o.freeExtra }} gratis</span
+                  >
+                }
+              </dd>
+            }
             <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Ukupno</dt>
             <dd class="border-t border-surface-sunken px-4 py-3 text-right">
-              <strong class="font-heading text-xl">{{ din(q.total) }}</strong>
+              @if (q.offer) {
+                <span class="text-text-muted line-through">{{ din(q.offer.regularTotal) }}</span>
+              }
+              <strong class="font-heading text-xl" [class.text-accent-700]="q.offer">
+                {{ din(q.total) }}</strong
+              >
             </dd>
             <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Kapara</dt>
             <dd class="border-t border-surface-sunken px-4 py-3 text-right">

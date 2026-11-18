@@ -28,9 +28,23 @@ import {
   availabilityMap,
   freeSlots,
   nextFreeDay,
+  slotId as makeSlotId,
   slotsFor,
 } from '../../../core/domain/availability';
-import { packageOf, priceFrom, quote } from '../../../core/domain/pricing';
+import { packageOf, priceFrom } from '../../../core/domain/pricing';
+import { OffersApi } from '../../../core/api/offers-api';
+import {
+  benefitLabel,
+  benefitText,
+  covers,
+  offerPackagePrice,
+  periodText,
+  quoteWithOffers,
+  scopeText,
+  slotOffer,
+} from '../../../core/domain/offers';
+import { Offer, OfferSlot } from '../../../core/models';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { distanceKm } from '../../../core/domain/search';
 import { formatDin, formatTimeRange, pluralSr } from '../../../shared/util/format';
 import {
@@ -42,6 +56,7 @@ import {
   formatUntil,
   formatWeekdayDayMonth,
   todayIso,
+  weekday,
   weekdayShort,
 } from '../../../shared/util/dates';
 import { CATEGORY_META } from '../../../core/models';
@@ -70,6 +85,7 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
     EmptyState,
     ProviderReviews,
     AddToPlan,
+    OfferBadge,
   ],
   templateUrl: './venue-profile.html',
 })
@@ -84,6 +100,7 @@ export class VenueProfile {
   private readonly search = inject(SearchState);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly offers = inject(OffersApi);
 
   /** A profile the admin hid is gone from its public address too. */
   protected readonly provider = computed(() =>
@@ -146,13 +163,41 @@ export class VenueProfile {
     });
   });
 
+  /** Offers parents can use now: shown in "Ponude", on slots, packages and in the total. */
+  protected readonly liveOffers = computed(() => {
+    const p = this.provider();
+    return p ? this.offers.liveFor(p.id) : [];
+  });
+
+  protected readonly offerCards = computed(() => {
+    const p = this.provider();
+    if (!p) return [];
+    const today = todayIso();
+    return this.liveOffers().map((o) => ({
+      offer: o,
+      label: benefitLabel(o.benefit),
+      title: o.kind === 'lastMinute' ? 'Termini sa popustom' : o.title,
+      text:
+        o.kind === 'lastMinute'
+          ? `${benefitText(o.benefit, p)}, samo za ove termine`
+          : benefitText(o.benefit, p),
+      scope: o.kind === 'special' ? `${scopeText(o, p)} · ${periodText(o, today)}` : '',
+      slots: (o.slots ?? []).map((s) => ({
+        ...s,
+        end: p.schedule[weekday(s.date)]?.find((t) => t.start === s.start)?.end,
+      })),
+    }));
+  });
+
   protected readonly slots = computed<SlotOption[]>(() => {
     const p = this.provider();
     if (!p) return [];
+    const offers = this.liveOffers();
     return slotsFor(p, this.date(), this.store.availability()).map((s) => ({
       id: s.id,
       start: s.start,
       end: s.end,
+      offer: s.status === 'free' ? this.label(slotOffer(offers, p.id, s.date, s.start)) : undefined,
       state:
         s.status === 'free'
           ? 'free'
@@ -179,9 +224,21 @@ export class VenueProfile {
   protected readonly packageOptions = computed<SelectOption[]>(
     () => this.provider()?.packages.map((p) => ({ value: p.id, label: p.name })) ?? [],
   );
+  /** With the best offer for the chosen day, slot and package. */
   protected readonly quote = computed(() => {
     const p = this.provider();
-    return p ? quote(p, this.packageId(), this.kids(), this.adults(), this.extras()) : undefined;
+    return p
+      ? quoteWithOffers(
+          p,
+          this.packageId(),
+          this.kids(),
+          this.adults(),
+          this.extras(),
+          this.liveOffers(),
+          this.date(),
+          this.selectedSlot()?.start,
+        )
+      : undefined;
   });
   protected readonly belowMinimum = computed(() => {
     const pkg = this.pkg();
@@ -272,6 +329,41 @@ export class VenueProfile {
   }
   protected tel(phone: string) {
     return 'tel:' + phone.replace(/\s/g, '');
+  }
+
+  protected label(o: Offer | undefined): string | undefined {
+    return o ? benefitLabel(o.benefit) : undefined;
+  }
+
+  /** A package-wide special offer on the chosen day: "−15%", and the price per child. */
+  protected packageDeal(packageId: string) {
+    const o = this.liveOffers().find(
+      (x) =>
+        x.kind === 'special' &&
+        x.packageId === packageId &&
+        covers(x, this.date(), undefined, packageId),
+    );
+    if (!o) return undefined;
+    const pkg = this.provider()?.packages.find((x) => x.id === packageId);
+    return {
+      label: benefitLabel(o.benefit),
+      price:
+        pkg && o.benefit.type === 'percent' ? offerPackagePrice(pkg.price, o.benefit) : undefined,
+    };
+  }
+
+  /** A last-minute slot from "Ponude": pick that day and slot. */
+  protected pickOfferSlot(s: OfferSlot) {
+    const p = this.provider();
+    if (!p) return;
+    this.date.set(s.date);
+    this.slotId.set(makeSlotId(p.id, s.date, s.start));
+    document.getElementById('termini')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  protected useOffer(o: Offer) {
+    if (o.packageId) this.packageId.set(o.packageId);
+    document.getElementById('termini')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected pickDay(iso: string) {

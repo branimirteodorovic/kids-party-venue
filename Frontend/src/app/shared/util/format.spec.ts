@@ -9,6 +9,10 @@ describe('formatDin', () => {
   it('rounds to whole dinars', () => {
     expect(formatDin(2499.6)).toBe('2.500 din');
   });
+
+  it('writes a discount with a minus sign', () => {
+    expect(formatDin(-3900)).toBe('−3.900 din');
+  });
 });
 
 describe('formatLongDate', () => {
