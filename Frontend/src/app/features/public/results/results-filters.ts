@@ -2,6 +2,7 @@ import { Component, computed, inject, model, signal } from '@angular/core';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Counter } from '../../../shared/ui/form/counter';
+import { Toggle } from '../../../shared/ui/form/toggle';
 import { DemoStore } from '../../../demo/demo-store';
 import { AGE_GROUPS, AgeGroup } from '../../../core/models';
 import { SearchFilters } from '../search/search-state';
@@ -9,8 +10,20 @@ import { SearchFilters } from '../search/search-state';
 /** Price, age, capacity and amenities. Edits a filters object; the parent decides when it applies. */
 @Component({
   selector: 'app-results-filters',
-  imports: [Chip, Icon, Counter],
+  imports: [Chip, Icon, Counter, Toggle],
   template: `
+    <app-toggle
+      class="-mt-2 border-b border-surface-sunken pb-4"
+      [checked]="!!filters().offersOnly"
+      (checkedChange)="setOffers($event)"
+      onText="Prikazujemo samo prostore sa nižom cenom"
+      offText="Last minute i posebne ponude"
+    >
+      <span class="flex items-center gap-1.5 text-body-lg font-bold"
+        ><app-icon name="zap" [size]="18" class="text-accent-700" />Samo ponude</span
+      >
+    </app-toggle>
+
     <fieldset class="flex flex-col gap-3 border-b border-surface-sunken pb-6">
       <legend class="pb-3 text-body-lg font-bold">Cena po detetu</legend>
       <div class="grid grid-cols-2 gap-2">
@@ -171,6 +184,10 @@ export class ResultsFilters {
   protected setNumber(key: 'priceMin' | 'priceMax' | 'budget', event: Event) {
     const raw = (event.target as HTMLInputElement).value.replace(/\D/g, '');
     this.filters.update((f) => ({ ...f, [key]: raw ? Number(raw) : undefined }));
+  }
+
+  protected setOffers(on: boolean) {
+    this.filters.update((f) => ({ ...f, offersOnly: on || undefined }));
   }
 
   protected toggleAge(id: AgeGroup) {

@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked, viewChild } fro
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DemoStore } from '../../../demo/demo-store';
+import { OffersApi } from '../../../core/api/offers-api';
 import {
   SearchCriteria,
   SearchFilters,
@@ -65,6 +66,7 @@ export class Results {
   protected readonly state = inject(SearchState);
   protected readonly session = inject(SessionService);
   private readonly store = inject(DemoStore);
+  private readonly offers = inject(OffersApi);
   private readonly router = inject(Router);
   private readonly query = toSignal(inject(ActivatedRoute).queryParams, { requireSync: true });
 
@@ -97,6 +99,7 @@ export class Results {
       this.store.availability(),
       this.criteria(),
       this.filters(),
+      this.offers.live(),
     ),
   );
   protected readonly available = computed(() => this.results().filter((r) => r.available));
@@ -108,6 +111,7 @@ export class Results {
         this.store.availability(),
         { ...this.criteria(), kids: this.draftKids(), adults: this.draftAdults() },
         this.draft(),
+        this.offers.live(),
       ).filter((r) => r.available).length,
   );
 
@@ -137,6 +141,12 @@ export class Results {
   protected readonly activeFilters = computed(() => {
     const f = this.filters();
     const chips: { label: string; remove: () => void }[] = [];
+    if (f.offersOnly) {
+      chips.push({
+        label: 'Samo ponude',
+        remove: () => this.patchFilters({ offersOnly: undefined }),
+      });
+    }
     for (const id of f.amenities) {
       const a = this.store.amenities().find((x) => x.id === id);
       chips.push({
@@ -199,7 +209,13 @@ export class Results {
           apply: () => this.go({ ...c, date: next, dateTo: undefined }, f),
         });
     }
-    if (f.amenities.length || f.ages.length || f.priceMax != null || f.budget != null) {
+    if (
+      f.amenities.length ||
+      f.ages.length ||
+      f.priceMax != null ||
+      f.budget != null ||
+      f.offersOnly
+    ) {
       const n = this.countFor(c, EMPTY_FILTERS);
       if (n)
         list.push({
@@ -253,6 +269,10 @@ export class Results {
 
   protected setSort(sort: SortOrder | undefined) {
     this.patchFilters({ sort: sort ?? 'recommended' });
+  }
+
+  protected toggleOffers() {
+    this.patchFilters({ offersOnly: this.filters().offersOnly ? undefined : true });
   }
 
   protected toggleQuick(id: string) {
@@ -322,6 +342,7 @@ export class Results {
       this.store.availability(),
       criteria,
       filters,
+      this.offers.live(),
     ).filter((r) => r.available).length;
   }
 }

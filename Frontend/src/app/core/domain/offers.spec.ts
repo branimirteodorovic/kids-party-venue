@@ -5,6 +5,7 @@ import {
   benefitLabel,
   cardOffer,
   covers,
+  lastMinuteDeals,
   liveOffers,
   OfferContext,
   offerDelta,
@@ -19,6 +20,7 @@ import {
 import { buildProviders } from '../../demo/seed/providers';
 import { buildSeed } from '../../demo/seed';
 import { freeSlots } from './availability';
+import { searchVenues } from './search';
 
 // A Wednesday far ahead, so no slot in the tests has started yet.
 const TODAY = '2030-01-09';
@@ -260,5 +262,50 @@ describe('public display', () => {
     expect(deal.estimate).toEqual({ regular: 19500, offer: 15600 });
     const otherDay = [{ date: MONDAY, slots: [{ start: '10:00' }] }];
     expect(cardOffer(p, [lastMinute()], 15, otherDay, TODAY)).toBeUndefined();
+  });
+
+  it('lists the weekend last-minute slots of a city for the home strip', () => {
+    const p = venue();
+    const deals = lastMinuteDeals([lastMinute()], [p], 'novi-sad', [SATURDAY], 15, TODAY);
+    expect(deals).toHaveLength(1);
+    expect(deals[0].slot).toEqual({ date: SATURDAY, start: '12:30', end: '14:30' });
+    expect(lastMinuteDeals([lastMinute()], [p], 'beograd', [SATURDAY], 15, TODAY)).toEqual([]);
+    expect(lastMinuteDeals([lastMinute()], [p], 'novi-sad', [MONDAY], 15, TODAY)).toEqual([]);
+  });
+
+  it('"Samo ponude" keeps venues with an offer on a searched slot', () => {
+    const state = buildSeed(TODAY);
+    const data = { inquiries: state.inquiries, blocks: state.blocks };
+    const live = liveOffers(state.offers, {
+      providers: state.providers,
+      subscriptions: state.subscriptions,
+      availability: data,
+      today: TODAY,
+      now: NOW,
+    });
+    const criteria = {
+      cityId: 'novi-sad',
+      time: 'any' as const,
+      kids: 15,
+      adults: 10,
+      districtIds: [],
+    };
+    const filters = { ages: [], amenities: [], sort: 'recommended' as const, offersOnly: true };
+    const all = searchVenues(state.providers, data, criteria, filters, live).map(
+      (r) => r.provider.id,
+    );
+    expect(all).toEqual(
+      expect.arrayContaining(['lunapark-liman', 'kuca-cuda', 'igraonica-carolija']),
+    );
+    expect(all).not.toContain('igraonica-baloncic');
+    const lm = live.find((o) => o.id === 'of-ll-lastminute')!.slots![0];
+    const onDay = searchVenues(
+      state.providers,
+      data,
+      { ...criteria, date: lm.date },
+      filters,
+      live,
+    );
+    expect(onDay.map((r) => r.provider.id)).toContain('lunapark-liman');
   });
 });

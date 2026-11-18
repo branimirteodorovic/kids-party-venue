@@ -393,3 +393,38 @@ export function cardOffer(
       : undefined;
   return { offer: best.offer, label: benefitLabel(b), perChild, estimate: best.estimate };
 }
+
+export interface LastMinuteDeal {
+  provider: Provider;
+  offer: Offer;
+  slot: OfferSlot & { end?: string };
+  deal: CardOffer;
+}
+
+/** Open last-minute slots in a city on the given days, soonest first: the home page strip. */
+export function lastMinuteDeals(
+  offers: Offer[],
+  providers: Provider[],
+  cityId: string,
+  days: string[],
+  kids: number,
+  today: string,
+): LastMinuteDeal[] {
+  const result: LastMinuteDeal[] = [];
+  for (const offer of offers.filter((o) => o.kind === 'lastMinute')) {
+    const provider = providers.find((p) => p.id === offer.providerId);
+    if (!provider || provider.cityId !== cityId || provider.category !== 'venue') continue;
+    for (const s of offer.slots ?? []) {
+      if (!days.includes(s.date)) continue;
+      const deal = cardOffer(provider, [offer], kids, [{ date: s.date, slots: [s] }], today);
+      if (!deal) continue;
+      const end = provider.schedule[weekday(s.date)]?.find((t) => t.start === s.start)?.end;
+      result.push({ provider, offer, slot: { ...s, end }, deal });
+    }
+  }
+  return result.sort(
+    (a, b) =>
+      (a.slot.date + a.slot.start).localeCompare(b.slot.date + b.slot.start) ||
+      b.provider.rating - a.provider.rating,
+  );
+}

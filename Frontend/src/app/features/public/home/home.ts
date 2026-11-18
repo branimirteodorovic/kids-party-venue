@@ -9,10 +9,19 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { DemoStore } from '../../../demo/demo-store';
 import { SponsoredLabel } from '../../../shared/ui/badge/badge';
 import { HowItWorksArt } from './how-it-works-art';
+import { LastMinuteStrip } from './last-minute-strip';
 
 @Component({
   selector: 'app-home',
-  imports: [SearchForm, VenueTile, Icon, RouterLink, SponsoredLabel, HowItWorksArt],
+  imports: [
+    SearchForm,
+    VenueTile,
+    Icon,
+    RouterLink,
+    SponsoredLabel,
+    HowItWorksArt,
+    LastMinuteStrip,
+  ],
   template: `
     <!-- Hero + search -->
     <section
@@ -120,6 +129,8 @@ import { HowItWorksArt } from './how-it-works-art';
         za rezervaciju
       </span>
     </section>
+
+    <app-last-minute-strip />
 
     <!-- How it works -->
     <section

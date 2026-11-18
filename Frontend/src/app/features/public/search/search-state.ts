@@ -24,6 +24,8 @@ export interface SearchFilters {
   ages: AgeGroup[];
   amenities: string[];
   sort: SortOrder;
+  /** "Samo ponude": venues with a last-minute or special offer for the searched slots. */
+  offersOnly?: boolean;
 }
 
 const TIME_TO_URL: Record<TimeOfDay, string> = {
@@ -101,6 +103,7 @@ export class SearchState {
       uzrast: f.ages.length ? f.ages.join(',') : undefined,
       sadrzaj: f.amenities.length ? f.amenities.join(',') : undefined,
       poredak: f.sort === 'recommended' ? undefined : f.sort,
+      ponude: f.offersOnly ? 1 : undefined,
     };
   }
 
@@ -134,6 +137,7 @@ export class SearchState {
       ages: list('uzrast') as AgeGroup[],
       amenities: list('sadrzaj'),
       sort: (q['poredak'] as SortOrder) ?? 'recommended',
+      offersOnly: q['ponude'] === '1' || undefined,
     });
   }
 }

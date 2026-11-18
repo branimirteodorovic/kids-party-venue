@@ -1,4 +1,5 @@
-import { AGE_GROUPS, Provider } from '../models';
+import { AGE_GROUPS, Offer, Provider } from '../models';
+import { cardOffer } from './offers';
 import {
   AvailabilityData,
   freeSlots,
@@ -7,7 +8,7 @@ import {
   ProviderSlot,
 } from './availability';
 import { estimate, priceFrom } from './pricing';
-import { addDays, daysBetween } from '../../shared/util/dates';
+import { addDays, daysBetween, todayIso } from '../../shared/util/dates';
 import type { SearchCriteria, SearchFilters } from '../../features/public/search/search-state';
 
 export interface DaySlots {
@@ -46,14 +47,16 @@ function datesOf(c: SearchCriteria): string[] {
   return Array.from({ length: n }, (_, i) => addDays(c.date!, i));
 }
 
-/** Published venues in the city that match the search, best first. */
+/** Published venues in the city that match the search, best first. `offers` must be live. */
 export function searchVenues(
   providers: Provider[],
   data: AvailabilityData,
   criteria: SearchCriteria,
   filters: SearchFilters,
+  offers: Offer[] = [],
   category: Provider['category'] = 'venue',
 ): SearchResult[] {
+  const today = todayIso();
   const inCity = providers.filter(
     (p) => p.category === category && p.status === 'published' && p.cityId === criteria.cityId,
   );
@@ -102,6 +105,12 @@ export function searchVenues(
       }))
       .filter((d) => d.slots.length);
     const available = !dates.length || days.length > 0;
+    // "Samo ponude": an offer on one of the free slots shown (any offer when no date is chosen).
+    if (
+      filters.offersOnly &&
+      ((dates.length && !days.length) || !cardOffer(p, offers, criteria.kids, days, today))
+    )
+      continue;
     results.push({
       provider: p,
       days,

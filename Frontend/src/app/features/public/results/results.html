@@ -102,6 +102,9 @@
     [value]="filters().sort"
     (valueChange)="setSort($event)"
   />
+  <button appChip icon="zap" [selected]="!!filters().offersOnly" (click)="toggleOffers()">
+    Samo ponude
+  </button>
   @for (a of quickAmenities(); track a.id) {
     <button appChip [selected]="filters().amenities.includes(a.id)" (click)="toggleQuick(a.id)">
       {{ a.label }}
