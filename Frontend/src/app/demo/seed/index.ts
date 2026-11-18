@@ -4,6 +4,7 @@ import {
   City,
   Inquiry,
   Invitation,
+  Offer,
   Owner,
   ParentAccount,
   PromoCode,
@@ -20,6 +21,7 @@ import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 import { PartyPlan } from '../../core/domain/plan';
 import { buildVukInvitation, buildVukParty } from './party';
+import { applySeedSnapshots, buildOffers, keepPitchSlotsFree } from './offers';
 import {
   adminReviews,
   adminSubscriptions,
@@ -29,7 +31,7 @@ import {
   SEARCH_MISSES,
 } from './admin';
 
-export const SEED_VERSION = 13;
+export const SEED_VERSION = 14;
 
 export interface DemoState {
   version: number;
@@ -45,6 +47,8 @@ export interface DemoState {
   subscriptions: Subscription[];
   plans: PartyPlan[];
   invitations: Invitation[];
+  /** Last-minute and special offers of providers on a Pro plan. */
+  offers: Offer[];
   /** The admin's list of places to call. */
   prospects: Prospect[];
   promoCodes: PromoCode[];
@@ -83,6 +87,9 @@ export function buildSeed(today = todayIso()): DemoState {
   const party = buildVukParty(today, providers);
   const inquiries = [...buildInquiries(today, providers), ...party.inquiries];
   const reviews = buildReviews(today, providers);
+  const blocks = keepPitchSlotsFree(today, buildBlocks(today, providers, inquiries));
+  const offers = buildOffers(today, providers, { inquiries, blocks });
+  applySeedSnapshots(inquiries, providers, offers);
   // The seeded pending review came from a party booked here.
   for (const r of reviews.filter((x) => x.status === 'pending')) r.inquiryId ??= `q-portal-${r.id}`;
   return {
@@ -91,7 +98,7 @@ export function buildSeed(today = todayIso()): DemoState {
     cities,
     amenities: structuredClone(AMENITIES),
     providers,
-    blocks: buildBlocks(today, providers, inquiries),
+    blocks,
     inquiries,
     owners,
     reviews: [...adminReviews(today), ...reviews],
@@ -137,6 +144,7 @@ export function buildSeed(today = todayIso()): DemoState {
     ],
     plans: [party.plan],
     invitations: [buildVukInvitation(today, party.inquiries[0])],
+    offers,
     prospects: buildProspects(today),
     promoCodes: buildPromoCodes(today),
     searchMisses: SEARCH_MISSES,

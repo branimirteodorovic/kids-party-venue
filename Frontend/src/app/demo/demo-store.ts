@@ -44,6 +44,7 @@ export class DemoStore {
   readonly subscriptions = computed(() => this.state().subscriptions);
   readonly plans = computed(() => this.state().plans);
   readonly invitations = computed(() => this.state().invitations);
+  readonly offers = computed(() => this.state().offers);
   readonly account = computed(() => this.state().account);
   readonly prospects = computed(() => this.state().prospects);
   readonly promoCodes = computed(() => this.state().promoCodes);

@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { DemoStore, delay, newId } from '../../demo/demo-store';
 import { Inquiry } from '../models';
-import { quote } from '../domain/pricing';
+import { offerSnapshot, quoteWithOffers } from '../domain/offers';
 import { slotsFor } from '../domain/availability';
+import { OffersApi } from './offers-api';
 import { token as makeToken } from '../../demo/seed/random';
 import { ACTIVE_STATUSES } from '../../shared/domain/inquiry-status';
 import { addDays } from '../../shared/util/dates';
@@ -33,6 +34,7 @@ function hoursFromNow(hours: number): string {
 @Injectable({ providedIn: 'root' })
 export class InquiriesApi {
   private readonly store = inject(DemoStore);
+  private readonly offers = inject(OffersApi);
 
   /** Sends an inquiry. Fails if someone took the slot in the meantime. */
   async create(input: NewInquiry): Promise<CreateResult> {
@@ -44,7 +46,18 @@ export class InquiriesApi {
     if (!slot || slot.status !== 'free') {
       return { ok: false, reason: 'taken' };
     }
-    const q = quote(provider, input.packageId, input.kids, input.adults, input.extraIds);
+    // The best offer right now; the price is frozen into the inquiry from here on.
+    const q = quoteWithOffers(
+      provider,
+      input.packageId,
+      input.kids,
+      input.adults,
+      input.extraIds,
+      this.offers.liveFor(provider.id),
+      input.date,
+      slot.start,
+    );
+    const offer = offerSnapshot(q);
     const now = new Date().toISOString();
     const id = newId('q');
     const inquiry: Inquiry = {
@@ -68,8 +81,18 @@ export class InquiriesApi {
       respondBy: hoursFromNow(24),
       total: q.total,
       deposit: q.deposit,
+      offer,
       history: [
         { at: now, text: 'Upit je poslat', actor: 'parent' },
+        ...(offer
+          ? [
+              {
+                at: now,
+                text: `Cena sa ponudom „${offer.title}“ (${offer.label})`,
+                actor: 'system' as const,
+              },
+            ]
+          : []),
         { at: now, text: 'Broj telefona je potvrđen SMS kodom', actor: 'system' },
       ],
       messages: input.message ? [{ at: now, from: 'parent', text: input.message }] : [],

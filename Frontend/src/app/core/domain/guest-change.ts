@@ -1,6 +1,7 @@
 import { Inquiry, Provider } from '../models';
 import { adultsMenu, changeDeadline, itemQuote, recommendedKg } from './plan';
 import { packageOf } from './pricing';
+import { offerDelta } from './offers';
 import { formatDin, pluralSr } from '../../shared/util/format';
 
 const GUESTS = { one: 'gosta', few: 'gosta', other: 'gostiju' };
@@ -82,7 +83,7 @@ export function changeRow(
       row.note = `Paket ima minimum ${pkg.minKids} dece — plaća se ${pkg.minKids} i ako dođe ${kids}.`;
     }
     const after = itemQuote(p, item, kids, adults).total;
-    row.totalTo = q.total + after - before;
+    row.totalTo = q.total + offerDelta(q.offer, after - before);
     if (pkg.pricing === 'flat') row.mode = 'notice';
   } else if (p.category === 'catering') {
     const kp = overrides.kidsPortions ?? kids;
@@ -105,7 +106,7 @@ export function changeRow(
       kids,
       adults,
     ).total;
-    row.totalTo = q.total + after - before;
+    row.totalTo = q.total + offerDelta(q.offer, after - before);
   } else if (p.category === 'cake') {
     const kg = recommendedKg(kids, adults);
     row.kg = open ? kg : q.kg;
@@ -114,7 +115,7 @@ export function changeRow(
     ];
     if (open) {
       const after = itemQuote(p, { ...item, kg }, kids, adults).total;
-      row.totalTo = q.total + after - before;
+      row.totalTo = q.total + offerDelta(q.offer, after - before);
     } else {
       row.mode = 'closed';
       row.note = `Preporuka za ${pluralSr(kids + adults, GUESTS)} bila bi ${kgText(kg)}.`;

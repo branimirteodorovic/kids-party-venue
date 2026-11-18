@@ -315,6 +315,66 @@ export interface CalendarBlock {
   note?: string;
 }
 
+// ── Offers ─────────────────────────────────────────────────────────────────
+
+/** Last minute: chosen open slots in the next 7 days. Special: a package, or weekdays and times. */
+export type OfferKind = 'lastMinute' | 'special';
+
+export interface OfferBenefit {
+  /** Percent off the package, or a fixed amount off the total. */
+  type: 'percent' | 'amount';
+  value: number;
+  /** Special offers only: an extra the parent gets for free. */
+  freeExtraId?: string;
+}
+
+export interface OfferSlot {
+  date: string;
+  start: string;
+}
+
+/** A provider's offer. Pro plans only; at most 3 active special offers per venue. */
+export interface Offer {
+  id: string;
+  providerId: string;
+  kind: OfferKind;
+  /** "Radnim danima posle podne". Last-minute offers are just "Last minute". */
+  title: string;
+  benefit: OfferBenefit;
+  /** Last minute: the slots it covers. Each one drops out when it starts or is taken. */
+  slots?: OfferSlot[];
+  /** Special: valid from–to (inclusive). */
+  from?: string;
+  to?: string;
+  /** Special: either one package… */
+  packageId?: string;
+  /** …or these weekdays (0 = Monday) and slot start times (empty = all times). */
+  weekdays?: number[];
+  times?: string[];
+  createdAt: string;
+  endedAt?: string;
+  endedBy?: 'owner' | 'admin';
+  /** The admin's reason for removing it. */
+  endReason?: string;
+}
+
+/** The offer as it was when the inquiry was sent. Changing or ending the offer never touches it. */
+export interface OfferSnapshot {
+  offerId: string;
+  kind: OfferKind;
+  title: string;
+  /** "−20%", "−3.000 din + poklon" */
+  label: string;
+  /** What the parent saves, the free extra included. */
+  saving: number;
+  /** The total without the offer. */
+  regularTotal: number;
+  /** Percent offers: a later change of the number of children keeps the discount. */
+  percent?: number;
+  /** "Dekoracija balonima", given for free. */
+  freeExtra?: string;
+}
+
 // ── Inquiries ──────────────────────────────────────────────────────────────
 
 export interface InquiryEvent {
@@ -392,6 +452,8 @@ export interface Inquiry {
   declineReason?: string;
   total: number;
   deposit: number;
+  /** The offer the price was sent with, frozen. */
+  offer?: OfferSnapshot;
   history: InquiryEvent[];
   messages: InquiryMessage[];
   changeRequest?: ChangeRequest;

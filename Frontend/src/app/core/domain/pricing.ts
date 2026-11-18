@@ -1,6 +1,18 @@
-import { PackageOption, Provider } from '../models';
+import { Offer, PackageOption, Provider } from '../models';
 import { PriceLine } from '../../shared/ui/feedback/display';
 import { formatDin } from '../../shared/util/format';
+
+/** The one offer a quote uses: the best for the parent. */
+export interface AppliedOffer {
+  offer: Offer;
+  /** "−20%", "−3.000 din + poklon" */
+  label: string;
+  /** Money off plus the value of a free extra. */
+  saving: number;
+  /** Money off only. */
+  discount: number;
+  freeExtra?: string;
+}
 
 export interface Quote {
   lines: PriceLine[];
@@ -10,6 +22,9 @@ export interface Quote {
   minimumNote?: string;
   /** "10 odraslih besplatno" */
   adultsNote?: string;
+  /** With an offer: the offer and the total without it. */
+  offer?: AppliedOffer;
+  regularTotal?: number;
 }
 
 export function packageOf(provider: Provider, packageId: string): PackageOption {
