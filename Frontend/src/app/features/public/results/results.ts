@@ -3,6 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DemoStore } from '../../../demo/demo-store';
 import { OffersApi } from '../../../core/api/offers-api';
+import { cardOffer, offerFromPrice } from '../../../core/domain/offers';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 import {
   SearchCriteria,
   SearchFilters,
@@ -29,7 +31,7 @@ import { PlanPill } from '../plan/plan-pill';
 import { priceFrom } from '../../../core/domain/pricing';
 import { AGE_GROUPS } from '../../../core/models';
 import { formatDin, formatTimeRange, pluralSr } from '../../../shared/util/format';
-import { addDays, formatDayLong, formatShort } from '../../../shared/util/dates';
+import { addDays, formatDayLong, formatShort, todayIso } from '../../../shared/util/dates';
 import { TIME_OF_DAY } from '../../../core/domain/availability';
 
 const FREE_FORMS = {
@@ -59,6 +61,7 @@ const RESULT_FORMS = { one: 'rezultat', few: 'rezultata', other: 'rezultata' };
     Photo,
     CompareBar,
     PlanPill,
+    OfferBadge,
   ],
   templateUrl: './results.html',
 })
@@ -180,14 +183,32 @@ export class Results {
     this.store.amenities().filter((a) => ['parking', 'ac', 'yard'].includes(a.id)),
   );
 
+  /** The offer each free venue shows on its card, and its lower "from" price. */
+  private readonly deals = computed(() => {
+    const live = this.offers.live();
+    const today = todayIso();
+    const map = new Map<string, { label: string; price?: { regular: number; offer: number } }>();
+    for (const r of this.results()) {
+      if (!r.available) continue;
+      const deal = cardOffer(r.provider, live, this.criteria().kids, r.days, today);
+      if (deal)
+        map.set(r.provider.id, { label: deal.label, price: offerFromPrice(r.provider, deal) });
+    }
+    return map;
+  });
+
   protected readonly markers = computed<MapMarker[]>(() =>
-    this.results().map((r) => ({
-      id: r.provider.id,
-      lat: r.provider.lat,
-      lng: r.provider.lng,
-      label: formatDin(priceFrom(r.provider).amount),
-      state: r.available ? 'free' : 'full',
-    })),
+    this.results().map((r) => {
+      const deal = this.deals().get(r.provider.id);
+      return {
+        id: r.provider.id,
+        lat: r.provider.lat,
+        lng: r.provider.lng,
+        label: formatDin(deal?.price?.offer ?? priceFrom(r.provider).amount),
+        state: r.available ? 'free' : 'full',
+        offer: !!deal,
+      };
+    }),
   );
   protected readonly mapSelected = computed(() => this.hoverId() ?? this.selectedId());
   protected readonly selectedResult = computed(() =>
@@ -265,6 +286,9 @@ export class Results {
   }
   protected priceOf(r: SearchResult) {
     return priceFrom(r.provider);
+  }
+  protected dealOf(r: SearchResult) {
+    return this.deals().get(r.provider.id);
   }
 
   protected setSort(sort: SortOrder | undefined) {

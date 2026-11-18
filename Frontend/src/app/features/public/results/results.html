@@ -307,6 +307,9 @@
           ></span
           >Nema termina</span
         >
+        <span class="flex items-center gap-[5px]"
+          ><span class="size-3 rounded-full bg-accent-700"></span>Ponuda</span
+        >
       </div>
       @if (selectedResult(); as r) {
         <a
@@ -336,10 +339,22 @@
             } @else {
               <span class="text-caption font-semibold text-text-muted">Nema termina tog dana</span>
             }
-            <span>
-              <span class="text-caption text-text-muted">{{ priceOf(r).from ? 'od ' : '' }}</span
-              ><strong class="font-heading">{{ din(priceOf(r).amount) }}</strong>
-              <span class="text-caption text-text-muted"> {{ priceOf(r).unit }}</span>
+            <span class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span>
+                <span class="text-caption text-text-muted">{{ priceOf(r).from ? 'od ' : '' }}</span>
+                @if (dealOf(r)?.price; as op) {
+                  <span class="text-caption text-text-muted line-through">{{
+                    din(op.regular)
+                  }}</span>
+                  <strong class="font-heading text-accent-700"> {{ din(op.offer) }}</strong>
+                } @else {
+                  <strong class="font-heading">{{ din(priceOf(r).amount) }}</strong>
+                }
+                <span class="text-caption text-text-muted"> {{ priceOf(r).unit }}</span>
+              </span>
+              @if (dealOf(r); as d) {
+                <app-offer-badge [label]="d.label" />
+              }
             </span>
           </span>
           <app-icon name="chevron-right" [size]="20" class="text-text-muted" />

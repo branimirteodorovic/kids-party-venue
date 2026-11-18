@@ -1,5 +1,5 @@
 import { Offer, OfferBenefit, OfferSlot, OfferSnapshot, Provider, Subscription } from '../models';
-import { AppliedOffer, quote, Quote } from './pricing';
+import { AppliedOffer, priceFrom, quote, Quote } from './pricing';
 import { AvailabilityData, slotsFor } from './availability';
 import { PriceLine } from '../../shared/ui/feedback/display';
 import { addDays, timestampAt, weekday } from '../../shared/util/dates';
@@ -392,6 +392,22 @@ export function cardOffer(
       ? { regular: cheapest.price, offer: offerPackagePrice(cheapest.price, b) }
       : undefined;
   return { offer: best.offer, label: benefitLabel(b), perChild, estimate: best.estimate };
+}
+
+/**
+ * The lower "from" price a card or map pin shows: per child for percent offers, the whole package
+ * for flat prices. Undefined when the offer doesn't change that price (e.g. an amount off the total).
+ */
+export function offerFromPrice(
+  provider: Provider,
+  deal: CardOffer | undefined,
+): { regular: number; offer: number } | undefined {
+  if (!deal) return undefined;
+  if (deal.perChild) return deal.perChild;
+  const price = priceFrom(provider);
+  return price.unit !== 'po detetu' && deal.estimate.regular === price.amount
+    ? deal.estimate
+    : undefined;
 }
 
 export interface LastMinuteDeal {

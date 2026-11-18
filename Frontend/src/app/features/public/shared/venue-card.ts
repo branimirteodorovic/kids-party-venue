@@ -6,7 +6,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { Rating } from '../../../shared/ui/feedback/display';
 import { OfferBadge, SponsoredLabel } from '../../../shared/ui/badge/badge';
 import { OffersApi } from '../../../core/api/offers-api';
-import { benefitLabel, cardOffer, slotOffer } from '../../../core/domain/offers';
+import { benefitLabel, cardOffer, offerFromPrice, slotOffer } from '../../../core/domain/offers';
 import { SessionService } from '../../../core/session';
 import { CompareState } from '../compare/compare-state';
 import { AddToPlan } from '../plan/add-to-plan';
@@ -264,14 +264,9 @@ export class VenueCard {
     ),
   );
   /** "od 1.000 → 800 din": per child for percent offers, the whole package for flat prices. */
-  protected readonly offerPrice = computed(() => {
-    const d = this.deal();
-    if (!d) return undefined;
-    if (d.perChild) return d.perChild;
-    return this.price().unit !== 'po detetu' && d.estimate.regular === this.price().amount
-      ? d.estimate
-      : undefined;
-  });
+  protected readonly offerPrice = computed(() =>
+    offerFromPrice(this.result().provider, this.deal()),
+  );
   protected readonly amenities = computed(() => {
     const ids = this.result().provider.amenityIds;
     return this.store
