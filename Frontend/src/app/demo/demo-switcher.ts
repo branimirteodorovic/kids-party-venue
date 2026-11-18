@@ -171,8 +171,14 @@ export class DemoSwitcher {
           { label: 'Početna panela', link: '/panel' },
           { label: 'Upiti', link: '/panel/upiti' },
           { label: 'Kalendar', link: '/panel/kalendar' },
+          {
+            label: 'Last minute ponuda (kalendar)',
+            link: '/panel/kalendar',
+            query: { lastminute: 'vikend' },
+          },
           { label: 'Prvo podešavanje kalendara', link: '/panel/kalendar/podesavanje' },
           { label: 'Profil', link: '/panel/profil' },
+          { label: 'Ponude (profil)', link: '/panel/profil/ponude' },
           { label: 'Novi prostor (čarobnjak)', link: '/panel/novi-prostor' },
           { label: 'Statistika', link: '/panel/statistika' },
           { label: 'Predlozi', link: '/panel/predlozi' },
@@ -208,6 +214,7 @@ export class DemoSwitcher {
           { label: 'Potencijalni ponuđači', link: '/admin/potencijalni' },
           { label: 'Pretplate i uplate', link: '/admin/uplate' },
           { label: 'Recenzije', link: '/admin/recenzije' },
+          { label: 'Ponude', link: '/admin/ponude' },
           { label: 'Šifarnici', link: '/admin/sifarnici' },
           { label: 'Gradovi: otvori Beograd', link: '/admin/gradovi/beograd' },
         ];
@@ -215,6 +222,11 @@ export class DemoSwitcher {
         return [
           { label: 'Početna', link: '/' },
           { label: 'Rezultati pretrage', link: '/pretraga' },
+          {
+            label: 'Samo ponude u pretrazi',
+            link: '/pretraga',
+            query: { grad: 'novi-sad', ponude: '1' },
+          },
           { label: 'Profil: Lunapark Liman', link: '/prostor/lunapark-liman' },
           { label: 'Profil: Igraonica Balončić', link: '/prostor/igraonica-baloncic' },
           { label: 'Moje proslave', link: '/moje-proslave' },

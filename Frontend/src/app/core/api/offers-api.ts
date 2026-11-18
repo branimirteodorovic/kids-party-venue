@@ -81,6 +81,25 @@ export class OffersApi {
       .sort((a, b) => b.offer.createdAt.localeCompare(a.offer.createdAt));
   }
 
+  /** The admin's view: every offer on the portal with its state, newest first. */
+  all(): (OwnerOffer & { provider?: Provider })[] {
+    const ctx = this.context();
+    return this.store
+      .offers()
+      .map((offer) => {
+        const p = this.provider(offer.providerId);
+        return {
+          offer,
+          provider: p,
+          state: offerState(offer, p, ctx),
+          openSlots: p
+            ? (offer.slots ?? []).filter((s) => isSlotOpen(p, s, ctx.availability, ctx.now))
+            : [],
+        };
+      })
+      .sort((a, b) => b.offer.createdAt.localeCompare(a.offer.createdAt));
+  }
+
   activeSpecials(providerId: string): number {
     const p = this.provider(providerId);
     return p ? activeSpecialCount(this.store.offers(), p, this.context()) : 0;

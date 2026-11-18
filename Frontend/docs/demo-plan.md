@@ -14,7 +14,9 @@ The source is `docs/UI Design.html` (222 screens in 26 groups). Everything excep
 - **One shared mock store.** A signal-based `DemoStore` holds all the data in memory and saves it to
   `localStorage`, so the roles see each other's actions. The pitch moment: a parent sends an
   inquiry → it appears on the owner's dashboard → the owner accepts it → the parent's tracking page
-  says "Čeka se kapara".
+  says "Čeka se kapara". The second one: the owner turns a free Saturday slot into a last-minute
+  offer → it appears on the home page and in search → a parent sends an inquiry at the offer price
+  → the owner sees that price on the inquiry.
 - **Feature code never touches the store directly.** Each area has an API service
   (`SearchApi`, `InquiriesApi`, `CalendarApi`, …) whose implementation reads and writes the store
   with a short delay (300–600 ms), so the skeleton loaders in the design are visible.
@@ -46,6 +48,11 @@ The source is `docs/UI Design.html` (222 screens in 26 groups). Everything excep
 - The parent "Jelena": tracking links and Moje proslave with past and upcoming parties.
 - Admin data: providers under review, invitations, potential providers, payments, promo codes,
   reviews, catalogs (šifarnici) and cities.
+- Offers: Marija has a last-minute offer on a Sunday slot of Lunapark Liman (Saturday keeps at
+  least two free slots for the pitch), "Radnim danima posle podne −15%" on weekday afternoons,
+  "Ceo prostor −3.000 din + baloni gratis" on Lunapark Detelinara, and an ended "Jesenji popust"
+  that a booked party still carries. Kuća čuda, Igraonica Čarolija and Igraonica Hopsasa have
+  offers too, so search and the home strip have results.
 
 ## Phases
 
@@ -61,6 +68,21 @@ Phases 1–2 are the core of the pitch, so they come first and get the most poli
 | 4 | **Parent extras**: compare, reviews (form, thanks, on profile), SEO neighborhood page, Plan proslave (add, send all, tracking), guest-count change (parent and owner sides), planning assistant (canned answers), digital invitations + RSVP + guest list, parent account and reminders | g16, g14, g15, g18, g19, g20 (parent part) | Every phase-2/3 idea in the design can be clicked through |
 | 5 | **Admin**: overview, review queue with highlighted changes, providers, invitations, change history, actions, new provider → invitation, potential providers, subscriptions and payments, reviews, catalogs, cities (open/close with warnings), phone views | g13, g24 | Admin approves Marija's submitted profile and it shows on the public site |
 | 6 | **Polish and handover**: responsive pass on every screen, real-looking photos, favicon/title, a short demo script (which screens to show in what order), optional static hosting (Cloudflare Pages / Netlify) | — | Builds clean, lint passes, the demo script works start to finish on a phone and a laptop |
+| 7 | **Provider offers** (no design screens; built in the design's visual language, mirrors backend step P2.15): `OffersApi` + seed; last-minute offers from the calendar, a dashboard card for free slots, a "Ponude" page in the profile; offer badges and prices on result cards, slots, the profile, the inquiry and tracking; a "Samo ponude" search filter; a last-minute strip on the home page; an admin list with removal | — | The owner turns a free Saturday slot into a last-minute offer, a parent finds it on the home page and sends an inquiry at the offer price, and the owner sees that price |
+
+### Offer rules (phase 7)
+
+- Pro plans only (the trial counts). On the free plan the owner sees offers locked, with a link to
+  the subscription page, and parents don't see that venue's offers.
+- **Last minute**: chosen open slots in the next 7 days. A slot drops out when it starts or is no
+  longer open (held or booked); the offer ends when no slot is left.
+- **Special**: one package, or chosen weekdays and times, within a date range. At most 3 running or
+  upcoming per venue.
+- The benefit is a percentage off the package or a fixed amount off the total; special offers can
+  also give a free extra. One offer per quote: whichever saves the parent the most.
+- An inquiry keeps the price and offer it was sent with (`Inquiry.offer`). Changing or ending the
+  offer later never changes it.
+- Offer prices are rounded to 10 din.
 
 The walkthrough for a meeting is in [demo-script.md](demo-script.md).
 

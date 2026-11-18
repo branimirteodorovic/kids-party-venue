@@ -1,6 +1,6 @@
 # Demo script
 
-A walkthrough of about 15 minutes for a party-venue owner. It works the same on a phone and a
+A walkthrough of about 18 minutes for a party-venue owner. It works the same on a phone and a
 laptop. Everything is mocked and stays in the browser.
 
 ## Before you start
@@ -44,7 +44,31 @@ Switcher: **Vlasnik** (Marija, who owns Lunapark Liman and Igraonica Balončić)
 Point to make: one place for inquiries, the calendar and deposits, instead of Viber and a paper
 diary.
 
-## 3. What the owner gets besides inquiries (3 min)
+## 3. A free Saturday becomes a booking (3 min)
+
+Still as **Vlasnik**.
+
+1. **Panel home**: the card says how many slots are still free this weekend (after a fresh reset,
+   "3 slobodna termina ovog vikenda"). Tap **Napravi last minute ponudu**. The calendar opens with
+   this weekend's free slots already picked.
+2. Leave one Saturday slot picked, tap **Dalje**, choose **−20%** and show the preview: the
+   price parents will see, with the regular price crossed out. Tap **Objavi ponudu**.
+3. Switcher: **Roditelj** → **Početna**. The slot is in "Last minute ovog vikenda u Novom Sadu".
+   Point out **Sve ponude** (search with "Samo ponude" on) and the badge on the result card.
+4. Open the slot from the strip, then **Pošalji upit**. The total shows the offer, with the regular
+   price crossed out. Send it (any 6 digits as the SMS code).
+5. Switcher: **Vlasnik** → **Upiti**. The new inquiry shows the offer price and "Last minute
+   −20%". The slot is now held, so it drops out of the offer by itself.
+6. If there is time: **Profil** → **Ponude**, the special offers (for example "Radnim danima
+   posle podne −15%"), at most 3 at a time. Ending one never changes inquiries already sent.
+
+Point to make: empty slots are lost money. Two taps turn them into a discount that parents see
+right away, and only the venues on the Pro plan get it.
+
+Admin side, if asked: switcher → **Admin portala** → **Ponude** lists every running offer and
+can take one down with a reason; the owner sees why on the Ponude page.
+
+## 4. What the owner gets besides inquiries (3 min)
 
 Still as **Vlasnik**:
 
@@ -55,7 +79,7 @@ Still as **Vlasnik**:
 3. **Kalendar za vaš sajt**: a widget with free slots for the venue's own website or Instagram.
 4. **Pretplata**: plans, invoices and card payment.
 
-## 4. Getting a venue onto the site (3 min)
+## 5. Getting a venue onto the site (3 min)
 
 1. Switcher → **Poziv za preuzimanje profila**: the owner opens the invitation link, sets a
    password and the profile is theirs. This is how the admin brings in venues that already exist.
@@ -66,7 +90,7 @@ Still as **Vlasnik**:
    changes in the description). Show **Vrati vlasniku** with a comment, then the owner's banner
    and "Pošalji izmene ponovo".
 
-## 5. Extras for parents, if there is time (2 min)
+## 6. Extras for parents, if there is time (2 min)
 
 Role: **Roditelj**, from the switcher's quick jumps:
 

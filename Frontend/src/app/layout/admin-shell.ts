@@ -83,6 +83,7 @@ export class AdminShell {
       badge: this.reviews(),
       badgeTone: 'info',
     },
+    { label: 'Ponude', icon: 'tag', link: '/admin/ponude' },
     { label: 'Gradovi', icon: 'map-pin', link: '/admin/gradovi' },
     { label: 'Šifarnici', icon: 'list', link: '/admin/sifarnici' },
   ]);

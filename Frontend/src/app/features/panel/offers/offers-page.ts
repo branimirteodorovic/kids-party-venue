@@ -14,18 +14,19 @@ import {
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Badge, OfferBadge } from '../../../shared/ui/badge/badge';
 import { Sheet } from '../../../shared/ui/feedback/sheet';
+import { Banner } from '../../../shared/ui/feedback/banner';
 import { ToastService } from '../../../shared/ui/feedback/toast';
 import { OfferLock } from './offer-lock';
 import { SpecialOfferSheet } from './special-offer-sheet';
 import { formatDin, pluralSr } from '../../../shared/util/format';
-import { dateOf, formatDayMonth, formatShort, todayIso } from '../../../shared/util/dates';
+import { addDays, dateOf, formatDayMonth, formatShort, todayIso } from '../../../shared/util/dates';
 
 const SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
 
 /** /panel/profil/ponude — special offers (at most 3 active) and the running last-minute ones. */
 @Component({
   selector: 'app-offers-page',
-  imports: [RouterLink, Icon, Badge, OfferBadge, Sheet, OfferLock, SpecialOfferSheet],
+  imports: [RouterLink, Icon, Badge, Banner, OfferBadge, Sheet, OfferLock, SpecialOfferSheet],
   template: `
     @let p = provider();
     <div
@@ -57,6 +58,17 @@ const SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
           </button>
         }
       </div>
+
+      @for (o of removedByAdmin(); track o.id) {
+        <app-banner
+          tone="warning"
+          icon="triangle-alert"
+          [heading]="'Tim Slavljenik.rs je uklonio ponudu „' + o.title + '“'"
+        >
+          {{ o.endReason ? 'Razlog: ' + o.endReason + '.' : '' }} Roditelji je više ne vide. Ako
+          mislite da je greška, pišite nam na podrska&#64;slavljenik.rs.
+        </app-banner>
+      }
 
       @if (!canUse()) {
         <div class="rounded-lg border border-border bg-surface p-5">
@@ -272,6 +284,14 @@ export class OffersPage {
   );
   protected readonly ended = computed(() => this.all().filter((o) => o.state === 'ended'));
   protected readonly full = computed(() => this.specials().length >= MAX_SPECIAL_OFFERS);
+  /** Offers the portal team took down in the last 14 days. */
+  protected readonly removedByAdmin = computed(() =>
+    this.ended()
+      .map((o) => o.offer)
+      .filter(
+        (o) => o.endedBy === 'admin' && o.endedAt && dateOf(o.endedAt) >= addDays(this.today, -14),
+      ),
+  );
 
   protected readonly editorOpen = signal(false);
   protected readonly editing = signal<Offer | undefined>(undefined);

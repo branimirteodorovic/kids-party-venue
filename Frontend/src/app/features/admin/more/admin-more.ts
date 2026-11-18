@@ -57,6 +57,7 @@ export class AdminMore {
         link: '/admin/recenzije',
         note: reviews ? `${reviews} čeka` : undefined,
       },
+      { label: 'Ponude', icon: 'tag', link: '/admin/ponude' },
       { label: 'Gradovi', icon: 'map-pin', link: '/admin/gradovi' },
       { label: 'Šifarnici', icon: 'list', link: '/admin/sifarnici' },
     ];

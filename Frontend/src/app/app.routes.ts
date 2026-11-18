@@ -189,6 +189,12 @@ export const routes: Routes = [
         title: 'Recenzije · Admin',
       },
       {
+        path: 'ponude',
+        loadComponent: () =>
+          import('./features/admin/offers/admin-offers').then((m) => m.AdminOffers),
+        title: 'Ponude · Admin',
+      },
+      {
         path: 'gradovi',
         loadComponent: () =>
           import('./features/admin/cities/cities-page').then((m) => m.CitiesPage),
