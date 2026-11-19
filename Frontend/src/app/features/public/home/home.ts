@@ -43,21 +43,21 @@ import { LastMinuteStrip } from './last-minute-strip';
           aria-hidden="true"
           class="hidden grid-cols-3 grid-rows-[112px_112px] gap-3 desktop:grid"
         >
-          <div
-            class="col-span-2 row-span-2 flex items-center justify-center rounded-3xl bg-primary-100 text-caption text-primary-500"
-          >
-            Fotografija prostora
-          </div>
-          <div
-            class="flex items-center justify-center rounded-[20px] bg-accent-100 text-caption text-accent-700"
-          >
-            Torta
-          </div>
-          <div
-            class="flex items-center justify-center rounded-[20px] bg-paid-bg text-caption text-paid-fg"
-          >
-            Igra
-          </div>
+          <img
+            src="demo/photos/sala-1.webp"
+            alt=""
+            class="col-span-2 row-span-2 size-full rounded-3xl bg-primary-100 object-cover"
+          />
+          <img
+            src="demo/photos/torta-1.webp"
+            alt=""
+            class="size-full rounded-[20px] bg-accent-100 object-cover"
+          />
+          <img
+            src="demo/photos/animator-1.webp"
+            alt=""
+            class="size-full rounded-[20px] bg-paid-bg object-cover"
+          />
         </div>
       </div>
       <div class="mt-3 flex flex-col gap-3 desktop:mt-0">
