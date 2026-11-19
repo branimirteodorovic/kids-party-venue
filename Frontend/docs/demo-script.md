@@ -18,12 +18,12 @@ The switcher can jump to any role or screen at any point, so you can skip parts 
 
 Role: **Roditelj**.
 
-1. **Home**: pick a weekend chip, set the number of kids, choose a neighborhood (Liman), then tap
-   **Pronađi**.
+1. **Home**: pick **next** weekend's chip (this weekend's free slots are kept for part 3), set the
+   number of kids, choose a neighborhood (Liman), then tap **Pronađi**.
 2. **Results**: only venues with a free slot that day are listed, with prices, ratings and the map.
    Point out the filters (Dvorište, Parking, Klima) and the price pins on the map.
-3. Open **Igraonica Balončić**: photos, packages, the rules and deposit terms, reviews, and the
-   free slots for the chosen day.
+3. Open **Lunapark Liman** (Marija's venue, so the inquiry reaches her in part 2): photos,
+   packages, the rules and deposit terms, reviews, and the free slots for the chosen day.
 4. Tap a slot, then **Pošalji upit**. Go through the 3 steps (package and extras, child's name and
    age, phone with the SMS code) and send.
 5. The confirmation leads to the **tracking page**: "Čeka odgovor rođendaonice".
@@ -32,14 +32,17 @@ Point to make: the parent sees real free slots and a clear price before asking. 
 
 ## 2. The owner answers (4 min)
 
-Switcher: **Vlasnik** (Marija, who owns Lunapark Liman and Igraonica Balončić).
+Switcher: **Vlasnik** (Marija, who owns Lunapark Liman, Lunapark Detelinara and Lunapark ketering;
+the panel opens on Lunapark Liman).
 
-1. **Panel home**: the new inquiry is at the top, with how long it has been waiting.
+1. **Panel home**: the new inquiry is under "Čeka vaš odgovor", marked "Novi upit · upravo". The
+   list is sorted by answer deadline, so it comes last.
 2. Open it and tap **Prihvati**. The slot is held and the parent is asked for the deposit.
 3. Switch back to **Roditelj** → **Moje proslave**: the tracking page now says "Čeka se kapara".
-4. Back as **Vlasnik**, mark **Kapara primljena**. The party is confirmed on both sides.
-5. **Kalendar**: the slot is booked. Show the day, week and month views, and block a slot (for
-   example for a private event).
+4. Back as **Vlasnik**, tap **Kapara primljena**, choose how the money came and tap **Sačuvaj —
+   kapara primljena**. The party is confirmed on both sides.
+5. **Kalendar**: tap next Saturday in the month view, and the slot is booked. Switch between the day
+   and week views, and close a free slot (tap it, then **Zatvori termin**).
 
 Point to make: one place for inquiries, the calendar and deposits, instead of Viber and a paper
 diary.
@@ -58,7 +61,8 @@ Still as **Vlasnik**.
 4. Open the slot from the strip, then **Pošalji upit**. The total shows the offer, with the regular
    price crossed out. Send it (any 6 digits as the SMS code).
 5. Switcher: **Vlasnik** → **Upiti**. The new inquiry shows the offer price and "Last minute
-   −20%". The slot is now held, so it drops out of the offer by itself.
+   −20%"; open it to see the regular price crossed out. The slot now has an inquiry on it, so it
+   drops out of the offer by itself, and the panel home counts one free slot less.
 6. If there is time: **Profil** → **Ponude**, the special offers (for example "Radnim danima
    posle podne −15%"), at most 3 at a time. Ending one never changes inquiries already sent.
 
@@ -83,19 +87,24 @@ Still as **Vlasnik**:
 
 1. Switcher → **Poziv za preuzimanje profila**: the owner opens the invitation link, sets a
    password and the profile is theirs. This is how the admin brings in venues that already exist.
-2. Switcher → **Novi prostor (čarobnjak)**: the 8-step wizard. **Pošalji na proveru** at the end.
-3. Switcher → **Admin portala** → **Na proveri**: the new profile is in the queue. Approve it, and
-   it appears on the public neighborhood page right away.
+2. Switcher → **Novi prostor (čarobnjak)**: the 8-step wizard, which starts empty. Fill in the
+   name, the neighborhood, the address and a short description, add photos with **Demo: dodaj
+   primer slike** (3 times), and pick **Bez kapare** on the deposit step; the other steps can stay
+   as they are. **Pošalji na proveru** at the end.
+3. Switcher → **Admin portala** → **Na proveri**: the new profile is in the queue. **Odobri i
+   objavi**, and it appears on the public neighborhood page right away.
 4. Also in the queue: **Lunapark Liman** with highlighted changes (old and new cover, word-level
-   changes in the description). Show **Vrati vlasniku** with a comment, then the owner's banner
-   and "Pošalji izmene ponovo".
+   changes in the description). Show **Vrati Mariji** with a comment. As **Vlasnik**, switch the
+   panel back to Lunapark Liman (the wizard left it on the new venue), open **Profil**, and show
+   the banner with the comment and "Pošalji izmene ponovo".
 
 ## 6. Extras for parents, if there is time (2 min)
 
 Role: **Roditelj**, from the switcher's quick jumps:
 
 - **Uporedi 3 rođendaonice**, side by side.
-- **Plan proslave**: venue, cake, catering and an animator in one request.
+- **Plan proslave**: venue, cake, catering and an animator in one request. The plan starts empty
+  (add places with **U plan**); **Proslava sa 4 ponuđača (Vuk)** shows one already sent.
 - **Pozivnica**: a digital invitation with RSVPs and a guest list.
 - **Podsetnik za rođendan**: a reminder before next year's birthday, which brings the parent back.
 - **Ocena posle proslave**: only parents who celebrated through the site can leave a review.
@@ -114,4 +123,7 @@ host works:
   Netlify needs a `_redirects` file with `/* /index.html 200` so that deep links like
   `/prostor/lunapark-liman` load the app. Cloudflare Pages serves `index.html` for unknown paths
   on its own.
+- **Azure Static Web Apps**: deploy the `browser` folder (for example with the Static Web Apps
+  extension in VS Code or the `swa` CLI). `staticwebapp.config.json` is copied from `public/`
+  into the build and sends deep links to `index.html`.
 - The demo data lives in each visitor's browser, so every viewer starts from the seed.
