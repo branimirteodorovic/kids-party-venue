@@ -203,9 +203,9 @@ describe('snapshot', () => {
 });
 
 describe('seed', () => {
-  it('keeps two Saturday slots of Lunapark Liman free and gives Marija live offers', () => {
+  it('keeps two Saturday slots of Loompa Land free and gives Loompa Land live offers', () => {
     const state = buildSeed(TODAY);
-    const ll = state.providers.find((p) => p.id === 'lunapark-liman')!;
+    const ll = state.providers.find((p) => p.id === 'loompa-land')!;
     const data = { inquiries: state.inquiries, blocks: state.blocks };
     expect(freeSlots(ll, thisWeekend(TODAY)[0], data).length).toBeGreaterThanOrEqual(2);
     const live = liveOffers(state.offers, {
@@ -294,9 +294,7 @@ describe('public display', () => {
     const all = searchVenues(state.providers, data, criteria, filters, live).map(
       (r) => r.provider.id,
     );
-    expect(all).toEqual(
-      expect.arrayContaining(['lunapark-liman', 'kuca-cuda', 'igraonica-carolija']),
-    );
+    expect(all).toEqual(expect.arrayContaining(['loompa-land', 'kuca-cuda', 'igraonica-carolija']));
     expect(all).not.toContain('igraonica-baloncic');
     const lm = live.find((o) => o.id === 'of-ll-lastminute')!.slots![0];
     const onDay = searchVenues(
@@ -306,6 +304,6 @@ describe('public display', () => {
       filters,
       live,
     );
-    expect(onDay.map((r) => r.provider.id)).toContain('lunapark-liman');
+    expect(onDay.map((r) => r.provider.id)).toContain('loompa-land');
   });
 });

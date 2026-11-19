@@ -9,10 +9,10 @@ import {
 } from '../../core/domain/offers';
 import { addDays, addMonths, timestampAt } from '../../shared/util/dates';
 
-const PITCH_VENUE = 'lunapark-liman';
+const PITCH_VENUE = 'loompa-land';
 
 /**
- * The pitch turns a free Saturday slot of Lunapark Liman into a last-minute offer,
+ * The pitch turns a free Saturday slot of Loompa Land into a last-minute offer,
  * so that Saturday keeps at least 2 free slots: at most one phone booking stays.
  */
 export function keepPitchSlotsFree(today: string, blocks: CalendarBlock[]): CalendarBlock[] {
@@ -42,8 +42,8 @@ function firstOpen(
 }
 
 /**
- * Marija: a last-minute offer on a Sunday slot (Saturday stays free for the pitch), a running
- * weekday offer, one with a free extra on Detelinara and an ended one an inquiry was sent with.
+ * Loompa Land: a last-minute offer on a Sunday slot (Saturday stays free for the pitch), a running
+ * weekday offer and an ended one an inquiry was sent with.
  * Three other Novi Sad venues have offers too, so search has results.
  */
 export function buildOffers(
@@ -155,7 +155,7 @@ export function buildOffers(
   ];
 }
 
-/** Sara's party was booked with "Jesenji popust", which Marija has ended since: the price stays. */
+/** Sara's party was booked with "Jesenji popust", which Loompa Land has ended since: the price stays. */
 export function applySeedSnapshots(inquiries: Inquiry[], providers: Provider[], offers: Offer[]) {
   const autumn = offers.find((o) => o.id === 'of-ll-autumn')!;
   const q = inquiries.find((i) => i.id === 'q-sara');

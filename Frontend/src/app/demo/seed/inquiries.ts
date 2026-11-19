@@ -127,7 +127,7 @@ function inquiry(i: InquiryInput): Inquiry {
 
 export function buildInquiries(today: string, providers: Provider[]): Inquiry[] {
   const p = (id: string) => providers.find((x) => x.id === id)!;
-  const ll = p('lunapark-liman');
+  const ll = p('loompa-land');
   const ld = p('lunapark-detelinara');
   const sat = nextWeekday(today, 5, false);
   const sun = addDays(sat, 1);
@@ -423,7 +423,7 @@ const OFFLINE_NAMES = [
   'Tara, 7 god.',
 ];
 
-/** Parties Marija booked by phone, so her calendar looks like a real one. */
+/** Parties booked by phone, so the calendar looks like a real one. */
 export function buildBlocks(
   today: string,
   providers: Provider[],
@@ -431,7 +431,7 @@ export function buildBlocks(
 ): CalendarBlock[] {
   const blocks: CalendarBlock[] = [];
   for (const provider of providers.filter(
-    (p) => p.ownerId === 'marija' && p.category === 'venue',
+    (p) => (p.ownerId === 'loompa' || p.ownerId === 'marija') && p.category === 'venue',
   )) {
     for (let d = -14; d < 70; d++) {
       const date = addDays(today, d);
@@ -460,7 +460,7 @@ export function buildBlocks(
   const tuesday = nextWeekday(addDays(today, 10), 1);
   blocks.push({
     id: 'b-closed-1',
-    providerId: 'lunapark-liman',
+    providerId: 'loompa-land',
     date: tuesday,
     kind: 'closed',
     note: 'Krečenje',
@@ -528,7 +528,7 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
   const reviews: Review[] = [
     {
       id: 'r-liman-jelena',
-      providerId: 'lunapark-liman',
+      providerId: 'loompa-land',
       author: 'Jelena M.',
       date: addDays(today, -6),
       kids: 15,
@@ -537,12 +537,12 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
       tags: ['Čisto', 'Deca su uživala', 'Dobar animator'],
       text: 'Animator je bio sjajan, deca nisu htela kući. Roditelji su imali gde da sednu uz kafu i da sve vide kroz staklo.',
       reply: 'Hvala, Jelena! Pozdravite Luku — rado vas čekamo opet.',
-      replyBy: 'Marija',
+      replyBy: 'Loompa Land',
       status: 'published',
     },
     {
       id: 'r-liman-sanja',
-      providerId: 'lunapark-liman',
+      providerId: 'loompa-land',
       author: 'Sanja K.',
       date: addDays(today, -19),
       kids: 12,
@@ -552,12 +552,12 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
       text: 'Deci je bilo lepo, ali je u sali bilo hladno prvih pola sata, a parking je bio pun.',
       reply:
         'Hvala na iskrenosti, Sanja. Grejanje sada palimo sat ranije, a parking iza zgrade je besplatan posle 17h — dodali smo to i u uputstva za dolazak.',
-      replyBy: 'Marija',
+      replyBy: 'Loompa Land',
       status: 'published',
     },
     {
       id: 'r-liman-dragan',
-      providerId: 'lunapark-liman',
+      providerId: 'loompa-land',
       author: 'Dragan P.',
       date: addDays(today, -27),
       kids: 18,
@@ -607,7 +607,7 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
         rating: pool.rating,
         tags: pool.tags,
         text: pool.text,
-        status: i === 3 && provider.id === 'lunapark-liman' ? 'pending' : 'published',
+        status: i === 3 && provider.id === 'loompa-land' ? 'pending' : 'published',
       });
     }
   }

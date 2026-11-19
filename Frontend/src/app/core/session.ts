@@ -3,7 +3,7 @@ import { DemoStore } from '../demo/demo-store';
 import { DemoRole } from './models';
 import { ACTIVE_STATUSES } from '../shared/domain/inquiry-status';
 
-/** Who is using the demo right now: parent, owner (Marija) or admin. */
+/** Who is using the demo right now: parent, owner (Loompa Land) or admin. */
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly store = inject(DemoStore);

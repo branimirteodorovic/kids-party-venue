@@ -10,7 +10,7 @@ import { Photo } from '../../shared/ui/media/photo';
 import { Illustration } from '../../shared/ui/feedback/illustration';
 import { SessionService } from '../../core/session';
 import { DemoStore } from '../../demo/demo-store';
-import { OWNER_MARIJA } from '../../demo/seed/providers';
+import { OWNER_LOOMPA } from '../../demo/seed/providers';
 
 /** "Slavljenik.rs za ponuđače" header used by the sign-in and invitation screens. */
 @Component({
@@ -89,7 +89,7 @@ export class PasswordField {
       return {
         tone: 'text-warning-fg',
         icon: 'triangle-alert',
-        text: 'Može, ali lako se pogađa. Dodajte još jednu reč — npr. „lunapark7 liman“.',
+        text: 'Može, ali lako se pogađa. Dodajte još jednu reč — npr. „loompa7 adice“.',
       };
     return {
       tone: 'text-success-fg',
@@ -163,7 +163,7 @@ export class PasswordField {
           Google naloga
         </button>
         <app-banner tone="info" icon="wand-sparkles" heading="Demo"
-          >Upisani su Marijini podaci. Bilo koja lozinka prolazi.</app-banner
+          >Upisani su podaci Loompa Landa. Bilo koja lozinka prolazi.</app-banner
         >
         <div class="flex flex-col gap-1 border-t border-surface-sunken pt-4 text-text-secondary">
           <span
@@ -184,7 +184,7 @@ export class PasswordField {
 export class SignIn {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  protected readonly user = signal('marija@lunapark.rs');
+  protected readonly user = signal('loompa.land@outlook.com');
   protected readonly remember = signal(true);
   protected readonly error = signal(false);
   protected readonly benefits = [
@@ -204,7 +204,7 @@ export class SignIn {
   }
 
   protected enter() {
-    this.session.signInOwner(OWNER_MARIJA);
+    this.session.signInOwner(OWNER_LOOMPA);
     this.router.navigateByUrl('/panel');
   }
 }
@@ -251,7 +251,7 @@ export class SignIn {
         @if (step() < 2) {
           <section class="flex-col gap-4" [class]="step() === 1 ? 'hidden desktop:flex' : 'flex'">
             <h1 class="text-[28px] leading-9 desktop:text-[36px] desktop:leading-[44px]">
-              Zdravo, Marija!
+              Zdravo, Loompa Land!
             </h1>
             <p class="text-body-lg text-text-secondary">
               Pripremili smo profil za <strong class="text-text">{{ p.name }}</strong
@@ -304,7 +304,7 @@ export class SignIn {
             <h2 class="text-[26px]">Izaberite lozinku</h2>
             <p class="text-text-secondary">Sa njom ćete ulaziti u svoj profil.</p>
             <span class="rounded-md bg-surface-muted p-3.5 text-caption"
-              >Prijavljujete se sa <strong>marija&#64;lunapark.rs</strong> ili
+              >Prijavljujete se sa <strong>loompa.land&#64;outlook.com</strong> ili
               <strong>+381 64 222 3344</strong></span
             >
             <app-password-field
@@ -330,7 +330,7 @@ export class SignIn {
               Google naloga
             </button>
             <span class="text-center text-caption text-text-muted"
-              >Bez lozinke — koristite nalog sa marija&#64;lunapark.rs</span
+              >Bez lozinke — koristite nalog sa loompa.land&#64;outlook.com</span
             >
           </section>
         }
@@ -406,7 +406,7 @@ export class Invite {
   protected readonly step = signal(0);
   protected readonly resent = signal(false);
   protected readonly provider = computed(() =>
-    this.store.providers().find((p) => p.id === 'lunapark-liman')!,
+    this.store.providers().find((p) => p.id === 'loompa-land')!,
   );
   protected readonly todo = [
     {
@@ -423,7 +423,7 @@ export class Invite {
   ];
 
   protected finish() {
-    this.session.signInOwner(OWNER_MARIJA);
+    this.session.signInOwner(OWNER_LOOMPA);
     this.step.set(2);
   }
 }

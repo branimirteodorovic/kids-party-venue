@@ -297,8 +297,26 @@ function service(s: ServiceInput, today: string): Provider {
   };
 }
 
+/** The pitch venue's account, the one the owner panel opens on. */
+export const OWNER_LOOMPA = 'loompa';
 export const OWNER_MARIJA = 'marija';
 export const OWNER_DRAGAN = 'dragan';
+
+/** Loompa Land's own photos (from their gallery), cover first. */
+const LOOMPA_PHOTOS: [string, string][] = [
+  ['Sto za slavljenika', 'loompa-sto'],
+  ['Glavna sala', 'loompa-sala'],
+  ['Lavirint', 'loompa-lavirint'],
+  ['Dvorište', 'loompa-dvoriste'],
+  ['Kafić za roditelje', 'loompa-kafic'],
+  ['Dekoracija', 'loompa-dekoracija'],
+  ['Lavirint', 'loompa-lavirint-2'],
+  ['Dvorište sa ljuljaškama', 'loompa-dvoriste-2'],
+  ['Kafić sa pogledom na dvorište', 'loompa-kafic-2'],
+  ['Kutak za igru', 'loompa-kutak'],
+  ['Kuhinjica', 'loompa-kuhinjica'],
+  ['Spolja', 'loompa-spolja'],
+];
 
 export function buildProviders(today: string): Provider[] {
   const baloncic = venue(
@@ -336,54 +354,58 @@ export function buildProviders(today: string): Provider[] {
   baloncic.transit = 'Autobus 4 i 9, stanica na 200 m';
   baloncic.parking = 'Besplatan parking ispred, 10 mesta';
 
-  const lunapark = venue(
+  const loompa = venue(
     {
-      id: 'lunapark-liman',
-      name: 'Lunapark Liman',
-      district: 'liman',
-      area: 'Liman 1',
-      address: 'Bulevar despota Stefana 7',
-      lat: 45.2468,
-      lng: 19.8512,
-      rating: 4.7,
+      id: 'loompa-land',
+      name: 'Loompa Land',
+      district: 'adice',
+      area: 'Adice',
+      address: 'Sopoćanska 50',
+      lat: 45.23952,
+      lng: 19.78594,
+      rating: 4.9,
       reviews: 41,
       kids: 30,
-      adults: 30,
+      adults: 45,
       amenities: [
+        'yard',
         'parking',
         'ac',
         'no-smoking',
         'parents-room',
+        'cafe',
         'maze',
         'animator',
-        'food',
+        'accessible',
         'wifi',
       ],
       tagline:
-        'Lavirint, trampoline i sala za žurke — rođendan bez brige, za decu od 2 do 10 godina.',
+        'Igra napolju i unutra, veliki lavirint i kafić za roditelje — proslava samo za vas i vaše goste.',
       packages: standardPackages(1000, 1300, 26000),
       occupancy: 0,
-      ownerId: OWNER_MARIJA,
-      minAge: 2,
+      ownerId: OWNER_LOOMPA,
+      minAge: 1,
       responseHours: 2,
       completion: 70,
     },
     today,
   );
-  lunapark.facts = [
-    { icon: 'users', title: 'do 30 dece', note: 'i do 30 odraslih' },
-    { icon: 'baby', title: '2–10 godina', note: 'uzrast' },
+  loompa.facts = [
+    { icon: 'users', title: 'do 30 dece', note: 'i do 45 odraslih' },
+    { icon: 'baby', title: '1–10 godina', note: 'i prvi rođendani' },
     { icon: 'clock', title: '2 sata', note: 'trajanje termina' },
-    { icon: 'square-parking', title: 'Parking', note: 'u garaži zgrade' },
-    { icon: 'puzzle', title: 'Lavirint', note: 'na tri nivoa' },
-    { icon: 'snowflake', title: 'Klima', note: 'u svim prostorijama' },
+    { icon: 'trees', title: 'Dvorište', note: 'igra i napolju i unutra' },
+    { icon: 'puzzle', title: 'Lavirint', note: 'veliki, za sve uzraste' },
+    { icon: 'armchair', title: 'Kafić', note: '45 mesta za roditelje' },
+    { icon: 'square-parking', title: 'Parking', note: 'obezbeđen za goste' },
+    { icon: 'accessibility', title: 'Bez stepenica', note: 'i toalet za najmlađe' },
   ];
-  lunapark.transit = 'Autobus 7 i 12, stanica ispred';
-  lunapark.parking = 'Garaža zgrade, prva 2 sata besplatno';
+  loompa.transit = 'Adice, Sopoćanska 50';
+  loompa.parking = 'Obezbeđen parking za goste';
 
-  return withCovers([
+  const all = withCovers([
     baloncic,
-    lunapark,
+    loompa,
     venue(
       {
         id: 'lunapark-detelinara',
@@ -1250,4 +1272,10 @@ export function buildProviders(today: string): Provider[] {
       today,
     ),
   ]);
+  loompa.photos = LOOMPA_PHOTOS.map(([label, file], i) => ({
+    label,
+    tone: TONES[i % TONES.length],
+    url: `demo/photos/${file}.webp`,
+  }));
+  return all;
 }

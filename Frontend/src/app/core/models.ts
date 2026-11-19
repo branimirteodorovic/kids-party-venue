@@ -493,7 +493,7 @@ export interface Review {
   /** The party the review came from (always booked through Slavljenik.rs). */
   inquiryId?: string;
   reply?: string;
-  /** Who answered: "Marija". */
+  /** Who answered: "Loompa Land". */
   replyBy?: string;
   status: 'published' | 'pending' | 'hidden';
   /** Why the admin turned it down. */

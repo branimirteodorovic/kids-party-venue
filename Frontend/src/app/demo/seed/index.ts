@@ -17,7 +17,7 @@ import {
 } from '../../core/models';
 import { addDays, todayIso } from '../../shared/util/dates';
 import { AMENITIES, CITIES } from './catalog';
-import { buildProviders, OWNER_DRAGAN, OWNER_MARIJA } from './providers';
+import { buildProviders, OWNER_DRAGAN, OWNER_LOOMPA, OWNER_MARIJA } from './providers';
 import { buildBlocks, buildInquiries, buildReviews } from './inquiries';
 import { PartyPlan } from '../../core/domain/plan';
 import { buildVukInvitation, buildVukParty } from './party';
@@ -31,7 +31,7 @@ import {
   SEARCH_MISSES,
 } from './admin';
 
-export const SEED_VERSION = 14;
+export const SEED_VERSION = 15;
 
 export interface DemoState {
   version: number;
@@ -62,12 +62,20 @@ export interface DemoState {
 function buildOwners(): Owner[] {
   return [
     {
+      id: OWNER_LOOMPA,
+      name: 'Loompa Land',
+      fullName: 'Loompa Land',
+      phone: '+381 65 877 4149',
+      email: 'loompa.land@outlook.com',
+      providerIds: ['loompa-land'],
+    },
+    {
       id: OWNER_MARIJA,
       name: 'Marija',
       fullName: 'Marija Petrović',
       phone: '+381 64 222 3344',
       email: 'marija@lunapark.rs',
-      providerIds: ['lunapark-liman', 'lunapark-detelinara', 'lunapark-ketering'],
+      providerIds: ['lunapark-detelinara', 'lunapark-ketering'],
     },
     {
       id: OWNER_DRAGAN,
@@ -104,8 +112,8 @@ export function buildSeed(today = todayIso()): DemoState {
     reviews: [...adminReviews(today), ...reviews],
     subscriptions: [
       {
-        ownerId: OWNER_MARIJA,
-        providerId: 'lunapark-liman',
+        ownerId: OWNER_LOOMPA,
+        providerId: 'loompa-land',
         plan: 'pro-monthly',
         until: addDays(today, 5),
         autoRenew: false,
@@ -133,6 +141,14 @@ export function buildSeed(today = todayIso()): DemoState {
         ],
       },
       {
+        ownerId: OWNER_MARIJA,
+        providerId: 'lunapark-detelinara',
+        plan: 'pro-yearly',
+        until: addDays(today, 140),
+        autoRenew: true,
+        invoices: [],
+      },
+      {
         ownerId: OWNER_DRAGAN,
         providerId: 'igraonica-baloncic',
         plan: 'trial',
@@ -150,8 +166,8 @@ export function buildSeed(today = todayIso()): DemoState {
     searchMisses: SEARCH_MISSES,
     session: {
       role: 'parent',
-      ownerId: OWNER_MARIJA,
-      activeProviderId: 'lunapark-liman',
+      ownerId: OWNER_LOOMPA,
+      activeProviderId: 'loompa-land',
       ownerSignedIn: true,
       favorites: ['kuca-cuda', 'igraonica-carolija'],
     },

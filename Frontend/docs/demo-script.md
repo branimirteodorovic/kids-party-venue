@@ -19,11 +19,12 @@ The switcher can jump to any role or screen at any point, so you can skip parts 
 Role: **Roditelj**.
 
 1. **Home**: pick **next** weekend's chip (this weekend's free slots are kept for part 3), set the
-   number of kids, choose a neighborhood (Liman), then tap **Pronađi**.
+   number of kids, choose a neighborhood (Adice), then tap **Pronađi**.
 2. **Results**: only venues with a free slot that day are listed, with prices, ratings and the map.
    Point out the filters (Dvorište, Parking, Klima) and the price pins on the map.
-3. Open **Lunapark Liman** (Marija's venue, so the inquiry reaches her in part 2): photos,
-   packages, the rules and deposit terms, reviews, and the free slots for the chosen day.
+3. Open **Loompa Land** (the venue you are pitching to, with photos from their own gallery, so
+   the inquiry reaches their panel in part 2): photos, packages, the rules and deposit terms,
+   reviews, and the free slots for the chosen day. The packages and prices are made up; say so.
 4. Tap a slot, then **Pošalji upit**. Go through the 3 steps (package and extras, child's name and
    age, phone with the SMS code) and send.
 5. The confirmation leads to the **tracking page**: "Čeka odgovor rođendaonice".
@@ -32,8 +33,7 @@ Point to make: the parent sees real free slots and a clear price before asking. 
 
 ## 2. The owner answers (4 min)
 
-Switcher: **Vlasnik** (Marija, who owns Lunapark Liman, Lunapark Detelinara and Lunapark ketering;
-the panel opens on Lunapark Liman).
+Switcher: **Vlasnik** (the Loompa Land account; the panel opens on Loompa Land).
 
 1. **Panel home**: the new inquiry is under "Čeka vaš odgovor", marked "Novi upit · upravo". The
    list is sorted by answer deadline, so it comes last.
@@ -51,9 +51,8 @@ diary.
 
 Still as **Vlasnik**.
 
-1. **Panel home**: the card says how many slots are still free this weekend (after a fresh reset,
-   "3 slobodna termina ovog vikenda"). Tap **Napravi last minute ponudu**. The calendar opens with
-   this weekend's free slots already picked.
+1. **Panel home**: the card says how many slots are still free this weekend. Tap **Napravi last
+   minute ponudu**. The calendar opens with this weekend's free slots already picked.
 2. Leave one Saturday slot picked, tap **Dalje**, choose **−20%** and show the preview: the
    price parents will see, with the regular price crossed out. Tap **Objavi ponudu**.
 3. Switcher: **Roditelj** → **Početna**. The slot is in "Last minute ovog vikenda u Novom Sadu".
@@ -93,9 +92,9 @@ Still as **Vlasnik**:
    as they are. **Pošalji na proveru** at the end.
 3. Switcher → **Admin portala** → **Na proveri**: the new profile is in the queue. **Odobri i
    objavi**, and it appears on the public neighborhood page right away.
-4. Also in the queue: **Lunapark Liman** with highlighted changes (old and new cover, word-level
-   changes in the description). Show **Vrati Mariji** with a comment. As **Vlasnik**, switch the
-   panel back to Lunapark Liman (the wizard left it on the new venue), open **Profil**, and show
+4. Also in the queue: **Loompa Land** with highlighted changes (old and new cover, word-level
+   changes in the description). Show **Vrati vlasniku** with a comment. As **Vlasnik**, switch the
+   panel back to Loompa Land (the wizard left it on the new venue), open **Profil**, and show
    the banner with the comment and "Pošalji izmene ponovo".
 
 ## 6. Extras for parents, if there is time (2 min)

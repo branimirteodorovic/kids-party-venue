@@ -48,3 +48,6 @@ luk-balona.webp  https://images.unsplash.com/photo-1756621716318-9eec89d42715
 tematski-sto.webp https://images.unsplash.com/photo-1770802898203-7db83df3c438
 torta-jednorog.webp https://images.unsplash.com/photo-1557164158-11e97f2bb220
 lavirint-3.webp  https://images.unsplash.com/photo-1751235641041-d5037f5ceb87
+
+Loompa Land photos (loompa-*.webp) are from the venue's own gallery at
+https://www.igraonica-novisad.com/galerija, used only in this local demo for the pitch to them.

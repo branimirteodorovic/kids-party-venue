@@ -198,13 +198,13 @@ export class DemoSwitcher {
       case 'admin':
         return [
           { label: 'Pregled', link: '/admin' },
-          { label: 'Na proveri: Lunapark Liman', link: '/admin/na-proveri/lunapark-liman' },
+          { label: 'Na proveri: Loompa Land', link: '/admin/na-proveri/loompa-land' },
           { label: 'Ponuđači', link: '/admin/ponudjaci' },
           {
             label: 'Pozivnice: Ketering Kod Bake',
             link: '/admin/ponudjaci/ketering-kod-bake/pozivnice',
           },
-          { label: 'Istorija izmena', link: '/admin/ponudjaci/lunapark-liman/istorija' },
+          { label: 'Istorija izmena', link: '/admin/ponudjaci/loompa-land/istorija' },
           { label: 'Akcije: sakrij profil', link: '/admin/ponudjaci/igraonica-zabac/akcije' },
           {
             label: 'Novi ponuđač → pozivnica',
@@ -227,22 +227,22 @@ export class DemoSwitcher {
             link: '/pretraga',
             query: { grad: 'novi-sad', ponude: '1' },
           },
-          { label: 'Profil: Lunapark Liman', link: '/prostor/lunapark-liman' },
+          { label: 'Profil: Loompa Land', link: '/prostor/loompa-land' },
           { label: 'Profil: Igraonica Balončić', link: '/prostor/igraonica-baloncic' },
           { label: 'Moje proslave', link: '/moje-proslave' },
-          { label: 'Rođendaonice na Limanu', link: '/rodjendaonice/novi-sad/liman' },
+          { label: 'Rođendaonice na Adicama', link: '/rodjendaonice/novi-sad/adice' },
           {
             label: 'Uporedi 3 rođendaonice',
             link: '/uporedi',
             run: () =>
-              this.compare.set(['lunapark-liman', 'igraonica-baloncic', 'mali-svet-detelinara']),
+              this.compare.set(['loompa-land', 'igraonica-baloncic', 'mali-svet-detelinara']),
           },
           ...this.reviewJump(),
           { label: 'Plan proslave', link: '/plan' },
           ...this.planJumps(),
           ...this.changeJumps(),
           ...this.accountJumps(),
-          { label: 'Kalendar na sajtu rođendaonice', link: '/k/lunapark-liman' },
+          { label: 'Kalendar na sajtu rođendaonice', link: '/k/loompa-land' },
           { label: 'Za ponuđače', link: '/za-ponudjace' },
           { label: 'Prijava nove rođendaonice', link: '/registracija' },
         ];

@@ -152,7 +152,7 @@ type Stage = 'plan' | 'card' | 'done' | 'failed';
               ><input
                 class="h-14 rounded-md border-[1.5px] border-border-input px-4"
                 autocomplete="off"
-                value="Marija Petrović"
+                value="Loompa Land"
             /></label>
             <button
               type="submit"

@@ -133,35 +133,35 @@ export function applyAdminSeed(
     p.admin = claimed(p, today, owner);
   }
 
-  // Lunapark Liman: Marija sent the description and cover photo again after a return.
-  const lunapark = byId('lunapark-liman');
+  // Loompa Land: the owner sent the description and cover photo again after a return.
+  const loompa = byId('loompa-land');
   const returnedAt = timestampAt(addDays(today, -2), 9, 40);
-  lunapark.changes = [
+  loompa.changes = [
     {
       section: 'Slike',
       field: 'cover',
       label: 'Naslovna slika',
-      photos: [withPhoto({ label: 'Lavirint na tri nivoa', tone: 'accent' })],
+      photos: [{ label: 'Glavna sala', tone: 'accent', url: 'demo/photos/loompa-sala-2.webp' }],
       beforeNote: 'mutna',
     },
     {
       section: 'Osnovno',
       field: 'tagline',
       label: 'Opis',
-      // Compared with what Marija sent the first time.
-      before: `${lunapark.tagline} Roditelji čekaju u kafiću. Pozovite 063 555 0101!`,
-      after: `${lunapark.tagline} Roditelji čekaju u kafiću uz pogled na decu.`,
+      // Compared with what the owner sent the first time.
+      before: `${loompa.tagline} Roditelji čekaju u kafiću. Pozovite 063 555 0101!`,
+      after: `${loompa.tagline} Roditelji čekaju u kafiću uz pogled na decu.`,
     },
   ];
-  lunapark.pendingChanges = 2;
-  lunapark.resubmitted = true;
-  lunapark.submittedAt = minutesAgo(20);
-  lunapark.admin!.lastActiveAt = minutesAgo(20);
-  lunapark.admin!.history = [
+  loompa.pendingChanges = 2;
+  loompa.resubmitted = true;
+  loompa.submittedAt = minutesAgo(20);
+  loompa.admin!.lastActiveAt = minutesAgo(20);
+  loompa.admin!.history = [
     {
       id: 'll-v6',
       at: minutesAgo(20),
-      by: 'Marija',
+      by: 'Loompa Land',
       role: 'owner',
       summary: 'Opis, naslovna slika',
       outcome: 'waiting',
@@ -178,7 +178,7 @@ export function applyAdminSeed(
     {
       id: 'll-v4',
       at: timestampAt(addDays(today, -7), 9, 5),
-      by: 'Marija',
+      by: 'Loompa Land',
       role: 'owner',
       summary: 'Paketi: cena',
       outcome: 'published',
@@ -445,7 +445,7 @@ export function adminReviews(today: string): Review[] {
   return [
     r(
       'ar-jelena',
-      'lunapark-liman',
+      'loompa-land',
       'Jelena M.',
       10,
       5,

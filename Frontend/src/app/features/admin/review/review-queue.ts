@@ -98,7 +98,9 @@ export class ReviewQueue {
     () => this.selected()?.provider.admin?.ownerName ?? 'Vlasnik',
   );
   protected readonly returnLabel = computed(() =>
-    this.owner() === 'Vlasnik' ? 'Vrati vlasniku' : `Vrati ${dative(this.owner())}`,
+    this.owner() === 'Vlasnik' || this.owner().includes(' ')
+      ? 'Vrati vlasniku'
+      : `Vrati ${dative(this.owner())}`,
   );
   protected readonly contact = computed(() => {
     const a = this.selected()?.provider.admin;

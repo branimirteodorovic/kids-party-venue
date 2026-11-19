@@ -91,7 +91,9 @@ export class ReturnForm {
     return [{ section: this.start(), text: '' }];
   });
   protected readonly submitLabel = computed(() =>
-    this.owner() === 'Vlasnik' ? 'Vrati vlasniku' : `Vrati ${dative(this.owner())}`,
+    this.owner() === 'Vlasnik' || this.owner().includes(' ')
+      ? 'Vrati vlasniku'
+      : `Vrati ${dative(this.owner())}`,
   );
 
   protected placeholder(s: ReviewSection): string {
