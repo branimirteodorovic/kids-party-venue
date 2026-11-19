@@ -153,6 +153,8 @@ export class CalendarPage {
   protected readonly selecting = signal(false);
   protected readonly picked = signal<string[]>([]);
   protected readonly lmOpen = signal(false);
+  /** Coming from the panel home's weekend card: only this weekend's days are listed at first. */
+  protected readonly weekendOnly = signal(false);
   protected readonly lmSlots = signal<PickedSlot[]>([]);
   protected readonly lockOpen = signal(false);
 
@@ -171,6 +173,11 @@ export class CalendarPage {
       }))
       .filter((d) => d.slots.length);
   });
+  protected readonly shownDays = computed(() => {
+    if (!this.weekendOnly()) return this.windowDays();
+    const weekend = thisWeekend(this.today);
+    return this.windowDays().filter((d) => weekend.includes(d.date));
+  });
   protected readonly pickedLabel = computed(() => this.slotLabel(this.picked().length));
   protected readonly windowLabel = computed(() => this.short(this.lastDay));
 
@@ -188,6 +195,7 @@ export class CalendarPage {
                     d.slots.filter((s) => this.offerOf(s)?.kind !== 'lastMinute').map((s) => s.id),
                   )
               : [],
+            mode === 'vikend',
           );
           this.router.navigate([], { queryParams: {}, replaceUrl: true });
         });
@@ -231,12 +239,13 @@ export class CalendarPage {
     return this.windowDays().some((d) => d.slots.some((x) => x.id === s.id));
   }
 
-  protected startLastMinute(preselect: string[] = []) {
+  protected startLastMinute(preselect: string[] = [], weekendOnly = false) {
     if (!this.canOffer()) {
       this.lockOpen.set(true);
       return;
     }
     this.picked.set(preselect);
+    this.weekendOnly.set(weekendOnly);
     this.selecting.set(true);
     this.slotOpen.set(false);
   }

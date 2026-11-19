@@ -52,7 +52,8 @@ diary.
 Still as **Vlasnik**.
 
 1. **Panel home**: the card says how many slots are still free this weekend. Tap **Napravi last
-   minute ponudu**. The calendar opens with this weekend's free slots already picked.
+   minute ponudu**. A page with only this weekend's free slots opens, all of them already picked
+   (**Prikaži i ostale dane** adds the rest of the week).
 2. Leave one Saturday slot picked, tap **Dalje**, choose **−20%** and show the preview: the
    price parents will see, with the regular price crossed out. Tap **Objavi ponudu**.
 3. Switcher: **Roditelj** → **Početna**. The slot is in "Last minute ovog vikenda u Novom Sadu".

@@ -3,84 +3,96 @@
 >
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h1 class="text-[28px] leading-[34px] desktop:text-[32px] desktop:leading-10">Kalendar</h1>
+      <h1 class="text-[28px] leading-[34px] desktop:text-[32px] desktop:leading-10">
+        {{ selecting() ? 'Last minute ponuda' : 'Kalendar' }}
+      </h1>
       <span class="text-caption text-text-muted">{{ provider().name }}</span>
     </div>
-    <div class="flex flex-wrap items-center gap-2 tablet:justify-end">
-      <a
-        routerLink="/panel/kalendar/podesavanje"
-        class="inline-flex min-h-11 items-center gap-1 px-1 font-bold"
-        ><app-icon name="pencil" [size]="18" />Izmeni raspored</a
-      >
-      <button
-        type="button"
-        class="inline-flex h-11 items-center gap-1.5 rounded-md border-[1.5px] border-accent-200 bg-accent-50 px-3 font-bold text-accent-800 hover:bg-accent-100"
-        [attr.aria-pressed]="selecting()"
-        (click)="selecting() ? selecting.set(false) : startLastMinute()"
-      >
-        <app-icon name="zap" [size]="18" />Last minute
-        @if (!canOffer()) {
-          <app-icon name="lock" [size]="16" class="text-accent-700" />
-        }
-      </button>
-      <button
-        type="button"
-        class="inline-flex h-11 items-center gap-1.5 rounded-md border-[1.5px] border-primary-200 bg-surface px-3 font-bold text-primary-800 hover:bg-primary-50"
-        (click)="openPeriod()"
-      >
-        <app-icon name="lock" [size]="18" />Zatvori period
-      </button>
-    </div>
+    @if (!selecting()) {
+      <div class="flex flex-wrap items-center gap-2 tablet:justify-end">
+        <a
+          routerLink="/panel/kalendar/podesavanje"
+          class="inline-flex min-h-11 items-center gap-1 px-1 font-bold"
+          ><app-icon name="pencil" [size]="18" />Izmeni raspored</a
+        >
+        <button
+          type="button"
+          class="inline-flex h-11 items-center gap-1.5 rounded-md border-[1.5px] border-accent-200 bg-accent-50 px-3 font-bold text-accent-800 hover:bg-accent-100"
+          [attr.aria-pressed]="selecting()"
+          (click)="selecting() ? selecting.set(false) : startLastMinute()"
+        >
+          <app-icon name="zap" [size]="18" />Last minute
+          @if (!canOffer()) {
+            <app-icon name="lock" [size]="16" class="text-accent-700" />
+          }
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-11 items-center gap-1.5 rounded-md border-[1.5px] border-primary-200 bg-surface px-3 font-bold text-primary-800 hover:bg-primary-50"
+          (click)="openPeriod()"
+        >
+          <app-icon name="lock" [size]="18" />Zatvori period
+        </button>
+      </div>
+    }
   </div>
 
-  <div class="grid gap-6 desktop:grid-cols-[360px_1fr] desktop:items-start">
-    <!-- Month (desktop) -->
-    <div
-      class="hidden flex-col gap-3 rounded-lg border border-border bg-surface p-4 desktop:sticky desktop:top-6 desktop:flex"
-    >
-      <app-month-calendar
-        [value]="date()"
-        (valueChange)="date.set($event ?? date())"
-        [availability]="monthAvailability()"
-        [minDate]="'2000-01-01'"
-        [showLegend]="false"
-        allowFull
-      />
-      <button
-        type="button"
-        class="flex h-12 items-center justify-center gap-2 rounded-md bg-ink font-bold text-white hover:bg-ink-soft"
-        (click)="bookDate.set(date()); bookOpen.set(true)"
+  <div
+    class="grid gap-6 desktop:items-start"
+    [class]="selecting() ? 'w-full max-w-[760px]' : 'desktop:grid-cols-[360px_1fr]'"
+  >
+    <!-- Month (desktop), hidden while picking slots for an offer -->
+    @if (!selecting()) {
+      <div
+        class="hidden flex-col gap-3 rounded-lg border border-border bg-surface p-4 desktop:sticky desktop:top-6 desktop:flex"
       >
-        <app-icon name="plus" [size]="20" />Zauzmi termin
-      </button>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-2 pt-1">
-        @for (l of legend; track l.kind) {
-          <span class="flex items-center gap-2 text-caption">
-            <span class="size-[22px] shrink-0 rounded-[6px]" [class]="l.box"></span>
-            <span class="inline-flex items-center gap-1 font-bold" [class]="l.tone"
-              ><app-icon [name]="l.icon" [size]="14" />{{
-                l.kind === 'held' ? 'Zadržano' : l.kind === 'manual' ? 'Ručno' : l.label
-              }}</span
-            >
-          </span>
-        }
+        <app-month-calendar
+          [value]="date()"
+          (valueChange)="date.set($event ?? date())"
+          [availability]="monthAvailability()"
+          [minDate]="'2000-01-01'"
+          [showLegend]="false"
+          allowFull
+        />
+        <button
+          type="button"
+          class="flex h-12 items-center justify-center gap-2 rounded-md bg-ink font-bold text-white hover:bg-ink-soft"
+          (click)="bookDate.set(date()); bookOpen.set(true)"
+        >
+          <app-icon name="plus" [size]="20" />Zauzmi termin
+        </button>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-2 pt-1">
+          @for (l of legend; track l.kind) {
+            <span class="flex items-center gap-2 text-caption">
+              <span class="size-[22px] shrink-0 rounded-[6px]" [class]="l.box"></span>
+              <span class="inline-flex items-center gap-1 font-bold" [class]="l.tone"
+                ><app-icon [name]="l.icon" [size]="14" />{{
+                  l.kind === 'held' ? 'Zadržano' : l.kind === 'manual' ? 'Ručno' : l.label
+                }}</span
+              >
+            </span>
+          }
+        </div>
       </div>
-    </div>
+    }
 
     <div class="flex min-w-0 flex-col gap-3.5">
       @if (selecting()) {
         <div class="flex items-start gap-3 rounded-lg border border-accent-200 bg-accent-50 p-4">
           <app-icon name="zap" [size]="22" class="mt-0.5 shrink-0 text-accent-700" />
           <span class="flex flex-1 flex-col gap-0.5">
-            <strong class="text-body-lg">Last minute ponuda</strong>
             <span class="text-text-secondary"
-              >Izaberite slobodne termine do {{ windowLabel() }} i dajte im popust. Roditelji ih
-              vide na početnoj strani i u pretrazi.</span
+              >{{
+                weekendOnly()
+                  ? 'Slobodni termini ovog vikenda su već izabrani. Uklonite one koje ne želite, pa dajte popust.'
+                  : 'Izaberite slobodne termine do ' + windowLabel() + ' i dajte im popust.'
+              }}
+              Roditelji ih vide na početnoj strani i u pretrazi.</span
             >
           </span>
         </div>
         <div class="flex flex-col gap-4">
-          @for (d of windowDays(); track d.date) {
+          @for (d of shownDays(); track d.date) {
             <section class="flex flex-col gap-2" [attr.aria-label]="long(d.date)">
               <h2 class="font-sans text-label font-bold">{{ short(d.date) }}</h2>
               <div class="grid gap-2 tablet:grid-cols-2">
@@ -126,6 +138,15 @@
             <p class="rounded-lg bg-surface-muted px-4 py-6 text-center text-text-secondary">
               Nema slobodnih termina u narednih 7 dana.
             </p>
+          }
+          @if (shownDays().length < windowDays().length) {
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center gap-1 self-start font-bold text-primary-700"
+              (click)="weekendOnly.set(false)"
+            >
+              <app-icon name="plus" [size]="18" />Prikaži i ostale dane do {{ windowLabel() }}
+            </button>
           }
         </div>
         <div
