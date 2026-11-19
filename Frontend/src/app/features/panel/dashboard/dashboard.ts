@@ -76,7 +76,7 @@ const LM_SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
             [heading]="'Pretplata ističe za ' + subscriptionDays() + ' dana'"
           >
             Posle {{ subscriptionUntil() }} prelazite na besplatni plan. Roditelji vas i dalje vide
-            i šalju upite, ali gubite kalendar, statistiku i ostale napredne funkcije.
+            i šalju upite, ali gubite ponude, statistiku i ostale napredne funkcije.
             <a
               bannerActions
               routerLink="/panel/pretplata"

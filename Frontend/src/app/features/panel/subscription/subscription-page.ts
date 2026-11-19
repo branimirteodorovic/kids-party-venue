@@ -19,7 +19,8 @@ import { chance } from '../../../demo/seed/random';
 const FEATURES = [
   { label: 'Profil sa slikama, paketima i cenama', free: true },
   { label: 'Upiti od roditelja', free: true },
-  { label: 'Kalendar i slobodni termini u pretrazi', free: false },
+  { label: 'Kalendar i slobodni termini u pretrazi', free: true },
+  { label: 'Last minute i posebne ponude', free: false },
   { label: 'Kalendar za vaš sajt', free: false },
   { label: 'Statistika: koliko vas gleda i šalje upite', free: false },
   { label: 'Predlozi za poboljšanje profila', free: false },
