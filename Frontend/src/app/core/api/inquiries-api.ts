@@ -18,6 +18,7 @@ export interface NewInquiry {
   adults: number;
   childName: string;
   childAge: number;
+  birthday?: string;
   parentName: string;
   parentPhone: string;
   email?: string;
@@ -73,6 +74,7 @@ export class InquiriesApi {
       adults: input.adults,
       childName: input.childName,
       childAge: input.childAge,
+      birthday: input.birthday,
       parentName: input.parentName,
       parentPhone: input.parentPhone,
       message: input.message,

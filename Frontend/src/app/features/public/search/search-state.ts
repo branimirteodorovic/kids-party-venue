@@ -12,6 +12,8 @@ export interface SearchCriteria {
   date?: string;
   dateTo?: string;
   time: TimeOfDay;
+  /** The child's birthday: a weekday birthday lets us suggest cheaper days before the party. */
+  birthday?: string;
   kids: number;
   adults: number;
   districtIds: string[];
@@ -93,6 +95,7 @@ export class SearchState {
       grad: city?.slug,
       datum: c.date || undefined,
       do: c.dateTo || undefined,
+      rodjendan: c.birthday || undefined,
       vreme: TIME_TO_URL[c.time] || undefined,
       deca: c.kids,
       odrasli: c.adults || undefined,
@@ -121,6 +124,7 @@ export class SearchState {
       cityId: city.id,
       date: q['datum'] || undefined,
       dateTo: q['do'] || undefined,
+      birthday: q['rodjendan'] || undefined,
       time,
       kids: Number(q['deca']) || this.criteria().kids,
       adults: q['odrasli'] != null ? Number(q['odrasli']) : this.criteria().adults,

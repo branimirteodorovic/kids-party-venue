@@ -230,6 +230,44 @@
               icon="calendar-x"
             />
           }
+          @if (suggestion(); as s) {
+            <div
+              class="flex flex-col gap-3 rounded-lg border border-primary-200 bg-primary-50 p-4 tablet:flex-row tablet:items-center"
+            >
+              <app-icon name="tag" [size]="22" class="hidden text-primary-600 tablet:inline-flex" />
+              <span class="flex flex-1 flex-col">
+                <strong class="text-primary-900"
+                  >{{ onDay(s.date) }} isti paket {{ din(s.saving) }} jeftinije</strong
+                >
+                <span class="text-[15px] text-text-secondary"
+                  >Rođendan je {{ weekdayShort(birthday()!) }} {{ dayMonth(birthday()!) }}, a radnim
+                  danom do proslave ima slobodnih termina sa popustom.</span
+                >
+              </span>
+              <button
+                type="button"
+                class="inline-flex min-h-12 items-center justify-center rounded-md border-[1.5px] border-primary-600 bg-surface px-4 font-bold text-primary-700 hover:bg-primary-100"
+                (click)="pickSuggestion(s)"
+              >
+                Izaberi {{ weekdayShort(s.date) }} {{ dayMonth(s.date) }} u {{ s.start }}
+              </button>
+            </div>
+          }
+          <p class="flex flex-wrap items-center gap-x-1.5 text-[15px] text-text-secondary">
+            <app-icon name="cake" [size]="18" />
+            @if (birthday(); as b) {
+              Rođendan deteta: {{ weekdayShort(b) }} {{ dayMonth(b) }}
+            } @else {
+              Rođendan je radnim danom?
+            }
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center font-semibold text-primary-600 hover:underline"
+              (click)="birthdayOpen.set(true)"
+            >
+              {{ birthday() ? 'Promeni' : 'Unesite datum' }}
+            </button>
+          </p>
         </section>
 
         <!-- Packages -->
@@ -787,6 +825,19 @@
       (click)="calendarOpen.set(false)"
     >
       Prikaži termine za {{ short(date()) }}
+    </button>
+  </app-sheet>
+
+  <!-- Child's birthday -->
+  <app-sheet [(open)]="birthdayOpen" heading="Kada je rođendan?" variant="bottom">
+    <app-birthday-field labelId="vp-birthday" [(value)]="birthdayDraft" />
+    <button
+      sheetFooter
+      type="button"
+      class="h-14 w-full rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+      (click)="saveBirthday()"
+    >
+      Sačuvaj
     </button>
   </app-sheet>
 } @else {

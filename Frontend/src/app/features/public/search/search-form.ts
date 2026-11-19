@@ -217,7 +217,7 @@ export class SearchForm {
 
   protected readonly when = computed(() => {
     const c = this.state.criteria();
-    return { date: c.date, dateTo: c.dateTo, time: c.time };
+    return { date: c.date, dateTo: c.dateTo, time: c.time, birthday: c.birthday };
   });
   protected readonly kids = computed(() => this.state.criteria().kids);
 
@@ -240,7 +240,12 @@ export class SearchForm {
   }
 
   protected pickDate(choice: DateChoice) {
-    this.state.update({ date: choice.date, dateTo: choice.dateTo, time: choice.time });
+    this.state.update({
+      date: choice.date,
+      dateTo: choice.dateTo,
+      time: choice.time,
+      birthday: choice.birthday,
+    });
   }
 
   protected search(event: Event) {

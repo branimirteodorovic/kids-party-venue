@@ -123,16 +123,17 @@ export class AccountApi {
     );
   }
 
-  /** Children named in the parent's inquiries; the party date stands in for the birthday. */
+  /** Children named in the parent's inquiries, on their birthday or else the party date. */
   private kidsFromParties(): ChildProfile[] {
     const seen = new Map<string, ChildProfile>();
     for (const q of [...this.parties()].sort((a, b) => b.date.localeCompare(a.date))) {
       if (!q.childName || q.childName === 'Slavljenik' || seen.has(q.childName)) continue;
-      const year = Number(q.date.slice(0, 4)) - q.childAge;
+      const day = q.birthday ?? q.date;
+      const year = Number(day.slice(0, 4)) - q.childAge;
       seen.set(q.childName, {
         id: newId('kid'),
         name: q.childName,
-        born: `${year}${q.date.slice(4)}`,
+        born: `${year}${day.slice(4)}`,
       });
     }
     return [...seen.values()];

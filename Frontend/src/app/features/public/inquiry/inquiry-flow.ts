@@ -13,6 +13,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
 import { InquiriesApi } from '../../../core/api/inquiries-api';
+import { SearchState } from '../search/search-state';
 import { Inquiry } from '../../../core/models';
 import { packageOf } from '../../../core/domain/pricing';
 import { quoteWithOffers } from '../../../core/domain/offers';
@@ -84,6 +85,7 @@ export class InquiryFlow implements OnDestroy {
   private readonly api = inject(InquiriesApi);
   private readonly offers = inject(OffersApi);
   private readonly router = inject(Router);
+  private readonly search = inject(SearchState);
 
   protected readonly steps = STEPS;
   protected readonly step = signal<Step>(0);
@@ -106,6 +108,11 @@ export class InquiryFlow implements OnDestroy {
   );
   protected readonly childAge = signal<number | undefined>(undefined);
   protected readonly childName = signal('');
+  /** From the search, if it belongs to this party: on or up to two weeks before it. */
+  private readonly birthday = computed(() => {
+    const b = this.search.criteria().birthday;
+    return b && b <= this.date() && b >= addDays(this.date(), -14) ? b : undefined;
+  });
   protected readonly message = signal('');
   protected readonly ageError = signal(false);
 
@@ -278,6 +285,7 @@ export class InquiryFlow implements OnDestroy {
       adults: this.adults(),
       childName: this.childName().trim() || 'Slavljenik',
       childAge: this.childAge() ?? 6,
+      birthday: this.birthday(),
       parentName: this.parentName().trim(),
       parentPhone: this.phone(),
       email: this.email() || undefined,

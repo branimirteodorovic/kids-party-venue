@@ -437,6 +437,8 @@ export interface Inquiry {
   adults: number;
   childName: string;
   childAge: number;
+  /** The child's birthday, when the parent gave it. For reminders only; the provider never sees it. */
+  birthday?: string;
   parentName: string;
   parentPhone: string;
   message?: string;

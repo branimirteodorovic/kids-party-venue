@@ -63,6 +63,8 @@ import { CATEGORY_META } from '../../../core/models';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ProviderReviews } from './provider-reviews';
 import { AddToPlan } from '../plan/add-to-plan';
+import { BirthdayField } from '../search/birthday-field';
+import { partyDateFor, WeekdaySuggestion, weekdaySuggestion } from '../../../core/domain/birthday';
 
 const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
 
@@ -86,6 +88,7 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
     ProviderReviews,
     AddToPlan,
     OfferBadge,
+    BirthdayField,
   ],
   templateUrl: './venue-profile.html',
 })
@@ -120,6 +123,10 @@ export class VenueProfile {
     this.session.favorites().includes(this.provider()?.id ?? ''),
   );
   protected readonly calendarOpen = signal(false);
+  protected readonly birthdayOpen = signal(false);
+  protected readonly birthday = computed(() => this.search.criteria().birthday);
+  /** The birthday being edited in the sheet; saved only on "Sačuvaj". */
+  protected readonly birthdayDraft = linkedSignal(() => this.birthday());
 
   // ── Booking choices ────────────────────────────────────────────────────
   protected readonly date = linkedSignal<string>(() => {
@@ -225,6 +232,25 @@ export class VenueProfile {
   protected readonly selectedSlot = computed(() =>
     this.slots().find((s) => s.id === this.slotId()),
   );
+
+  /** "U četvrtak isti paket 4.000 din jeftinije": only for a weekday birthday before the party. */
+  protected readonly suggestion = computed(() => {
+    const p = this.provider();
+    return p
+      ? weekdaySuggestion({
+          provider: p,
+          packageId: this.packageId(),
+          kids: this.kids(),
+          adults: this.adults(),
+          extraIds: this.extras(),
+          offers: this.liveOffers(),
+          data: this.store.availability(),
+          birthday: this.birthday(),
+          date: this.date(),
+          start: this.selectedSlot()?.start,
+        })
+      : undefined;
+  });
 
   protected readonly calendarAvailability = computed<Record<string, DayAvailability>>(() => {
     const p = this.provider();
@@ -334,6 +360,13 @@ export class VenueProfile {
   protected range = formatTimeRange;
   protected short = formatShort;
   protected on = formatOn;
+  protected weekdayShort = weekdayShort;
+  /** "U četvrtak 26.11." */
+  protected onDay(iso: string) {
+    const text = formatOn(iso).replace(',', '');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+  protected dayMonth = formatDayMonth;
   protected reviewLabel(n: number) {
     return pluralSr(n, REVIEW_FORMS);
   }
@@ -378,6 +411,18 @@ export class VenueProfile {
   protected useOffer(o: Offer) {
     if (o.packageId) this.packageId.set(o.packageId);
     document.getElementById('termini')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  protected pickSuggestion(s: WeekdaySuggestion) {
+    this.pickOfferSlot({ date: s.date, start: s.start });
+  }
+
+  /** A new birthday moves the party to that day, like in the search. */
+  protected saveBirthday() {
+    const birthday = this.birthdayDraft();
+    this.search.update({ birthday });
+    if (birthday) this.pickDay(partyDateFor(birthday));
+    this.birthdayOpen.set(false);
   }
 
   protected pickDay(iso: string) {

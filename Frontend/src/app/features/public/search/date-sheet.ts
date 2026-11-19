@@ -23,20 +23,29 @@ import {
   todayIso,
 } from '../../../shared/util/dates';
 import { weekendLabel } from './search-state';
+import { BirthdayField } from './birthday-field';
+import { partyDateFor } from '../../../core/domain/birthday';
 
 export interface DateChoice {
   date: string;
   dateTo?: string;
   time: TimeOfDay;
+  birthday?: string;
 }
 
-/** "Kada je proslava?" One day or a few days, plus the part of the day. */
+/** "Kada je proslava?" The child's birthday, one day or a few days, and the part of the day. */
 @Component({
   selector: 'app-date-sheet',
-  imports: [Sheet, MonthCalendar, Icon, Chip],
+  imports: [Sheet, MonthCalendar, Icon, Chip, BirthdayField],
   template: `
     <app-sheet [(open)]="open" heading="Kada je proslava?" variant="bottom">
       <div class="flex flex-col gap-2 desktop:gap-3">
+        <app-birthday-field
+          labelId="date-sheet-birthday"
+          [value]="birthday()"
+          (valueChange)="setBirthday($event)"
+        />
+        <span class="pt-2 font-semibold">Dan proslave</span>
         <div
           role="radiogroup"
           aria-label="Jedan dan ili više dana"
@@ -152,6 +161,7 @@ export class DateSheet {
   protected readonly date = signal<string | undefined>(undefined);
   protected readonly dateTo = signal<string | undefined>(undefined);
   protected readonly time = signal<TimeOfDay>('any');
+  protected readonly birthday = signal<string | undefined>(undefined);
 
   private readonly firstSaturday = nextWeekday(todayIso(), 5, false);
   protected readonly weekends = [0, 7, 14].map((d) => addDays(this.firstSaturday, d));
@@ -186,12 +196,21 @@ export class DateSheet {
     effect(() => {
       if (this.open()) {
         const init = untracked(this.initial);
-        this.date.set(init.date);
+        this.date.set(init.date ?? (init.birthday && partyDateFor(init.birthday)));
         this.dateTo.set(init.dateTo);
         this.time.set(init.time ?? 'any');
         this.mode.set(init.dateTo ? 'range' : 'single');
+        this.birthday.set(init.birthday);
       }
     });
+  }
+
+  /** A new birthday moves the party to that day; the parent can still pick another. */
+  protected setBirthday(birthday: string | undefined) {
+    this.birthday.set(birthday);
+    if (!birthday) return;
+    this.setMode('single');
+    this.date.set(partyDateFor(birthday));
   }
 
   protected setMode(mode: 'single' | 'range') {
@@ -220,6 +239,7 @@ export class DateSheet {
       date,
       dateTo: this.mode() === 'range' ? this.dateTo() : undefined,
       time: this.time(),
+      birthday: this.birthday(),
     });
     this.open.set(false);
   }
