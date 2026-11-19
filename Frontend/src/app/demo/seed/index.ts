@@ -31,7 +31,7 @@ import {
   SEARCH_MISSES,
 } from './admin';
 
-export const SEED_VERSION = 15;
+export const SEED_VERSION = 16;
 
 export interface DemoState {
   version: number;
@@ -115,7 +115,8 @@ export function buildSeed(today = todayIso()): DemoState {
         ownerId: OWNER_LOOMPA,
         providerId: 'loompa-land',
         plan: 'pro-monthly',
-        until: addDays(today, 5),
+        // Far enough out that the panel home opens without an expiry warning.
+        until: addDays(today, 25),
         autoRenew: false,
         invoices: [
           {
