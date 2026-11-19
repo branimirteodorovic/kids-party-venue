@@ -16,6 +16,7 @@ import { Inquiry } from '../../../core/models';
 import { InquiryStatus } from '../../../shared/domain/inquiry-status';
 import { InquiryStatusBadge } from '../../../shared/domain/inquiry-status-badge/inquiry-status-badge';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { InquiryActions } from './inquiry-actions';
 import { InquiryDetail } from './inquiry-detail';
@@ -40,7 +41,15 @@ const TABS: { id: Tab; label: string; statuses: InquiryStatus[] }[] = [
 /** /panel/upiti[/:id] — list on the left, detail on the right (tablet and desktop); one at a time on a phone. */
 @Component({
   selector: 'app-inquiries-page',
-  imports: [RouterLink, InquiryStatusBadge, Icon, EmptyState, InquiryActions, InquiryDetail],
+  imports: [
+    RouterLink,
+    InquiryStatusBadge,
+    Icon,
+    EmptyState,
+    InquiryActions,
+    InquiryDetail,
+    OfferBadge,
+  ],
   template: `
     <div class="mx-auto flex w-full max-w-[1280px] desktop:h-dvh">
       <!-- List -->
@@ -109,6 +118,9 @@ const TABS: { id: Tab; label: string; statuses: InquiryStatus[] }[] = [
                 </span>
                 <span class="flex flex-wrap items-center gap-2">
                   <app-inquiry-status-badge [status]="q.status" size="sm" />
+                  @if (q.offer) {
+                    <app-offer-badge [kind]="q.offer.kind" [label]="q.offer.label" />
+                  }
                   @if (q.status === 'New' || q.status === 'Seen') {
                     <span
                       class="text-caption font-bold"

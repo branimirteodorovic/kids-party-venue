@@ -167,6 +167,11 @@ export function formatUntil(iso: string): string {
   return `do ${WEEKDAYS_GENITIVE[wd]}, ${formatDayMonthGenitive(iso)}`;
 }
 
+/** Like formatUntil, but undefined once the day is over (a deadline that has already passed). */
+export function formatUntilOpen(iso: string, today = todayIso()): string | undefined {
+  return iso < today ? undefined : formatUntil(iso);
+}
+
 /** "u subotu, 14.11." */
 export function formatOn(iso: string): string {
   return `u ${WEEKDAYS_ACCUSATIVE[parts(iso).wd]}, ${formatDayMonth(iso)}`;

@@ -48,6 +48,14 @@ export function genitive(name: string): string {
   return first + 'a';
 }
 
+/** "Jelenu" (accusative) for "Termin je zadržan za Jelenu". */
+export function accusative(name: string): string {
+  const first = firstName(name);
+  if (/a$/.test(first)) return first.slice(0, -1) + 'u';
+  if (/o$/.test(first)) return first.slice(0, -1) + 'a';
+  return first + 'a';
+}
+
 /** "Milici" (dative) for "Pošalji poruku Milici". */
 export function dative(name: string): string {
   const first = firstName(name);

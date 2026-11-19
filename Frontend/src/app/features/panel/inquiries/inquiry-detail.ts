@@ -19,6 +19,7 @@ import {
   formatFull,
   formatShort,
   formatUntil,
+  formatUntilOpen,
   todayIso,
 } from '../../../shared/util/dates';
 import { dueText, firstName, genitive, slotLine, dative } from '../shared/panel-format';
@@ -332,16 +333,26 @@ interface QuickReply {
               <li class="flex gap-3 border-t border-surface-sunken px-3.5 py-3">
                 <app-icon name="undo-2" [size]="20" class="mt-0.5 text-success-fg" /><span
                   class="leading-[22px]"
-                  ><strong>Besplatno otkazivanje {{ until(freeCancel()) }}</strong
-                  ><br /><span class="text-caption text-text-muted"
-                    >posle toga kapara ostaje vama</span
-                  ></span
+                  ><strong>{{
+                    untilOpen(freeCancel())
+                      ? 'Besplatno otkazivanje ' + untilOpen(freeCancel())
+                      : 'Rok za besplatno otkazivanje je prošao'
+                  }}</strong
+                  ><br /><span class="text-caption text-text-muted">{{
+                    untilOpen(freeCancel())
+                      ? 'posle toga kapara ostaje vama'
+                      : 'ako roditelj otkaže, kapara ostaje vama'
+                  }}</span></span
                 >
               </li>
               <li class="flex gap-3 border-t border-surface-sunken px-3.5 py-3">
                 <app-icon name="users" [size]="20" class="mt-0.5 text-info-fg" /><span
                   class="leading-[22px]"
-                  ><strong>Izmena broja dece {{ until(changeKids()) }}</strong></span
+                  ><strong>{{
+                    untilOpen(changeKids())
+                      ? 'Izmena broja dece ' + untilOpen(changeKids())
+                      : 'Broj dece se više ne menja'
+                  }}</strong></span
                 >
               </li>
             </ul>
@@ -660,6 +671,7 @@ export class InquiryDetail {
   protected short = formatShort;
   protected full = formatFull;
   protected until = formatUntil;
+  protected untilOpen = formatUntilOpen;
   protected due = dueText;
   protected slot = slotLine;
   protected first = firstName;

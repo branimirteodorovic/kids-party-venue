@@ -10,7 +10,7 @@ import { ToastService } from '../../../shared/ui/feedback/toast';
 import { formatDin } from '../../../shared/util/format';
 import { addDays, formatShort, formatUntil, todayIso } from '../../../shared/util/dates';
 import { bankAccount } from '../../public/tracking/party-text';
-import { genitive, slotLine, firstName, dative } from '../shared/panel-format';
+import { accusative, genitive, slotLine, firstName, dative } from '../shared/panel-format';
 
 const DECLINE_REASONS = ['Termin je zauzet', 'Prevelik broj dece', 'Ne radimo tog dana', 'Drugo'];
 
@@ -248,9 +248,7 @@ export class InquiryActions {
   protected gen = genitive;
   protected first = firstName;
   protected dat = dative;
-  protected acc(name: string) {
-    return genitive(name);
-  }
+  protected acc = accusative;
   protected account(q: Inquiry) {
     const a = bankAccount(q.providerId);
     return a.slice(0, 4) + '…' + a.slice(-6);

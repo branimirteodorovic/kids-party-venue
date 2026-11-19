@@ -661,8 +661,16 @@
               ><app-icon name="undo-2" [size]="18"
             /></span>
             <span
-              ><strong>Besplatno otkazivanje {{ t.freeCancel }}</strong
-              ><br />posle toga kapara se ne vraća.</span
+              ><strong>{{
+                t.freeCancel
+                  ? 'Besplatno otkazivanje ' + t.freeCancel
+                  : 'Rok za besplatno otkazivanje je prošao'
+              }}</strong
+              ><br />{{
+                t.freeCancel
+                  ? 'posle toga kapara se ne vraća.'
+                  : 'ako otkažete, kapara se ne vraća.'
+              }}</span
             >
           </span>
           <span class="flex gap-3">
@@ -671,8 +679,10 @@
               ><app-icon name="users" [size]="18"
             /></span>
             <span
-              ><strong>Broj dece menjate {{ t.changeKids }}</strong
-              ><br />posle toga plaća se prijavljeni broj{{
+              ><strong>{{
+                t.changeKids ? 'Broj dece menjate ' + t.changeKids : 'Broj dece se više ne menja'
+              }}</strong
+              ><br />{{ t.changeKids ? 'posle toga plaća' : 'plaća' }} se prijavljeni broj{{
                 t.minKids ? ' (najmanje ' + t.minKids + ')' : ''
               }}.</span
             >

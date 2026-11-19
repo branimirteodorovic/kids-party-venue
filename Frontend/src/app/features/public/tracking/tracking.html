@@ -468,8 +468,16 @@
               <div class="flex gap-3 border-t border-surface-sunken px-4 py-3.5">
                 <app-icon name="users" [size]="22" class="mt-0.5 text-info-fg" />
                 <span class="flex-1 leading-[22px]"
-                  ><strong>Broj dece menjate {{ until(changeKidsUntil()) }}</strong
-                  ><br />posle toga plaća se prijavljeni broj</span
+                  ><strong>{{
+                    today <= changeKidsUntil()
+                      ? 'Broj dece menjate ' + until(changeKidsUntil())
+                      : 'Broj dece se više ne menja'
+                  }}</strong
+                  ><br />{{
+                    today <= changeKidsUntil()
+                      ? 'posle toga plaća se prijavljeni broj'
+                      : 'plaća se prijavljeni broj'
+                  }}</span
                 >
               </div>
             </div>

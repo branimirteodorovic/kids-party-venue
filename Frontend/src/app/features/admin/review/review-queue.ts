@@ -144,7 +144,7 @@ export class ReviewQueue {
     this.api.approve(q.provider.id);
     const owner = q.provider.admin?.ownerName;
     this.toast.show(
-      `${q.title} je ${q.kind === 'new' ? 'objavljen' : 'ažuriran'}.${owner ? ` ${owner} dobija SMS.` : ''}`,
+      `Profil „${q.title}“ je ${q.kind === 'new' ? 'objavljen' : 'ažuriran'}.${owner ? ` ${owner} dobija SMS.` : ''}`,
     );
     this.checked.set([true, true, true, false]);
     this.router.navigate(['/admin/na-proveri']);

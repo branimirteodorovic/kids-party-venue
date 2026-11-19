@@ -493,17 +493,27 @@
               </span>
               <span class="flex gap-3">
                 <app-icon name="undo-2" [size]="22" class="mt-0.5 shrink-0 text-success-fg" />
-                <span
-                  ><strong>Besplatno otkazivanje {{ t.freeCancel }}.</strong> Posle toga kapara se
-                  ne vraća.</span
-                >
+                <span>
+                  @if (t.freeCancel) {
+                    <strong>Besplatno otkazivanje {{ t.freeCancel }}.</strong> Posle toga kapara se
+                    ne vraća.
+                  } @else {
+                    <strong>Za ovaj datum rok za besplatno otkazivanje je prošao.</strong> Ako
+                    otkažete, kapara se ne vraća.
+                  }
+                </span>
               </span>
               <span class="flex gap-3">
                 <app-icon name="users" [size]="22" class="mt-0.5 shrink-0 text-info-fg" />
-                <span
-                  ><strong>Broj dece možete promeniti {{ t.changeKids }}.</strong> Posle toga plaća
-                  se broj dece koji ste prijavili.</span
-                >
+                <span>
+                  @if (t.changeKids) {
+                    <strong>Broj dece možete promeniti {{ t.changeKids }}.</strong> Posle toga plaća
+                    se broj dece koji ste prijavili.
+                  } @else {
+                    <strong>Za ovaj datum broj dece se više ne menja.</strong> Plaća se broj dece
+                    koji ste prijavili.
+                  }
+                </span>
               </span>
               <span class="flex gap-3">
                 <app-icon

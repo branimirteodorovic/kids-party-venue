@@ -37,7 +37,7 @@ import {
   addDays,
   formatDayLong,
   formatShort,
-  formatUntil,
+  formatUntilOpen,
   formatWeekdayDayMonth,
 } from '../../../shared/util/dates';
 
@@ -169,8 +169,8 @@ export class InquiryFlow implements OnDestroy {
     return {
       deposit: p.deposit.amount,
       dueDays: p.deposit.dueDays,
-      freeCancel: formatUntil(addDays(this.date(), -p.deposit.freeCancelDays)),
-      changeKids: formatUntil(addDays(this.date(), -p.deposit.changeKidsDays)),
+      freeCancel: formatUntilOpen(addDays(this.date(), -p.deposit.freeCancelDays)),
+      changeKids: formatUntilOpen(addDays(this.date(), -p.deposit.changeKidsDays)),
       minKids: this.pkg()?.pricing === 'perChild' ? this.pkg()!.minKids : undefined,
     };
   });

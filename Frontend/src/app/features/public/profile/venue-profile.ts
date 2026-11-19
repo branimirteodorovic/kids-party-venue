@@ -53,7 +53,7 @@ import {
   formatDayMonthGenitive,
   formatOn,
   formatShort,
-  formatUntil,
+  formatUntilOpen,
   formatWeekdayDayMonth,
   todayIso,
   weekday,
@@ -173,7 +173,7 @@ export class VenueProfile {
     const p = this.provider();
     if (!p) return [];
     const today = todayIso();
-    return this.liveOffers().map((o) => ({
+    const cards = this.liveOffers().map((o) => ({
       offer: o,
       label: benefitLabel(o.benefit),
       title: o.kind === 'lastMinute' ? 'Termini sa popustom' : o.title,
@@ -187,6 +187,20 @@ export class VenueProfile {
         end: p.schedule[weekday(s.date)]?.find((t) => t.start === s.start)?.end,
       })),
     }));
+    // Last-minute offers with the same discount read as one offer to a parent: one card, all slots.
+    const merged: typeof cards = [];
+    for (const c of cards) {
+      const same = merged.find(
+        (m) =>
+          c.offer.kind === 'lastMinute' && m.offer.kind === 'lastMinute' && m.label === c.label,
+      );
+      if (!same) merged.push({ ...c, slots: [...c.slots] });
+      else
+        same.slots = [...same.slots, ...c.slots].sort((a, b) =>
+          (a.date + a.start).localeCompare(b.date + b.start),
+        );
+    }
+    return merged;
   });
 
   protected readonly slots = computed<SlotOption[]>(() => {
@@ -256,8 +270,8 @@ export class VenueProfile {
     const slot = this.selectedSlot();
     return {
       forWhat: `${formatWeekdayDayMonth(d)}${slot ? ', ' + slot.start : ''}`,
-      freeCancel: formatUntil(addDays(d, -p.deposit.freeCancelDays)),
-      changeKids: formatUntil(addDays(d, -p.deposit.changeKidsDays)),
+      freeCancel: formatUntilOpen(addDays(d, -p.deposit.freeCancelDays)),
+      changeKids: formatUntilOpen(addDays(d, -p.deposit.changeKidsDays)),
       rest: (this.quote()?.total ?? 0) - p.deposit.amount,
     };
   });
