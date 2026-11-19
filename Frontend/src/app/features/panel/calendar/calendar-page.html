@@ -83,8 +83,8 @@
           <span class="flex flex-1 flex-col gap-0.5">
             <span class="text-text-secondary"
               >{{
-                weekendOnly()
-                  ? 'Slobodni termini ovog vikenda su već izabrani. Uklonite one koje ne želite, pa dajte popust.'
+                weekdaysPicked()
+                  ? 'Slobodni termini radnim danima su već izabrani. Uklonite one koje ne želite, pa dajte popust.'
                   : 'Izaberite slobodne termine do ' + windowLabel() + ' i dajte im popust.'
               }}
               Roditelji ih vide na početnoj strani i u pretrazi.</span
@@ -92,7 +92,7 @@
           </span>
         </div>
         <div class="flex flex-col gap-4">
-          @for (d of shownDays(); track d.date) {
+          @for (d of windowDays(); track d.date) {
             <section class="flex flex-col gap-2" [attr.aria-label]="long(d.date)">
               <h2 class="font-sans text-label font-bold">{{ short(d.date) }}</h2>
               <div class="grid gap-2 tablet:grid-cols-2">
@@ -138,15 +138,6 @@
             <p class="rounded-lg bg-surface-muted px-4 py-6 text-center text-text-secondary">
               Nema slobodnih termina u narednih 7 dana.
             </p>
-          }
-          @if (shownDays().length < windowDays().length) {
-            <button
-              type="button"
-              class="inline-flex min-h-11 items-center gap-1 self-start font-bold text-primary-700"
-              (click)="weekendOnly.set(false)"
-            >
-              <app-icon name="plus" [size]="18" />Prikaži i ostale dane do {{ windowLabel() }}
-            </button>
           }
         </div>
         <div

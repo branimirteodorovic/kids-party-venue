@@ -42,8 +42,8 @@ function firstOpen(
 }
 
 /**
- * Loompa Land: a last-minute offer on a Sunday slot (Saturday stays free for the pitch), a running
- * weekday offer and an ended one an inquiry was sent with.
+ * Loompa Land: a last-minute offer on a weekday slot, a running weekday offer and an ended one
+ * an inquiry was sent with.
  * Three other Novi Sad venues have offers too, so search has results.
  */
 export function buildOffers(
@@ -84,7 +84,7 @@ export function buildOffers(
     ...lastMinute(
       'of-ll-lastminute',
       PITCH_VENUE,
-      [sunday, ...later].filter(Boolean),
+      [...later, sunday].filter(Boolean),
       20,
       'percent',
       5,
@@ -128,7 +128,7 @@ export function buildOffers(
     ...lastMinute(
       'of-kuca-cuda',
       'kuca-cuda',
-      [saturday, sunday, ...later].filter(Boolean),
+      [...later, saturday, sunday].filter(Boolean),
       15,
       'percent',
       26,
@@ -136,7 +136,7 @@ export function buildOffers(
     ...lastMinute(
       'of-carolija',
       'igraonica-carolija',
-      [sunday ?? saturday, ...later],
+      [...later, sunday ?? saturday].filter(Boolean),
       1500,
       'amount',
       8,

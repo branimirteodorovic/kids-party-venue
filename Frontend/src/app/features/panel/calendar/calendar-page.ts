@@ -21,16 +21,11 @@ import {
   startOfWeek,
   todayIso,
   weekdayShort,
+  isWeekend,
 } from '../../../shared/util/dates';
 import { OwnerSlot, ownerSlots, SLOT_LOOK } from './owner-slots';
 import { availabilityMap } from '../../../core/domain/availability';
-import {
-  benefitLabel,
-  slotOffer,
-  isSlotOpen,
-  lastMinuteDates,
-  thisWeekend,
-} from '../../../core/domain/offers';
+import { benefitLabel, slotOffer, isSlotOpen, lastMinuteDates } from '../../../core/domain/offers';
 import { Offer } from '../../../core/models';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { LastMinuteSheet, PickedSlot } from '../offers/last-minute-sheet';
@@ -153,8 +148,8 @@ export class CalendarPage {
   protected readonly selecting = signal(false);
   protected readonly picked = signal<string[]>([]);
   protected readonly lmOpen = signal(false);
-  /** Coming from the panel home's weekend card: only this weekend's days are listed at first. */
-  protected readonly weekendOnly = signal(false);
+  /** Coming from the panel home's card: the weekday slots are picked already. */
+  protected readonly weekdaysPicked = signal(false);
   protected readonly lmSlots = signal<PickedSlot[]>([]);
   protected readonly lockOpen = signal(false);
 
@@ -173,11 +168,6 @@ export class CalendarPage {
       }))
       .filter((d) => d.slots.length);
   });
-  protected readonly shownDays = computed(() => {
-    if (!this.weekendOnly()) return this.windowDays();
-    const weekend = thisWeekend(this.today);
-    return this.windowDays().filter((d) => weekend.includes(d.date));
-  });
   protected readonly pickedLabel = computed(() => this.slotLabel(this.picked().length));
   protected readonly windowLabel = computed(() => this.short(this.lastDay));
 
@@ -186,16 +176,15 @@ export class CalendarPage {
       const mode = this.lastminute();
       if (mode) {
         untracked(() => {
-          const weekend = thisWeekend(this.today);
           this.startLastMinute(
-            mode === 'vikend'
+            mode === 'radni'
               ? this.windowDays()
-                  .filter((d) => weekend.includes(d.date))
+                  .filter((d) => !isWeekend(d.date))
                   .flatMap((d) =>
                     d.slots.filter((s) => this.offerOf(s)?.kind !== 'lastMinute').map((s) => s.id),
                   )
               : [],
-            mode === 'vikend',
+            mode === 'radni',
           );
           this.router.navigate([], { queryParams: {}, replaceUrl: true });
         });
@@ -239,13 +228,13 @@ export class CalendarPage {
     return this.windowDays().some((d) => d.slots.some((x) => x.id === s.id));
   }
 
-  protected startLastMinute(preselect: string[] = [], weekendOnly = false) {
+  protected startLastMinute(preselect: string[] = [], weekdaysPicked = false) {
     if (!this.canOffer()) {
       this.lockOpen.set(true);
       return;
     }
     this.picked.set(preselect);
-    this.weekendOnly.set(weekendOnly);
+    this.weekdaysPicked.set(weekdaysPicked);
     this.selecting.set(true);
     this.slotOpen.set(false);
   }

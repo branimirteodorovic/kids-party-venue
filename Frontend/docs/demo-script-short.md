@@ -16,8 +16,7 @@ pitanja, a posle demoa konkretna molba.
 - Koliko termina vam ostane prazno, posebno radnim danima?
 - Šta vam oduzima najviše vremena?
 
-Na osnovu odgovora odluči šta ćeš skratiti. Ako im je subota uvek puna, deo 3 pokaži na radnom
-danu.
+Na osnovu odgovora odluči šta ćeš skratiti. Ako kažu da im radni dani nisu problem, deo 3 skrati.
 
 ## 1. Roditelj šalje upit (2 min)
 
@@ -39,14 +38,15 @@ Prekidač: **Vlasnik**. Odavde neka telefon drže oni.
 
 > Upiti, kalendar i kapare na jednom mestu, umesto Vibera i sveske.
 
-## 3. Prazan termin postaje proslava (3 min)
+## 3. Prazan radni dan postaje proslava (3 min)
 
-1. **Početna** → **Napravi last minute ponudu** → ostavi jedan subotnji termin → **Dalje** →
+1. **Početna** → **Napravi last minute ponudu** → ostavi jedan termin radnim danom → **Dalje** →
    **−20%** → **Objavi ponudu**.
-2. Prekidač: **Roditelj** → **Početna**. Termin je u traci „Last minute ovog vikenda“.
+2. Prekidač: **Roditelj** → **Početna**. Termin je u traci „Last minute u Novom Sadu“.
 3. Prekidač: **Vlasnik** → **Upiti**. Stiže upit sa cenom iz ponude.
 
-> Prazan termin je izgubljen novac. Dva klika i roditelji ga odmah vide.
+> Radnim danima termini ostaju prazni, a prazan termin je izgubljen novac. Dva klika i roditelji ga
+> odmah vide.
 
 ## 4. Brzo, po 30 sekundi (1 min)
 

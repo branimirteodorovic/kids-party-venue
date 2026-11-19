@@ -19,17 +19,13 @@ import {
   formatDayMonth,
   formatShort,
   todayIso,
+  isWeekend,
 } from '../../../shared/util/dates';
 import { dayTag, dueText, greeting } from '../shared/panel-format';
 import { Inquiry } from '../../../core/models';
 import { OffersApi } from '../../../core/api/offers-api';
 import { slotsFor } from '../../../core/domain/availability';
-import {
-  benefitLabel,
-  isSlotOpen,
-  lastMinuteDates,
-  thisWeekend,
-} from '../../../core/domain/offers';
+import { benefitLabel, isSlotOpen, lastMinuteDates } from '../../../core/domain/offers';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
 
 interface UpcomingItem {
@@ -147,7 +143,7 @@ const LM_SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
               @if (lm.canUse) {
                 <a
                   routerLink="/panel/kalendar"
-                  [queryParams]="{ lastminute: lm.weekend ? 'vikend' : '7' }"
+                  [queryParams]="{ lastminute: lm.weekdays ? 'radni' : '7' }"
                   class="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-[14px] bg-primary-600 px-5 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
                   ><app-icon name="zap" [size]="20" />Napravi last minute ponudu</a
                 >
@@ -507,14 +503,13 @@ export class Dashboard {
           isSlotOpen(p, s, data, now),
       ),
     );
-    const weekendDays = thisWeekend(this.today);
-    const weekend = free.filter((s) => weekendDays.includes(s.date)).length;
+    const weekdays = free.filter((s) => !isWeekend(s.date)).length;
     return {
       canUse: this.offers.canUse(p.id),
       free: free.length,
-      weekend,
-      heading: weekend
-        ? `${pluralSr(weekend, FREE_SLOT_FORMS)} ovog vikenda`
+      weekdays,
+      heading: weekdays
+        ? `${pluralSr(weekdays, FREE_SLOT_FORMS)} radnim danima u narednih 7 dana`
         : `${pluralSr(free.length, FREE_SLOT_FORMS)} u narednih 7 dana`,
       offered: offered.length ? pluralSr(offered.length, LM_SLOT_FORMS) : '',
       label: live[0] ? benefitLabel(live[0].benefit) : '',

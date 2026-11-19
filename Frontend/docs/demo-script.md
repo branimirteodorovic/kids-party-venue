@@ -18,8 +18,8 @@ The switcher can jump to any role or screen at any point, so you can skip parts 
 
 Role: **Roditelj**.
 
-1. **Home**: pick **next** weekend's chip (this weekend's free slots are kept for part 3), set the
-   number of kids, choose a neighborhood (Adice), then tap **Pronađi**.
+1. **Home**: pick **next** weekend's chip, set the number of kids, choose a neighborhood (Adice),
+   then tap **Pronađi**.
 2. **Results**: only venues with a free slot that day are listed, with prices, ratings and the map.
    Point out the filters (Dvorište, Parking, Klima) and the price pins on the map.
 3. Open **Loompa Land** (the venue you are pitching to, with photos from their own gallery, so
@@ -47,16 +47,16 @@ Switcher: **Vlasnik** (the Loompa Land account; the panel opens on Loompa Land).
 Point to make: one place for inquiries, the calendar and deposits, instead of Viber and a paper
 diary.
 
-## 3. A free Saturday becomes a booking (3 min)
+## 3. An empty weekday becomes a booking (3 min)
 
 Still as **Vlasnik**.
 
-1. **Panel home**: the card says how many slots are still free this weekend. Tap **Napravi last
-   minute ponudu**. A page with only this weekend's free slots opens, all of them already picked
-   (**Prikaži i ostale dane** adds the rest of the week).
-2. Leave one Saturday slot picked, tap **Dalje**, choose **−20%** and show the preview: the
+1. **Panel home**: the card says how many weekday slots are still free in the next 7 days. Tap
+   **Napravi last minute ponudu**. A page with the next 7 days opens, with the free weekday slots
+   already picked.
+2. Leave one weekday slot picked (for example tomorrow afternoon), tap **Dalje**, choose **−20%** and show the preview: the
    price parents will see, with the regular price crossed out. Tap **Objavi ponudu**.
-3. Switcher: **Roditelj** → **Početna**. The slot is in "Last minute ovog vikenda u Novom Sadu".
+3. Switcher: **Roditelj** → **Početna**. The slot is in "Last minute u Novom Sadu".
    Point out **Sve ponude** (search with "Samo ponude" on) and the badge on the result card.
 4. Open the slot from the strip, then **Pošalji upit**. The total shows the offer, with the regular
    price crossed out. Send it (any 6 digits as the SMS code).
@@ -66,7 +66,8 @@ Still as **Vlasnik**.
 6. If there is time: **Profil** → **Ponude**, the special offers (for example "Radnim danima
    posle podne −15%"), at most 3 at a time. Ending one never changes inquiries already sent.
 
-Point to make: empty slots are lost money. Two taps turn them into a discount that parents see
+Point to make: weekday afternoons are the slots that stay empty, and empty slots are lost money.
+Two taps turn them into a discount that parents see
 right away, and only the venues on the Pro plan get it.
 
 Admin side, if asked: switcher → **Admin portala** → **Ponude** lists every running offer and

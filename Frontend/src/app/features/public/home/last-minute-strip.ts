@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { OffersApi } from '../../../core/api/offers-api';
 import { DemoStore } from '../../../demo/demo-store';
 import { SearchState } from '../search/search-state';
-import { lastMinuteDates, lastMinuteDeals, thisWeekend } from '../../../core/domain/offers';
+import { lastMinuteDates, lastMinuteDeals } from '../../../core/domain/offers';
 import { priceFrom } from '../../../core/domain/pricing';
 import { Photo } from '../../../shared/ui/media/photo';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -11,7 +11,7 @@ import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { formatDin, formatTimeRange } from '../../../shared/util/format';
 import { formatShort, todayIso } from '../../../shared/util/dates';
 
-/** "Last minute ovog vikenda u Novom Sadu": open slots with a discount, one tap from the inquiry. */
+/** "Last minute u Novom Sadu": open slots in the next 7 days with a discount, one tap from the inquiry. */
 @Component({
   selector: 'app-last-minute-strip',
   imports: [RouterLink, Photo, Icon, OfferBadge],
@@ -31,7 +31,9 @@ import { formatShort, todayIso } from '../../../shared/util/dates';
                   s.heading
                 }}
               </h2>
-              <span class="text-text-secondary">Slobodni termini sa popustom, samo kratko.</span>
+              <span class="text-text-secondary"
+                >Slobodni termini u narednih 7 dana, sa popustom.</span
+              >
             </div>
             <a
               routerLink="/pretraga"
@@ -108,26 +110,18 @@ export class LastMinuteStrip {
 
   protected readonly kids = computed(() => this.state.criteria().kids);
 
-  /** This weekend's slots; if none, the next 7 days'. Hidden when there are none. */
+  /** Slots in the next 7 days, mostly weekdays that would stay empty. Hidden when there are none. */
   protected readonly strip = computed(() => {
     const city = this.state.city();
-    const find = (days: string[]) =>
-      lastMinuteDeals(
-        this.offers.live(),
-        this.store.providers(),
-        city.id,
-        days,
-        this.kids(),
-        this.today,
-      ).slice(0, 8);
-    const weekend = find(thisWeekend(this.today));
-    if (weekend.length) {
-      return { heading: `Last minute ovog vikenda ${city.locative}`, deals: weekend };
-    }
-    const week = find(lastMinuteDates(this.today));
-    return week.length
-      ? { heading: `Last minute ove nedelje ${city.locative}`, deals: week }
-      : undefined;
+    const deals = lastMinuteDeals(
+      this.offers.live(),
+      this.store.providers(),
+      city.id,
+      lastMinuteDates(this.today),
+      this.kids(),
+      this.today,
+    ).slice(0, 8);
+    return deals.length ? { heading: `Last minute ${city.locative}`, deals } : undefined;
   });
 
   /** "Sve ponude": search with only offers. */

@@ -174,7 +174,7 @@ export class DemoSwitcher {
           {
             label: 'Last minute ponuda (kalendar)',
             link: '/panel/kalendar',
-            query: { lastminute: 'vikend' },
+            query: { lastminute: 'radni' },
           },
           { label: 'Prvo podešavanje kalendara', link: '/panel/kalendar/podesavanje' },
           { label: 'Profil', link: '/panel/profil' },
