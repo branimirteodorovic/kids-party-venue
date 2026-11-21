@@ -11,6 +11,7 @@ using KidsPartyVenue.Domain.Cities;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Users;
 using KidsPartyVenue.Infrastructure.Amenities;
+using KidsPartyVenue.Infrastructure.Auditing;
 using KidsPartyVenue.Infrastructure.Authentication;
 using KidsPartyVenue.Infrastructure.Authorization;
 using KidsPartyVenue.Infrastructure.BackgroundJobs;
@@ -51,12 +52,15 @@ public static class InfrastructureConfiguration
         services.TryAddSingleton(npgsqlDataSource);
         services.TryAddScoped<IDbConnectionFactory, DbConnectionFactory>();
 
-        services.AddDbContext<KidsPartyVenueDbContext>(options =>
+        // Scoped like the context, so each request's interceptor sees only its own pending audit entries
+        services.AddScoped<AuditInterceptor>();
+        services.AddDbContext<KidsPartyVenueDbContext>((serviceProvider, options) =>
             options
                 .UseNpgsql(
                     npgsqlDataSource,
                     npgsqlOptions => npgsqlOptions.UseNetTopologySuite())
-                .UseSnakeCaseNamingConvention());
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>()));
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<KidsPartyVenueDbContext>());
         services.AddScoped<IUserContext, UserContext>();

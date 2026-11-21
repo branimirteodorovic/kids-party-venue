@@ -139,8 +139,9 @@ Most backend code is written by an AI coding agent (Claude Code). The owner sets
 ### 1.13 Review workflow
 - `Draft → PendingReview → Published | ChangesRequested`, with review notes, plus suspend and unsuspend.
 
-### 1.14 Audit log
-- A SaveChanges interceptor writes entity diffs as `jsonb`. Moderation status is set for name changes and new media on published profiles.
+### 1.14 Audit log and moderation
+- **1.14a** Audit log: a SaveChanges interceptor writes entity diffs as `jsonb`, with who made each change.
+- **1.14b** Name moderation: a name change on a published profile goes live and sets a moderation status that the admin clears. New media reuse it in 3.3.
 
 ### 1.15 Offerings
 - The pricing models (per child, person, adult, kg, piece, hour, flat), minimum quantity, duration and included items.

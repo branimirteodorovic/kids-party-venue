@@ -1516,7 +1516,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at_utc");
+                        .HasColumnName("updated_at_utc")
+                        .HasAnnotation("Auditing:Ignored", true);
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -1556,6 +1557,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                             t.HasCheckConstraint("ck_providers_venue_details_complete", "(venue_max_children IS NULL AND venue_max_adults IS NULL AND venue_min_age IS NULL\r\n    AND venue_max_age IS NULL AND venue_outside_catering IS NULL AND venue_outside_cake IS NULL\r\n    AND venue_food_service IS NULL AND venue_has_own_animator IS NULL\r\n    AND venue_has_own_photographer IS NULL AND venue_has_smoking_area IS NULL)\r\nOR (venue_max_children IS NOT NULL AND venue_min_age IS NOT NULL AND venue_max_age IS NOT NULL\r\n    AND venue_outside_catering IS NOT NULL AND venue_outside_cake IS NOT NULL\r\n    AND venue_food_service IS NOT NULL AND venue_has_own_animator IS NOT NULL\r\n    AND venue_has_own_photographer IS NOT NULL AND venue_has_smoking_area IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("Auditing:Audited", true);
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderAmenity", b =>
@@ -1632,6 +1635,59 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasName("pk_user_profiles");
 
                     b.ToTable("user_profiles", (string)null);
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Infrastructure.Auditing.AuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("changes");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("trace_id");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_entries");
+
+                    b.HasIndex("UserId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_audit_entries_user_id_occurred_at_utc");
+
+                    b.HasIndex("EntityType", "EntityId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_audit_entries_entity_type_entity_id_occurred_at_utc");
+
+                    b.ToTable("audit_entries", (string)null);
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Infrastructure.Identity.RefreshToken", b =>

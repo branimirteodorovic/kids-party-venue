@@ -4,6 +4,7 @@ using KidsPartyVenue.Domain.Amenities;
 using KidsPartyVenue.Domain.Cities;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Users;
+using KidsPartyVenue.Infrastructure.Auditing;
 using KidsPartyVenue.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,8 @@ public class KidsPartyVenueDbContext(DbContextOptions<KidsPartyVenueDbContext> o
     public DbSet<Amenity> Amenities { get; set; }
 
     public DbSet<Provider> Providers { get; set; }
+
+    public DbSet<AuditEntry> AuditEntries { get; set; }
 
     /// <summary>
     /// The save handlers call. A row that changed after it was loaded becomes <see cref="ConcurrencyConflictException"/>,

@@ -3,6 +3,7 @@ using KidsPartyVenue.Domain.Cities;
 using KidsPartyVenue.Domain.Phones;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Slugs;
+using KidsPartyVenue.Infrastructure.Auditing;
 using KidsPartyVenue.Infrastructure.Geography;
 using KidsPartyVenue.Infrastructure.Phones;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,10 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
                 "(suspended_at_utc IS NULL) = (suspension_reason IS NULL)");
         });
         builder.HasKey(p => p.Id);
+
+        // Every change is recorded with its owned values, amenities and members (1.14a); the edit timestamp is noise there
+        builder.IsAudited();
+        builder.Property(p => p.UpdatedAtUtc).IsNotAudited();
         builder.Property(p => p.Id).ValueGeneratedNever();
 
         builder.Property(p => p.Slug).HasMaxLength(UrlSlug.MaxLength);
