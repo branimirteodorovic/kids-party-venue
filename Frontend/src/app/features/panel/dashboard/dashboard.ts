@@ -25,8 +25,7 @@ import { dayTag, dueText, greeting } from '../shared/panel-format';
 import { Inquiry } from '../../../core/models';
 import { OffersApi } from '../../../core/api/offers-api';
 import { slotsFor } from '../../../core/domain/availability';
-import { benefitLabel, isSlotOpen, lastMinuteDates } from '../../../core/domain/offers';
-import { OfferBadge } from '../../../shared/ui/badge/badge';
+import { isSlotOpen, lastMinuteDates } from '../../../core/domain/offers';
 
 interface UpcomingItem {
   id: string;
@@ -44,21 +43,11 @@ const FREE_SLOT_FORMS = {
   few: 'slobodna termina',
   other: 'slobodnih termina',
 };
-const LM_SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
 
 /** /panel — "what needs me now": inquiries to answer, deposits, change requests, the next parties. */
 @Component({
   selector: 'app-dashboard',
-  imports: [
-    RouterLink,
-    Icon,
-    Banner,
-    Illustration,
-    OwnerInquiryCard,
-    InquiryActions,
-    CityWaiting,
-    OfferBadge,
-  ],
+  imports: [RouterLink, Icon, Banner, Illustration, OwnerInquiryCard, InquiryActions, CityWaiting],
   template: `
     @if (waitingCity(); as c) {
       <app-city-waiting [city]="c" />
@@ -155,23 +144,6 @@ const LM_SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
                 >
               }
             </section>
-          }
-          @if (lm.offered) {
-            <a
-              routerLink="/panel/kalendar"
-              class="-mt-3 flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 text-text no-underline hover:border-border-strong hover:text-text"
-            >
-              <span
-                class="flex min-w-0 flex-1 flex-col items-start gap-1.5 tablet:flex-row tablet:items-center tablet:gap-3"
-              >
-                <app-offer-badge [label]="lm.label" />
-                <span
-                  ><strong>{{ lm.offered }}</strong> u ponudi · roditelji vide popust na početnoj
-                  strani</span
-                >
-              </span>
-              <app-icon name="chevron-right" [size]="20" class="shrink-0 text-text-muted" />
-            </a>
           }
         }
 
@@ -487,7 +459,7 @@ export class Dashboard {
     formatDayMonth(this.subscription()?.until ?? this.today),
   );
 
-  /** Free slots of the next 7 days not in a last-minute offer yet, and the ones that are. */
+  /** Free slots of the next 7 days not in a last-minute offer yet. */
   protected readonly lastMinute = computed(() => {
     const p = this.provider();
     if (p.category !== 'venue' || p.status !== 'published') return undefined;
@@ -511,8 +483,6 @@ export class Dashboard {
       heading: weekdays
         ? `${pluralSr(weekdays, FREE_SLOT_FORMS)} radnim danima u narednih 7 dana`
         : `${pluralSr(free.length, FREE_SLOT_FORMS)} u narednih 7 dana`,
-      offered: offered.length ? pluralSr(offered.length, LM_SLOT_FORMS) : '',
-      label: live[0] ? benefitLabel(live[0].benefit) : '',
     };
   });
 
