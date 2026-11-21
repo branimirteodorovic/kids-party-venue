@@ -1469,6 +1469,10 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("geography (Point, 4326)")
                         .HasColumnName("location");
 
+                    b.Property<DateTime?>("ModerationRequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("moderation_requested_at_utc");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)

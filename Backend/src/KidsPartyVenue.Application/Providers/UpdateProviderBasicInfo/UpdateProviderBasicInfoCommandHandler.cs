@@ -1,4 +1,6 @@
+using KidsPartyVenue.Application.Abstractions.Authentication;
 using KidsPartyVenue.Application.Abstractions.Data;
+using KidsPartyVenue.Application.Authorization;
 using KidsPartyVenue.Application.Caching;
 using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Exceptions;
@@ -15,7 +17,9 @@ internal sealed class UpdateProviderBasicInfoCommandHandler(
     IProviderPlaceLookup placeLookup,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider,
-    ICacheService cacheService) : ICommandHandler<UpdateProviderBasicInfoCommand, ProviderVersionResponse>
+    ICacheService cacheService,
+    IUserContext userContext,
+    IPermissionService permissionService) : ICommandHandler<UpdateProviderBasicInfoCommand, ProviderVersionResponse>
 {
     public async Task<Result<ProviderVersionResponse>> Handle(UpdateProviderBasicInfoCommand command, CancellationToken cancellationToken)
     {
@@ -54,6 +58,11 @@ internal sealed class UpdateProviderBasicInfoCommandHandler(
             return Result.Failure<ProviderVersionResponse>(locationResult.Error);
         }
 
+        // Only a member's rename is checked afterwards; an admin's own edit needs no second look (1.14b)
+        IReadOnlyDictionary<Guid, ProviderMemberRole> memberships =
+            await permissionService.GetProviderMembershipsAsync(userContext.UserId, cancellationToken);
+        bool requiresModeration = memberships.ContainsKey(provider.Id);
+
         Result result = provider.ChangeBasicInfo(
             command.Name,
             command.Description,
@@ -63,6 +72,7 @@ internal sealed class UpdateProviderBasicInfoCommandHandler(
             placeResult.Value.CityHasDistricts,
             locationResult.Value,
             phone,
+            requiresModeration,
             dateTimeProvider.UtcNow);
 
         if (result.IsFailure)

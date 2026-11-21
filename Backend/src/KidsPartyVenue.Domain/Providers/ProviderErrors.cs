@@ -35,4 +35,5 @@ public static class ProviderErrors
     public static readonly Error SuspensionReasonTooLong = Error.Validation("Providers.SuspensionReasonTooLong", $"Suspension reason can't be longer than {Provider.SuspensionReasonMaxLength} characters");
     public static readonly Error AlreadySuspended = Error.Conflict("Providers.AlreadySuspended", "The provider is already suspended");
     public static readonly Error NotSuspended = Error.Conflict("Providers.NotSuspended", "The provider is not suspended");
+    public static readonly Error NoChangesToApprove = Error.Conflict("Providers.NoChangesToApprove", "The provider has no changes waiting for a check");
 }

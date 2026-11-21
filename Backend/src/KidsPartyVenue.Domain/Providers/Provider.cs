@@ -81,6 +81,12 @@ public sealed class Provider : Entity
     /// <summary>When an admin last approved the profile or asked for changes.</summary>
     public DateTime? ReviewedAtUtc { get; private set; }
 
+    /// <summary>
+    /// When an owner first renamed the published profile since an admin last approved its changes; <c>null</c> when
+    /// there is nothing to check. The change is live already (post-moderation), and the audit log shows what changed.
+    /// </summary>
+    public DateTime? ModerationRequestedAtUtc { get; private set; }
+
     public DateTime CreatedAtUtc { get; private set; }
 
     public DateTime UpdatedAtUtc { get; private set; }
@@ -143,7 +149,8 @@ public sealed class Provider : Entity
 
     /// <summary>
     /// Replaces the name, description and place, with the same checks as <see cref="Create"/>. The slug stays as it
-    /// was (1.4), even when the name or the city changes.
+    /// was (1.4), even when the name or the city changes. When <paramref name="requiresModeration"/> is set (the
+    /// editor is a member, not an admin) and a published profile gets a new name, the admin is asked to check it.
     /// </summary>
     public Result ChangeBasicInfo(
         string name,
@@ -154,6 +161,7 @@ public sealed class Provider : Entity
         bool cityHasDistricts,
         GeoCoordinate location,
         PhoneNumber? phone,
+        bool requiresModeration,
         DateTime utcNow)
     {
         if (Status == ProviderStatus.PendingReview)
@@ -165,6 +173,15 @@ public sealed class Provider : Entity
         if (basicInfo.IsFailure)
         {
             return Result.Failure(basicInfo.Error);
+        }
+
+        // The first rename since the last approval counts, so the admin checks everything after it
+        if (requiresModeration
+            && Status == ProviderStatus.Published
+            && basicInfo.Value.Name != Name
+            && ModerationRequestedAtUtc is null)
+        {
+            ModerationRequestedAtUtc = utcNow;
         }
 
         Name = basicInfo.Value.Name;
@@ -400,6 +417,20 @@ public sealed class Provider : Entity
 
         SuspendedAtUtc = null;
         SuspensionReason = null;
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    /// <summary>The admin has checked the changes made since the flag was set; the profile's status stays.</summary>
+    public Result ApproveChanges(DateTime utcNow)
+    {
+        if (ModerationRequestedAtUtc is null)
+        {
+            return Result.Failure(ProviderErrors.NoChangesToApprove);
+        }
+
+        ModerationRequestedAtUtc = null;
         UpdatedAtUtc = utcNow;
 
         return Result.Success();

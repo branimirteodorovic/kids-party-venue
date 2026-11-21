@@ -141,7 +141,7 @@ Most backend code is written by an AI coding agent (Claude Code). The owner sets
 
 ### 1.14 Audit log and moderation
 - **1.14a** Audit log: a SaveChanges interceptor writes entity diffs as `jsonb`, with who made each change.
-- **1.14b** Name moderation: a name change on a published profile goes live and sets a moderation status that the admin clears. New media reuse it in 3.3.
+- **1.14b** Name moderation: an owner's name change on a published profile goes live and sets a moderation flag; the admin approves the changes, which clears it. New media reuse the flag in 3.3.
 
 ### 1.15 Offerings
 - The pricing models (per child, person, adult, kg, piece, hour, flat), minimum quantity, duration and included items.

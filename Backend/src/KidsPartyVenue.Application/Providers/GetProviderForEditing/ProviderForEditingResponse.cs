@@ -29,6 +29,9 @@ public sealed record ProviderForEditingResponse
 
     public string? SuspensionReason { get; init; }
 
+    /// <summary>Set when the owner renamed the published profile and an admin hasn't checked it yet; the new name is live.</summary>
+    public DateTime? ModerationRequestedAtUtc { get; init; }
+
     /// <summary>Null until the provider sets its terms.</summary>
     public BookingPolicyResponse? BookingPolicy { get; init; }
 

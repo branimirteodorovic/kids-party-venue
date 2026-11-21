@@ -709,7 +709,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         DateTime utcNow = DateTime.UtcNow;
         provider.ChangeBasicInfo(
             provider.Name, null, provider.Address, provider.CityId, null, cityHasDistricts: false, provider.Location,
-            PhoneNumber.Create("063 123 4567").Value, utcNow).IsSuccess.Should().BeTrue();
+            PhoneNumber.Create("063 123 4567").Value, requiresModeration: false, utcNow).IsSuccess.Should().BeTrue();
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, utcNow);
         provider.ChangeVenueDetails(
             VenueDetails.Create(30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.Allowed, FoodService.Included,

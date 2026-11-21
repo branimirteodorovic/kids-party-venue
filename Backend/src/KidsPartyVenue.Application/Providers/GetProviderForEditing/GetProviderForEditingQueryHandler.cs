@@ -33,6 +33,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             reviewed_at_utc AS {nameof(ProviderRow.ReviewedAtUtc)},
             suspended_at_utc AS {nameof(ProviderRow.SuspendedAtUtc)},
             suspension_reason AS {nameof(ProviderRow.SuspensionReason)},
+            moderation_requested_at_utc AS {nameof(ProviderRow.ModerationRequestedAtUtc)},
             booking_deposit_type AS {nameof(ProviderRow.DepositType)},
             booking_deposit_value AS {nameof(ProviderRow.DepositValue)},
             booking_deposit_due_days AS {nameof(ProviderRow.DepositDueDays)},
@@ -92,6 +93,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             ReviewedAtUtc = row.ReviewedAtUtc,
             SuspendedAtUtc = row.SuspendedAtUtc,
             SuspensionReason = row.SuspensionReason,
+            ModerationRequestedAtUtc = row.ModerationRequestedAtUtc,
             BookingPolicy = row.DepositType is null
                 ? null
                 : new BookingPolicyResponse(
@@ -138,6 +140,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         public DateTime? ReviewedAtUtc { get; init; }
         public DateTime? SuspendedAtUtc { get; init; }
         public string? SuspensionReason { get; init; }
+        public DateTime? ModerationRequestedAtUtc { get; init; }
         public string? DepositType { get; init; }
         public decimal? DepositValue { get; init; }
         public int? DepositDueDays { get; init; }
