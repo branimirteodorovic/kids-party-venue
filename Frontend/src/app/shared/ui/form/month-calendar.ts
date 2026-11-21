@@ -22,7 +22,7 @@ interface Cell {
   availability?: DayAvailability;
 }
 
-/** Month grid that starts on Monday. Days are 48 × 48; past days can't be picked. */
+/** Month grid that starts on Monday. Days are 48 × 48 (40 × 40 when compact); past days can't be picked. */
 @Component({
   selector: 'app-month-calendar',
   imports: [Icon],
@@ -30,7 +30,8 @@ interface Cell {
     <div class="flex items-center justify-between">
       <button
         type="button"
-        class="flex size-12 items-center justify-center rounded-full hover:bg-surface-sunken disabled:text-text-disabled"
+        class="flex items-center justify-center rounded-full hover:bg-surface-sunken disabled:text-text-disabled"
+        [class]="compact() ? 'size-10' : 'size-12'"
         aria-label="Prethodni mesec"
         [disabled]="!canGoBack()"
         (click)="month.set(addMonths(month(), -1))"
@@ -40,7 +41,8 @@ interface Cell {
       <strong class="text-body-lg" aria-live="polite">{{ title() }}</strong>
       <button
         type="button"
-        class="flex size-12 items-center justify-center rounded-full hover:bg-surface-sunken"
+        class="flex items-center justify-center rounded-full hover:bg-surface-sunken"
+        [class]="compact() ? 'size-10' : 'size-12'"
         aria-label="Sledeći mesec"
         (click)="month.set(addMonths(month(), 1))"
       >
@@ -62,14 +64,16 @@ interface Cell {
           @let inside = isInside(cell.iso);
           @let full = cell.availability === 'full' || cell.availability === 'closed';
           <span
-            class="flex h-12 items-center justify-center"
+            class="flex items-center justify-center"
+            [class]="compact() ? 'h-10' : 'h-12'"
             [style.background]="bandFor(cell.iso)"
           >
             <button
               type="button"
-              class="flex size-[46px] flex-col items-center justify-center rounded-full"
+              class="flex flex-col items-center justify-center rounded-full"
               [class]="
-                edge
+                (compact() ? 'size-[38px] ' : 'size-[46px] ') +
+                (edge
                   ? 'bg-primary-600 font-bold text-white'
                   : cell.past
                     ? 'text-text-disabled'
@@ -79,7 +83,7 @@ interface Cell {
                         ? 'font-semibold hover:bg-primary-50'
                         : inside
                           ? 'hover:bg-primary-200'
-                          : 'hover:bg-surface-sunken'
+                          : 'hover:bg-surface-sunken')
               "
               [disabled]="cell.past || (full && !allowFull() && mode() === 'single')"
               [attr.aria-pressed]="edge || inside"
@@ -123,6 +127,8 @@ export class MonthCalendar {
   readonly showLegend = input(true);
   /** The owner's calendar lets you open a full day. */
   readonly allowFull = input(false, { transform: booleanAttribute });
+  /** Smaller days, for dialogs that must fit on one screen. */
+  readonly compact = input(false, { transform: booleanAttribute });
 
   protected readonly month = linkedSignal(() => startOfMonth(this.value() ?? this.minDate()));
   protected readonly weekdays = WEEKDAYS_SHORT;

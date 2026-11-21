@@ -28,6 +28,10 @@ const VARIANT_CLASSES: Record<SheetVariant, string> = {
   modal: 'm-auto w-[calc(100vw-32px)] max-w-[420px] rounded-3xl',
 };
 
+const WIDE_BOTTOM_CLASSES =
+  'mt-auto mb-0 w-full max-w-none max-h-[92dvh] rounded-t-3xl ' +
+  'tablet:m-auto tablet:w-[min(800px,calc(100vw-48px))] tablet:max-h-[88dvh] tablet:rounded-3xl';
+
 /** One container for dialogs: same content, the right shape per screen size. Built on <dialog>. */
 @Component({
   selector: 'app-sheet',
@@ -85,10 +89,16 @@ export class Sheet {
   readonly variant = input<SheetVariant>('sheet');
   /** No header or padding; the content draws everything. */
   readonly bare = input(false, { transform: booleanAttribute });
+  /** A wider centered window from tablet up, for two-column content (`bottom` only). */
+  readonly wide = input(false, { transform: booleanAttribute });
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  protected readonly dialogClass = computed(() => VARIANT_CLASSES[this.variant()]);
+  protected readonly dialogClass = computed(() =>
+    this.wide() && this.variant() === 'bottom'
+      ? WIDE_BOTTOM_CLASSES
+      : VARIANT_CLASSES[this.variant()],
+  );
 
   constructor() {
     effect(() => {

@@ -463,54 +463,60 @@
 </app-sheet>
 
 <!-- Book from the dashboard -->
-<app-sheet [(open)]="bookOpen" variant="bottom" heading="Zauzmi termin">
+<app-sheet [(open)]="bookOpen" variant="bottom" heading="Zauzmi termin" wide>
   <div class="flex flex-col gap-4">
     <span class="text-text-secondary"
       >Za proslavu dogovorenu telefonom — da se isti termin ne rezerviše dvaput.</span
     >
-    <app-month-calendar
-      [value]="bookDate()"
-      (valueChange)="bookDate.set($event ?? bookDate())"
-      [availability]="monthAvailability()"
-      [showLegend]="false"
-      allowFull
-    />
-    <strong>{{ long(bookDate()) }}</strong>
-    <div class="grid grid-cols-2 gap-2">
-      @for (s of bookSlots(); track s.id) {
-        <button
-          type="button"
-          class="flex min-h-16 flex-col items-start justify-center rounded-md px-3.5 py-2 text-left"
-          [class]="
-            s.kind === 'free'
-              ? 'border-[1.5px] border-border-input bg-surface hover:border-primary-600 hover:bg-primary-50'
-              : 'border-[1.5px] border-border bg-surface-sunken text-disabled-fg'
-          "
-          [disabled]="s.kind !== 'free'"
-          (click)="book('booked', s)"
-        >
-          <strong class="tabular-nums" [class.line-through]="s.kind !== 'free'">{{
-            range(s.start, s.end)
-          }}</strong>
-          <span class="text-caption" [class.text-success-fg]="s.kind === 'free'">{{
-            s.kind === 'free' ? 'Zauzmi' : looks[s.kind].label
-          }}</span>
-        </button>
-      } @empty {
-        <span class="col-span-2 text-text-muted">Tog dana ne radite.</span>
-      }
-    </div>
-    <label class="flex flex-col gap-1.5">
-      <span class="font-semibold"
-        >Beleška <span class="font-normal text-text-muted">(nije obavezno)</span></span
-      >
-      <input
-        class="h-14 rounded-md border-[1.5px] border-border-input px-4 focus:border-2 focus:border-primary-600 focus:outline-none"
-        placeholder="npr. Kristina, 20 dece"
-        [value]="note()"
-        (input)="note.set($any($event.target).value)"
+    <div class="flex flex-col gap-4 tablet:flex-row tablet:items-start tablet:gap-6">
+      <app-month-calendar
+        class="tablet:w-[300px] tablet:shrink-0"
+        [value]="bookDate()"
+        (valueChange)="bookDate.set($event ?? bookDate())"
+        [availability]="monthAvailability()"
+        [showLegend]="false"
+        allowFull
+        compact
       />
-    </label>
+      <div class="flex min-w-0 flex-1 flex-col gap-4">
+        <strong>{{ long(bookDate()) }}</strong>
+        <div class="grid grid-cols-2 gap-2 tablet:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
+          @for (s of bookSlots(); track s.id) {
+            <button
+              type="button"
+              class="flex min-h-16 flex-col items-start justify-center rounded-md px-3.5 py-2 text-left"
+              [class]="
+                s.kind === 'free'
+                  ? 'border-[1.5px] border-border-input bg-surface hover:border-primary-600 hover:bg-primary-50'
+                  : 'border-[1.5px] border-border bg-surface-sunken text-disabled-fg'
+              "
+              [disabled]="s.kind !== 'free'"
+              (click)="book('booked', s)"
+            >
+              <strong class="tabular-nums" [class.line-through]="s.kind !== 'free'">{{
+                range(s.start, s.end)
+              }}</strong>
+              <span class="text-caption" [class.text-success-fg]="s.kind === 'free'">{{
+                s.kind === 'free' ? 'Zauzmi' : looks[s.kind].label
+              }}</span>
+            </button>
+          } @empty {
+            <span class="col-span-2 text-text-muted">Tog dana ne radite.</span>
+          }
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-semibold"
+            >Beleška <span class="font-normal text-text-muted">(nije obavezno)</span></span
+          >
+          <input
+            class="h-14 rounded-md border-[1.5px] border-border-input px-4 focus:border-2 focus:border-primary-600 focus:outline-none"
+            placeholder="npr. Kristina, 20 dece"
+            [value]="note()"
+            (input)="note.set($any($event.target).value)"
+          />
+        </label>
+      </div>
+    </div>
   </div>
 </app-sheet>
 
