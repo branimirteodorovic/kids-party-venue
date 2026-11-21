@@ -4,20 +4,17 @@ import { depositDueDate, OwnerApi, PaymentMethod } from '../../../core/api/owner
 import { DemoStore } from '../../../demo/demo-store';
 import { Sheet } from '../../../shared/ui/feedback/sheet';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { Chip } from '../../../shared/ui/chip/chip';
 import { Checkbox } from '../../../shared/ui/form/checkbox';
 import { ToastService } from '../../../shared/ui/feedback/toast';
 import { formatDin } from '../../../shared/util/format';
-import { addDays, formatShort, formatUntil, todayIso } from '../../../shared/util/dates';
+import { formatDayLong, formatShort, todayIso } from '../../../shared/util/dates';
 import { bankAccount } from '../../public/tracking/party-text';
-import { accusative, genitive, slotLine, firstName, dative } from '../shared/panel-format';
-
-const DECLINE_REASONS = ['Termin je zauzet', 'Prevelik broj dece', 'Ne radimo tog dana', 'Drugo'];
+import { genitive, slotLine, firstName, dative } from '../shared/panel-format';
 
 /** The three decisions behind "Prihvati", "Odbij" and "Kapara primljena". Each ends with a toast and Undo. */
 @Component({
   selector: 'app-inquiry-actions',
-  imports: [Sheet, Icon, Chip, Checkbox],
+  imports: [Sheet, Icon, Checkbox],
   template: `
     @if (target(); as q) {
       <!-- Accept -->
@@ -33,10 +30,6 @@ const DECLINE_REASONS = ['Termin je zauzet', 'Prevelik broj dece', 'Ne radimo to
           >
           <div class="flex flex-col gap-3 rounded-lg bg-surface-muted p-4">
             <strong>Šta se dešava kad prihvatite</strong>
-            <span class="flex gap-2.5"
-              ><app-icon name="calendar-check" [size]="20" class="mt-0.5 text-primary-600" />Termin
-              je zadržan za {{ acc(q.parentName) }} {{ until(depositDue()) }} u 20:00.</span
-            >
             <span class="flex gap-2.5">
               <app-icon name="banknote" [size]="20" class="mt-0.5 text-warning-fg" />{{
                 first(q.parentName)
@@ -44,6 +37,10 @@ const DECLINE_REASONS = ['Termin je zauzet', 'Prevelik broj dece', 'Ne radimo to
               dobija vaše podatke za uplatu kapare od {{ din(q.deposit) }} (račun {{ account(q) }},
               ili gotovina kod vas).
             </span>
+            <span class="flex gap-2.5"
+              ><app-icon name="calendar-check" [size]="20" class="mt-0.5 text-primary-600" />Rok za
+              plaćanje kapare je {{ dayLong(depositDue()) }} u 20:00.</span
+            >
             <span class="flex gap-2.5"
               ><app-icon name="hourglass" [size]="20" class="mt-0.5 text-text-muted" />Ako kapara ne
               stigne do roka, termin se sam oslobađa.</span
@@ -76,38 +73,14 @@ const DECLINE_REASONS = ['Termin je zauzet', 'Prevelik broj dece', 'Ne radimo to
         [heading]="'Odbiti upit ' + gen(q.parentName) + '?'"
       >
         <div class="flex flex-col gap-4">
-          <span class="text-text-secondary"
-            >{{ first(q.parentName) }} dobija poruku i predlog drugih slobodnih prostora za isti
-            termin.</span
-          >
-          <div class="flex flex-col gap-2">
-            <span class="font-semibold"
-              >Razlog
-              <span class="font-normal text-text-muted"
-                >(nije obavezno, vidi ga roditelj)</span
-              ></span
-            >
-            <div class="flex flex-wrap gap-2">
-              @for (r of reasons; track r) {
-                <button
-                  appChip
-                  size="sm"
-                  [selected]="reason() === r"
-                  (click)="reason.set(reason() === r ? undefined : r)"
-                >
-                  {{ r }}
-                </button>
-              }
-            </div>
-          </div>
+          <span class="text-text-secondary">{{ first(q.parentName) }} dobija vašu poruku.</span>
           <label class="flex flex-col gap-1.5">
-            <span class="font-semibold"
-              >Poruka {{ dat(q.parentName) }}
-              <span class="font-normal text-text-muted">(nije obavezno)</span></span
-            >
+            <span class="font-semibold">Poruka {{ dat(q.parentName) }}</span>
             <textarea
               rows="3"
+              required
               class="rounded-md border-[1.5px] border-border-input px-4 py-3 leading-[23px] focus:border-2 focus:border-primary-600 focus:outline-none"
+              placeholder="npr. Žao nam je, taj termin je zauzet. Slobodni smo u nedelju u isto vreme."
               [value]="message()"
               (input)="message.set($any($event.target).value)"
             ></textarea>
@@ -117,7 +90,8 @@ const DECLINE_REASONS = ['Termin je zauzet', 'Prevelik broj dece', 'Ne radimo to
         <div sheetFooter class="flex w-full flex-col gap-2">
           <button
             type="button"
-            class="h-14 rounded-[14px] bg-danger-fg text-button font-bold text-white hover:bg-danger-hover"
+            class="h-14 rounded-[14px] bg-danger-fg text-button font-bold text-white hover:bg-danger-hover disabled:bg-disabled-fg"
+            [disabled]="!message().trim()"
             (click)="doDecline(q)"
           >
             Odbij upit
@@ -224,13 +198,11 @@ export class InquiryActions {
 
   protected readonly kind = signal<'accept' | 'decline' | 'deposit' | undefined>(undefined);
   protected readonly target = signal<Inquiry | undefined>(undefined);
-  protected readonly reason = signal<string | undefined>(undefined);
   protected readonly message = signal('');
   protected readonly closeSlot = signal(false);
   protected readonly amount = signal(0);
   protected readonly method = signal<PaymentMethod>('cash');
 
-  protected readonly reasons = DECLINE_REASONS;
   protected readonly methods: { id: PaymentMethod; label: string; icon: string }[] = [
     { id: 'cash', label: 'Gotovina', icon: 'banknote' },
     { id: 'transfer', label: 'Uplata na račun', icon: 'building' },
@@ -244,11 +216,10 @@ export class InquiryActions {
   protected din = formatDin;
   protected slot = slotLine;
   protected short = formatShort;
-  protected until = formatUntil;
+  protected dayLong = formatDayLong;
   protected gen = genitive;
   protected first = firstName;
   protected dat = dative;
-  protected acc = accusative;
   protected account(q: Inquiry) {
     const a = bankAccount(q.providerId);
     return a.slice(0, 4) + '…' + a.slice(-6);
@@ -265,12 +236,8 @@ export class InquiryActions {
 
   openDecline(q: Inquiry) {
     this.target.set(q);
-    this.reason.set(undefined);
     this.closeSlot.set(false);
-    const next = this.suggestNext(q);
-    this.message.set(
-      `Žao nam je, taj termin je zauzet.${next ? ' Slobodni smo ' + next + '.' : ''}`,
-    );
+    this.message.set('');
     this.kind.set('decline');
   }
 
@@ -295,9 +262,10 @@ export class InquiryActions {
   }
 
   protected doDecline(q: Inquiry) {
+    if (!this.message().trim()) return;
     const before = structuredClone(this.store.inquiries().find((x) => x.id === q.id)!);
     const blocks = this.api.snapshotBlocks();
-    this.api.decline(q.id, this.reason(), this.message(), this.closeSlot());
+    this.api.decline(q.id, undefined, this.message(), this.closeSlot());
     this.kind.set(undefined);
     this.toast.show('Upit je odbijen. Roditelj je obavešten.', {
       undo: () => this.api.restore(before, blocks),
@@ -311,10 +279,5 @@ export class InquiryActions {
     this.toast.show(`Kapara je zabeležena. Termin je potvrđen.`, {
       undo: () => this.api.restore(before),
     });
-  }
-
-  private suggestNext(q: Inquiry): string | undefined {
-    const day = addDays(q.date, 1);
-    return `${formatShort(day)} u ${q.start}`;
   }
 }
