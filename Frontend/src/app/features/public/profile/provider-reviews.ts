@@ -6,7 +6,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { Rating } from '../../../shared/ui/feedback/display';
 import { Select, SelectOption } from '../../../shared/ui/form/select';
 import { pluralSr } from '../../../shared/util/format';
-import { formatShort } from '../../../shared/util/dates';
+import { addDays, formatShort, todayIso } from '../../../shared/util/dates';
 
 type ReviewSort = 'newest' | 'best' | 'worst';
 
@@ -36,11 +36,27 @@ const TAG_SHARE = [0.87, 0.66, 0.59, 0.44];
           }}</strong>
           <span class="flex flex-col gap-0.5 leading-[22px]">
             <app-rating [value]="p.rating" full [size]="18" class="[&>span>strong]:hidden" />
-            <span class="text-text-secondary"
-              >{{ countLabel() }} · sve sa proslava preko Slavljenik.rs</span
-            >
+            <span class="text-text-secondary">
+              @if (p.allTime) {
+                {{ countLabel() }} u poslednjih 12 meseci
+              } @else {
+                {{ countLabel() }} · sve sa proslava preko Slavljenik.rs
+              }
+            </span>
           </span>
         </div>
+        @if (p.allTime; as total) {
+          <p
+            class="flex gap-2 rounded-md bg-surface-muted p-3 text-sm leading-5 text-text-secondary"
+          >
+            <app-icon name="calendar-clock" [size]="18" class="mt-px shrink-0" />
+            <span
+              >Ukupno <strong class="text-text">{{ decimal(total.rating) }} ★</strong> iz
+              {{ totalLabel() }}. U prosek ulaze ocene iz poslednjih 12 meseci, a starije ostaju
+              vidljive ispod.</span
+            >
+          </p>
+        }
         <ul aria-label="Raspodela ocena" class="flex flex-col gap-1.5">
           @for (row of distribution(); track row.stars) {
             <li class="grid grid-cols-[40px_1fr_28px] items-center gap-2 text-sm">
@@ -84,7 +100,12 @@ const TAG_SHARE = [0.87, 0.66, 0.59, 0.44];
                 <span class="leading-[21px]"
                   ><strong>{{ r.author }}</strong
                   ><br /><span class="text-[13px] text-text-muted"
-                    >proslava {{ short(r.date) }}</span
+                    >proslava {{ short(r.date)
+                    }}{{
+                      r.date < yearAgo
+                        ? r.date.slice(0, 4) + '. · ne ulazi u prosek (starija od godinu dana)'
+                        : ''
+                    }}</span
                   ></span
                 >
                 <app-rating [value]="r.rating" full [size]="15" class="[&>span>strong]:hidden" />
@@ -111,7 +132,7 @@ const TAG_SHARE = [0.87, 0.66, 0.59, 0.44];
                 >
                   <span class="flex items-center gap-1.5 text-sm font-bold text-primary-800"
                     ><app-icon name="message-square" [size]="15" />Odgovor: {{ p.name
-                    }}{{ r.replyBy ? ' · ' + r.replyBy : '' }}</span
+                    }}{{ r.replyBy && r.replyBy !== p.name ? ' · ' + r.replyBy : '' }}</span
                   >
                   <span class="leading-[23px]">{{ r.reply }}</span>
                 </div>
@@ -163,11 +184,17 @@ export class ProviderReviews {
   });
   protected readonly visible = computed(() => (this.all() ? this.list() : this.list().slice(0, 3)));
 
-  protected readonly ratingText = computed(() =>
-    this.provider().rating.toFixed(1).replace('.', ','),
-  );
+  protected readonly yearAgo = addDays(todayIso(), -365);
+  protected readonly ratingText = computed(() => this.decimal(this.provider().rating));
   protected readonly allLabel = computed(() =>
-    pluralSr(this.provider().reviewCount, { one: 'ocenu', few: 'ocene', other: 'ocena' }),
+    pluralSr(this.provider().allTime?.count ?? this.provider().reviewCount, {
+      one: 'ocenu',
+      few: 'ocene',
+      other: 'ocena',
+    }),
+  );
+  protected readonly totalLabel = computed(() =>
+    pluralSr(this.provider().allTime?.count ?? 0, { one: 'ocene', few: 'ocene', other: 'ocena' }),
   );
   protected readonly countLabel = computed(() =>
     pluralSr(this.provider().reviewCount, REVIEW_FORMS),
@@ -201,4 +228,7 @@ export class ProviderReviews {
   });
 
   protected short = formatShort;
+  protected decimal(n: number) {
+    return n.toFixed(1).replace('.', ',');
+  }
 }

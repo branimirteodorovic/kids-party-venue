@@ -148,8 +148,14 @@ export interface Provider {
   ownerId?: string;
   status: ProviderStatus;
   sponsored: boolean;
+  /**
+   * Average of the last 12 months, shown everywhere and used for sorting. With fewer than
+   * 5 reviews in that time it is the all-time average instead.
+   */
   rating: number;
   reviewCount: number;
+  /** All-time average, only when it differs from the 12-month one. */
+  allTime?: { rating: number; count: number };
   tagline: string;
   photos: PhotoData[];
   kidsCapacity: number;

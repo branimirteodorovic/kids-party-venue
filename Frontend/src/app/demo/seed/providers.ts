@@ -360,6 +360,7 @@ export function buildProviders(today: string): Provider[] {
     { icon: 'ban', title: 'Nepušački', note: 'pušenje samo u dvorištu' },
     { icon: 'armchair', title: 'Kafić', note: 'za roditelje' },
   ];
+  baloncic.allTime = { rating: 4.6, count: 49 };
   baloncic.transit = 'Autobus 4 i 9, stanica na 200 m';
   baloncic.parking = 'Besplatan parking ispred, 10 mesta';
 
@@ -412,6 +413,7 @@ export function buildProviders(today: string): Provider[] {
     { icon: 'accessibility', title: 'Bez stepenica', note: 'i toalet za najmlađe' },
     { icon: 'baby', title: 'Za bebe', note: 'sto za presvlačenje i prostor za dojenje' },
   ];
+  loompa.allTime = { rating: 4.7, count: 58 };
   loompa.transit = 'Adice, Sopoćanska 50';
   loompa.parking = 'Obezbeđen parking za goste';
 

@@ -568,6 +568,21 @@ export function buildReviews(today: string, providers: Provider[]): Review[] {
       status: 'published',
     },
     {
+      id: 'r-liman-milos',
+      providerId: 'loompa-land',
+      author: 'Miloš T.',
+      date: addDays(today, -430),
+      kids: 20,
+      childAge: 4,
+      rating: 2,
+      tags: [],
+      text: 'Kasnili smo sa početkom 20 minuta jer prethodna proslava nije bila raspremljena, a animatorka je bila jedna na dvadesetoro dece.',
+      reply:
+        'Izvinjavamo se, Miloše. Od tada između termina imamo 30 minuta za spremanje, a za više od 15 dece uvek dolaze dve animatorke.',
+      replyBy: 'Loompa Land',
+      status: 'published',
+    },
+    {
       id: 'r-baloncic-1',
       providerId: 'igraonica-baloncic',
       author: 'Jelena M.',
