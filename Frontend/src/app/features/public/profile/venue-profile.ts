@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { DomSanitizer } from '@angular/platform-browser';
 import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
 import { SearchState } from '../search/search-state';
@@ -104,6 +105,16 @@ export class VenueProfile {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly offers = inject(OffersApi);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  protected readonly tourOpen = signal(false);
+  /** Only https links get through the wizard, so the owner's tour can be framed as is. */
+  protected readonly tourSrc = computed(() => {
+    const url = this.provider()?.tourUrl;
+    return url?.startsWith('https://')
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(url)
+      : undefined;
+  });
 
   /** A profile the admin hid is gone from its public address too. */
   protected readonly provider = computed(() =>

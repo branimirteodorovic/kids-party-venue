@@ -158,6 +158,8 @@ export interface Provider {
   allTime?: { rating: number; count: number };
   tagline: string;
   photos: PhotoData[];
+  /** Link to a 360° tour (Matterport, Kuula, Google or the owner's photographer). */
+  tourUrl?: string;
   kidsCapacity: number;
   adultsCapacity: number;
   minAge: number;

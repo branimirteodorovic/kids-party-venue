@@ -228,6 +228,18 @@ export class ProfileWizard {
     this.save((p) => (p[field] = value));
   }
 
+  protected readonly tourError = signal<string | null>(null);
+
+  protected setTour(event: Event) {
+    const value = (event.target as HTMLInputElement).value.trim();
+    if (value && !/^https:\/\/\S+$/.test(value)) {
+      this.tourError.set('Link treba da počinje sa https://');
+      return;
+    }
+    this.tourError.set(null);
+    this.save((p) => (p.tourUrl = value || undefined));
+  }
+
   protected setCity(id: string | undefined) {
     if (!id) return;
     const c = this.store.cities().find((x) => x.id === id)!;

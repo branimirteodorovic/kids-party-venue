@@ -356,6 +356,23 @@
           <span class="text-caption text-text-muted"
             >Prva slika je naslovna — ona se vidi u rezultatima pretrage.</span
           >
+          <app-field
+            label="Virtuelna tura 360°"
+            for="pw-tour"
+            optional
+            hint="Ako imate turu sa Matterport-a, Kuula-e, Google mapa ili od fotografa, nalepite link. Roditelji je otvaraju na vašem profilu."
+            [error]="tourError()"
+          >
+            <input
+              appInput
+              id="pw-tour"
+              type="url"
+              inputmode="url"
+              placeholder="https://…"
+              [value]="pv.tourUrl ?? ''"
+              (change)="setTour($event)"
+            />
+          </app-field>
         }
 
         <!-- 3 Kapacitet -->

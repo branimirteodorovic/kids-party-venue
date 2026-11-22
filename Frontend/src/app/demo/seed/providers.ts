@@ -413,6 +413,7 @@ export function buildProviders(today: string): Provider[] {
     { icon: 'accessibility', title: 'Bez stepenica', note: 'i toalet za najmlađe' },
     { icon: 'baby', title: 'Za bebe', note: 'sto za presvlačenje i prostor za dojenje' },
   ];
+  loompa.tourUrl = 'https://loompaland.360.rs/index.html';
   loompa.allTime = { rating: 4.7, count: 58 };
   loompa.transit = 'Adice, Sopoćanska 50';
   loompa.parking = 'Obezbeđen parking za goste';

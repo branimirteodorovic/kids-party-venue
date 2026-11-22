@@ -53,6 +53,40 @@
         [rounded]="false"
         class="block tablet:overflow-hidden tablet:rounded-[20px]"
       />
+      @if (p.tourUrl) {
+        <button
+          type="button"
+          class="absolute bottom-3 left-3 inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-white px-3 text-caption font-semibold text-text shadow-[0_1px_4px_rgb(31_27_24/0.2)] hover:bg-primary-50"
+          (click)="tourOpen.set(true)"
+        >
+          <app-icon name="rotate-3d" [size]="18" class="text-primary-600" />Virtuelna tura 360°
+        </button>
+        <app-sheet
+          [(open)]="tourOpen"
+          variant="bottom"
+          wide
+          [heading]="p.name + ' · virtuelna tura'"
+        >
+          @if (tourOpen() && tourSrc(); as src) {
+            <iframe
+              [src]="src"
+              title="Virtuelna tura"
+              allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking"
+              allowfullscreen
+              class="h-[min(62dvh,520px)] w-full rounded-lg border-0 bg-surface-sunken"
+            ></iframe>
+          }
+          <a
+            sheetFooter
+            [href]="p.tourUrl"
+            target="_blank"
+            rel="noopener"
+            class="inline-flex h-12 items-center justify-center gap-2 rounded-md font-semibold text-primary-700 hover:bg-primary-50"
+          >
+            <app-icon name="external-link" [size]="18" />Otvori preko celog ekrana
+          </a>
+        </app-sheet>
+      }
       <a
         routerLink="/pretraga"
         [queryParams]="{ datum: date(), deca: kids() }"

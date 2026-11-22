@@ -172,6 +172,18 @@ const BOX =
           <dd>{{ amenities() || '—' }}</dd>
         </div>
         <div>
+          <dt class="text-[13px] text-text-muted">Virtuelna tura</dt>
+          <dd class="truncate">
+            @if (p.tourUrl) {
+              <a [href]="p.tourUrl" target="_blank" rel="noopener" class="font-semibold">{{
+                p.tourUrl
+              }}</a>
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div>
           <dt class="text-[13px] text-text-muted">Kapara</dt>
           <dd>
             {{ p.deposit.amount ? din(p.deposit.amount) : 'bez kapare' }} · otkazivanje
