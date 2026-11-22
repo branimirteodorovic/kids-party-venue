@@ -6,6 +6,7 @@ import { Toggle } from '../../../shared/ui/form/toggle';
 import { DemoStore } from '../../../demo/demo-store';
 import { AGE_GROUPS, AgeGroup } from '../../../core/models';
 import { SearchFilters } from '../search/search-state';
+import { FAQ_FILTERS } from '../../../core/domain/faq';
 
 /** Price, age, capacity and amenities. Edits a filters object; the parent decides when it applies. */
 @Component({
@@ -134,7 +135,7 @@ import { SearchFilters } from '../search/search-state';
       <span class="flex flex-col leading-[22px]">
         <span class="font-bold text-primary-600">Više filtera</span>
         <span class="text-caption text-text-muted"
-          >U ceni (animator, hrana) · Dozvoljeno (spoljna hrana, torta)</span
+          >U ceni (animator, hrana) · Dozvoljeno (svoja torta, piće)</span
         >
       </span>
       <app-icon
@@ -171,13 +172,12 @@ export class ResultsFilters {
   protected readonly filterAmenities = computed(() =>
     this.store.amenities().filter((a) => a.filter),
   );
-  protected readonly moreAmenities = computed(() =>
-    this.store
+  protected readonly moreAmenities = computed(() => [
+    ...this.store
       .amenities()
-      .filter((a) =>
-        ['animator', 'food', 'outside-cake', 'trampoline', 'maze', 'accessible'].includes(a.id),
-      ),
-  );
+      .filter((a) => ['animator', 'food', 'trampoline', 'maze', 'accessible'].includes(a.id)),
+    ...FAQ_FILTERS,
+  ]);
   protected readonly small =
     'h-12 min-w-0 rounded-md border-[1.5px] border-border-input bg-surface px-3 text-body text-text focus:border-2 focus:border-primary-600 focus:outline-none';
 

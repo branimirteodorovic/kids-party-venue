@@ -3,8 +3,9 @@ import { Router, RouterLink } from '@angular/router';
 import { DemoStore } from '../../../demo/demo-store';
 import { CompareState } from './compare-state';
 import { SearchState, describeWhen } from '../search/search-state';
-import { Provider } from '../../../core/models';
-import { quote } from '../../../core/domain/pricing';
+import { FaqAnswer, Provider } from '../../../core/models';
+import { packagePrice, quote } from '../../../core/domain/pricing';
+import { cakeFee } from '../../../core/domain/faq';
 import { freeSlots, matchesTime } from '../../../core/domain/availability';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Photo } from '../../../shared/ui/media/photo';
@@ -379,27 +380,17 @@ export class ComparePage {
         })),
       },
       {
-        title: 'Pravila',
+        title: 'Pre nego što rezervišete',
         rows: [
           {
             label: 'Hrana za decu u paketu',
             cells: list.map((p) => yesNo(this.hasFood(p))),
           },
           {
-            label: 'Spoljna torta',
-            cells: list.map((p) =>
-              p.amenityIds.includes('outside-cake')
-                ? {
-                    kind: 'text',
-                    text: p.outsideCakeFee ? `Da, ${formatDin(p.outsideCakeFee)}` : 'Da, besplatno',
-                  }
-                : { kind: 'text', text: 'Ne' },
-            ),
-          },
-          {
             label: 'Animator u paketu',
             cells: list.map((p) => yesNo(this.hasAnimator(p))),
           },
+          ...this.faqRows(list),
         ],
       },
       {
@@ -440,20 +431,69 @@ export class ComparePage {
   private cheapest(p: Provider, kids: number) {
     const options = p.packages
       .filter((pkg) => !pkg.maxKids || pkg.maxKids >= kids)
-      .map((pkg) => ({ pkg, total: quote(p, pkg.id, kids, 0).total }));
+      .map((pkg) => ({ pkg, total: quote(p, pkg.id, kids, 0, [], this.date()).total }));
     const best = options.reduce((a, b) => (b.total < a.total ? b : a), options[0]) ?? {
       pkg: p.packages[0],
-      total: quote(p, p.packages[0].id, kids, 0).total,
+      total: quote(p, p.packages[0].id, kids, 0, [], this.date()).total,
     };
     return {
       total: best.total,
       note:
         best.pkg.pricing === 'perChild'
-          ? `${best.pkg.name} · ${formatDin(best.pkg.price).replace(' din', '')} po detetu`
+          ? `${best.pkg.name} · ${formatDin(packagePrice(best.pkg, this.date())).replace(' din', '')} po detetu`
           : /^paket/i.test(best.pkg.name)
             ? best.pkg.name
             : `Paket „${best.pkg.name}“`,
     };
+  }
+
+  /** FAQ answers side by side; a row nobody answered is left out. */
+  private faqRows(list: Provider[]): Row[] {
+    const text = (t: string | undefined): Cell => ({ kind: 'text', text: t ?? '—' });
+    const choice = (a: FaqAnswer | undefined, fee: string) =>
+      a === 'yes' ? 'Da, besplatno' : a === 'fee' ? fee : a === 'no' ? 'Ne' : undefined;
+    const rows: Row[] = [
+      {
+        label: 'Svoja torta',
+        cells: list.map((p) => text(choice(p.faq.cake, `Da, ${formatDin(cakeFee(p))}`))),
+      },
+      {
+        label: 'Svoje piće i hrana',
+        cells: list.map((p) =>
+          text(
+            choice(
+              p.faq.drinks,
+              p.faq.drinksFee ? `Da, ${formatDin(p.faq.drinksFee)}` : 'Da, uz naknadu',
+            ),
+          ),
+        ),
+      },
+      {
+        label: 'Zatvorena proslava',
+        cells: list.map((p) =>
+          text(
+            p.faq.party === 'private'
+              ? 'Da, samo vaša'
+              : p.faq.party === 'shared'
+                ? 'Ne, više u isto vreme'
+                : undefined,
+          ),
+        ),
+      },
+      {
+        label: 'Plaćanje karticom',
+        cells: list.map((p) =>
+          p.faq.card === undefined ? text(undefined) : { kind: p.faq.card ? 'yes' : 'no' },
+        ),
+      },
+      {
+        label: 'Svoj animator ili maskota',
+        cells: list.map((p) =>
+          text(p.faq.animator === 'yes' ? 'Da' : choice(p.faq.animator, 'Uz doplatu')),
+        ),
+      },
+    ];
+    return rows.filter((r) => r.cells.some((c) => c.kind !== 'text' || c.text !== '—'));
   }
 
   private hasFood(p: Provider): boolean {

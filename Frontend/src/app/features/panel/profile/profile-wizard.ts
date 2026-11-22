@@ -5,7 +5,7 @@ import { withPhoto } from '../../../demo/seed/photos';
 import { GOOGLE_PLACES } from '../../../demo/seed/providers';
 import { SessionService } from '../../../core/session';
 import { OwnerApi } from '../../../core/api/owner-api';
-import { PackageOption, Provider, Rule } from '../../../core/models';
+import { PackageOption, Provider } from '../../../core/models';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { Counter } from '../../../shared/ui/form/counter';
@@ -31,7 +31,7 @@ export const WIZARD_STEPS = [
   { id: 2, label: 'Slike' },
   { id: 3, label: 'Kapacitet i pogodnosti' },
   { id: 4, label: 'Paketi' },
-  { id: 5, label: 'Pravila' },
+  { id: 5, label: 'Česta pitanja' },
   { id: 6, label: 'Kapara i otkazivanje' },
   { id: 7, label: 'Termini' },
   { id: 8, label: 'Pregled i slanje' },
@@ -50,46 +50,60 @@ const INCLUDES = [
 const DURATIONS = [1.5, 2, 2.5, 3];
 const TONES: PhotoTone[] = ['primary', 'accent', 'paid', 'sunken', 'lavender', 'info'];
 
-interface RuleQuestion {
-  id: string;
+type FaqChoiceId = 'cake' | 'drinks' | 'party' | 'card' | 'animator';
+
+interface FaqChoice {
+  id: FaqChoiceId;
   question: string;
-  note?: string;
-  yes: string;
-  no: string;
+  options: { value: string | boolean; label: string }[];
 }
 
-const RULE_QUESTIONS: RuleQuestion[] = [
+const YES_FEE_NO = [
+  { value: 'yes', label: 'Da' },
+  { value: 'fee', label: 'Uz naknadu' },
+  { value: 'no', label: 'Ne' },
+];
+
+const FAQ_CHOICES: FaqChoice[] = [
+  { id: 'cake', question: 'Mogu li roditelji doneti svoju tortu?', options: YES_FEE_NO },
+  { id: 'drinks', question: 'Mogu li doneti svoje piće i hranu?', options: YES_FEE_NO },
   {
-    id: 'food',
-    question: 'Da li je dozvoljena spoljna hrana?',
-    yes: 'Spoljni ketering je dozvoljen',
-    no: 'Spoljni ketering nije dozvoljen',
+    id: 'party',
+    question: 'Da li je proslava zatvorena?',
+    options: [
+      { value: 'private', label: 'Da, samo jedna u terminu' },
+      { value: 'shared', label: 'Ne, može više u isto vreme' },
+    ],
   },
   {
-    id: 'cake',
-    question: 'Da li je dozvoljena spoljna torta?',
-    yes: 'Spoljna torta je dozvoljena',
-    no: 'Spoljna torta nije dozvoljena',
-  },
-  {
-    id: 'kidsFood',
-    question: 'Da li je hrana za decu uključena?',
-    note: 'u bar jednom paketu',
-    yes: 'Hrana za decu je uključena',
-    no: 'Hrana za decu nije uključena',
+    id: 'card',
+    question: 'Primate li plaćanje karticom?',
+    options: [
+      { value: true, label: 'Da' },
+      { value: false, label: 'Ne' },
+    ],
   },
   {
     id: 'animator',
-    question: 'Imate li svog animatora?',
-    yes: 'Imaju svog animatora',
-    no: 'Nemaju animatora',
+    question: 'Mogu li dovesti svog animatora ili maskotu?',
+    options: [
+      { value: 'yes', label: 'Da' },
+      { value: 'fee', label: 'Uz doplatu' },
+      { value: 'no', label: 'Ne' },
+    ],
+  },
+];
+
+const FAQ_TEXTS: { id: 'allergies' | 'overCapacity'; question: string; placeholder: string }[] = [
+  {
+    id: 'allergies',
+    question: 'Šta ako dete ima alergiju?',
+    placeholder: 'npr. Javite pri rezervaciji, pa prilagodimo grickalice i sokove.',
   },
   {
-    id: 'photo',
-    question: 'Imate li svog fotografa?',
-    note: 'roditelji mogu da dovedu svog',
-    yes: 'Imaju svog fotografa',
-    no: 'Fotograf po dogovoru',
+    id: 'overCapacity',
+    question: 'Šta ako dođe više dece nego što je najavljeno?',
+    placeholder: 'npr. Svako dete preko broja u paketu doplaćuje se 700 din.',
   },
 ];
 
@@ -132,7 +146,8 @@ export class ProfileWizard {
   protected readonly steps = WIZARD_STEPS;
   protected readonly includes = INCLUDES;
   protected readonly durations = DURATIONS;
-  protected readonly questions = RULE_QUESTIONS;
+  protected readonly faqChoices = FAQ_CHOICES;
+  protected readonly faqTexts = FAQ_TEXTS;
 
   protected readonly p = this.session.activeProvider;
   protected readonly n = computed(() => Math.min(Math.max(Number(this.step()) || 1, 1), 8));
@@ -565,34 +580,38 @@ export class ProfileWizard {
     return Number((event.target as HTMLInputElement).value.replace(/\D/g, '')) || 0;
   }
 
-  // Rules
-  protected answer(q: RuleQuestion): boolean | null {
-    const r = this.p().rules.find((x) => x.label === q.yes || x.label === q.no);
-    return r ? r.label === q.yes : null;
+  // FAQ
+  protected setFaq(id: FaqChoiceId, value: string | boolean) {
+    this.save((p) => Object.assign(p.faq, { [id]: value }));
   }
 
-  protected setAnswer(q: RuleQuestion, yes: boolean) {
+  protected setFaqFee(id: FaqChoiceId, event: Event) {
+    const raw = (event.target as HTMLInputElement).value.replace(/\D/g, '');
     this.save((p) => {
-      const rest = p.rules.filter((x) => x.label !== q.yes && x.label !== q.no);
-      const rule: Rule = {
-        label: yes ? q.yes : q.no,
-        allowed: yes,
-        note:
-          q.id === 'cake' && yes
-            ? `naknada za serviranje ${formatDin(p.outsideCakeFee ?? 500)}`
-            : undefined,
-      };
-      p.rules = [...rest, rule];
+      if (id === 'cake') p.outsideCakeFee = Number(raw) || 0;
+      else p.faq.drinksFee = raw ? Number(raw) : undefined;
     });
   }
 
-  protected setCakeFee(event: Event) {
-    const fee = this.numberFrom(event);
+  protected setFaqText(id: 'allergies' | 'overCapacity', event: Event) {
+    const value = (event.target as HTMLTextAreaElement).value.trim();
+    this.save((p) => (p.faq[id] = value || undefined));
+  }
+
+  protected addFaqExtra() {
+    this.save((p) => (p.faq.extra ??= []).push({ q: '', a: '' }));
+  }
+
+  protected setFaqExtra(i: number, field: 'q' | 'a', event: Event) {
+    const value = (event.target as HTMLInputElement).value.trim();
     this.save((p) => {
-      p.outsideCakeFee = fee;
-      const r = p.rules.find((x) => x.label === 'Spoljna torta je dozvoljena');
-      if (r) r.note = fee ? `naknada za serviranje ${formatDin(fee)}` : 'besplatno';
+      const x = p.faq.extra?.[i];
+      if (x) x[field] = value;
     });
+  }
+
+  protected removeFaqExtra(i: number) {
+    this.save((p) => p.faq.extra?.splice(i, 1));
   }
 
   // Deposit

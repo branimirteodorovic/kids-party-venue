@@ -10,6 +10,7 @@ import {
 } from '../models';
 import { formatDin } from '../../shared/util/format';
 import { addDays, timestampAt, todayIso } from '../../shared/util/dates';
+import { faqAnswered } from '../domain/faq';
 
 export type PaymentMethod = 'cash' | 'transfer';
 
@@ -29,7 +30,7 @@ export function profileCompletion(p: Provider): number {
     p.photos.length >= 3,
     p.amenityIds.length > 0,
     p.packages.length > 0 && p.packages.every((x) => x.price > 0),
-    p.rules.length > 0,
+    faqAnswered(p) > 0,
     p.depositMode !== undefined || p.deposit.amount > 0,
     p.schedule.some((d) => d.length > 0),
   ];
@@ -327,7 +328,7 @@ export class OwnerApi {
           },
         ],
         extras: [],
-        rules: [],
+        faq: {},
         deposit: {
           amount: 0,
           dueDays: 3,

@@ -20,6 +20,7 @@ import {
   slices,
 } from '../../../core/domain/plan';
 import { packageOf } from '../../../core/domain/pricing';
+import { cakeAllowed, cakeFee } from '../../../core/domain/faq';
 import { slotsFor } from '../../../core/domain/availability';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Photo } from '../../../shared/ui/media/photo';
@@ -418,14 +419,14 @@ export class PlanPage {
       }
       if (this.hasCake()) {
         notes.push(
-          p.amenityIds.includes('outside-cake')
+          cakeAllowed(p)
             ? {
                 tone: 'info',
-                text: p.outsideCakeFee
-                  ? `Spoljna torta je dozvoljena uz naknadu od ${formatDin(p.outsideCakeFee)}.`
-                  : 'Spoljna torta je dozvoljena uz naknadu od 500 din.',
+                text: cakeFee(p)
+                  ? `Vaša torta je dozvoljena uz naknadu za serviranje od ${formatDin(cakeFee(p))}.`
+                  : 'Vaša torta je dozvoljena, bez naknade.',
               }
-            : { tone: 'warning', text: 'Ne dozvoljava spoljnu tortu.' },
+            : { tone: 'warning', text: 'Ne dozvoljava tortu koju donosite.' },
         );
       }
       if (includesAnimator(pkg) && this.itemsOf('animator').length) {

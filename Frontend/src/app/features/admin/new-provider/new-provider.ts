@@ -21,7 +21,7 @@ const STEPS: { n: number; label: string; owner?: boolean }[] = [
   { n: 2, label: 'Slike' },
   { n: 3, label: 'Kapacitet i pogodnosti' },
   { n: 4, label: 'Paketi i ponuda' },
-  { n: 5, label: 'Pravila', owner: true },
+  { n: 5, label: 'Česta pitanja', owner: true },
   { n: 6, label: 'Kapara i otkazivanje', owner: true },
   { n: 7, label: 'Termini', owner: true },
   { n: 8, label: 'Pregled' },

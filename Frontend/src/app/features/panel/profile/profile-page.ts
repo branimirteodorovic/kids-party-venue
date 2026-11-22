@@ -14,6 +14,7 @@ import { WIZARD_STEPS } from './profile-wizard';
 import { CityWaitingNote } from '../shared/city-waiting';
 import { OffersApi } from '../../../core/api/offers-api';
 import { MAX_SPECIAL_OFFERS } from '../../../core/domain/offers';
+import { cakeAllowed, cakeFee, faqAnswered } from '../../../core/domain/faq';
 
 /** /panel/profil — settings once published; "Na proveri" or "Vraćeno na doradu" while in review. */
 @Component({
@@ -228,7 +229,7 @@ export class ProfilePage {
   protected readonly sections = computed(() => {
     const p = this.provider();
     const amenities = p.amenityIds.length;
-    const cake = p.rules.find((r) => r.label.startsWith('Spoljna torta'));
+    const answered = faqAnswered(p);
     const weekly = p.schedule.reduce((n, d) => n + d.length, 0);
     const minPrice = p.packages.length ? Math.min(...p.packages.map((x) => x.price)) : 0;
     const sections: {
@@ -270,11 +271,11 @@ export class ProfilePage {
       ...(p.category === 'venue' ? [this.offersSection()] : []),
       {
         step: 5,
-        title: 'Pravila',
-        summary: p.rules.length
-          ? `Spoljna torta: ${cake?.allowed ? 'da' + (p.outsideCakeFee ? ` (${formatDin(p.outsideCakeFee)})` : '') : 'ne'} · ${pluralSr(p.rules.length, { one: 'pravilo', few: 'pravila', other: 'pravila' })}`
+        title: 'Česta pitanja',
+        summary: answered
+          ? `Torta: ${cakeAllowed(p) ? 'da' + (cakeFee(p) ? ` (${formatDin(cakeFee(p))})` : '') : 'ne'} · ${pluralSr(answered, { one: 'odgovor', few: 'odgovora', other: 'odgovora' })}`
           : 'Nije popunjeno',
-        missing: !p.rules.length,
+        missing: !answered,
       },
       {
         step: 6,

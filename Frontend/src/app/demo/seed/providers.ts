@@ -4,11 +4,11 @@ import {
   PackageOption,
   Provider,
   ProviderCategory,
-  Rule,
   ServiceInfo,
   SlotTemplate,
   WeeklySchedule,
   GoogleRating,
+  VenueFaq,
 } from '../../core/models';
 import { PhotoData, PhotoTone } from '../../shared/ui/media/photo';
 import { addDays } from '../../shared/util/dates';
@@ -222,18 +222,14 @@ const STANDARD_EXTRAS: Extra[] = [
   { id: 'fotograf', name: 'Fotograf', note: '1 sat', price: 4000 },
 ];
 
-const STANDARD_RULES: Rule[] = [
-  { label: 'Spoljna torta je dozvoljena', note: 'naknada za serviranje 500 din', allowed: true },
-  { label: 'Spoljni ketering nije dozvoljen', note: 'hranu za decu spremaju oni', allowed: false },
-  {
-    label: 'Hrana za decu je uključena',
-    note: 'u paketima Sa animatorom i Ceo prostor',
-    allowed: true,
-  },
-  { label: 'Imaju svog animatora', note: 'svoj animator: uz dogovor', allowed: null },
-  { label: 'Možete doneti svoju dekoraciju', note: 'ulaz 30 min pre termina', allowed: true },
-  { label: 'Deca u igraonici u čarapama', note: 'ponesite rezervne', allowed: null },
-];
+const STANDARD_FAQ: VenueFaq = {
+  cake: 'no',
+  drinks: 'no',
+  party: 'private',
+  card: true,
+  animator: 'fee',
+  extra: [{ q: 'Možemo li doneti svoju dekoraciju?', a: 'Da, možete ući 30 minuta pre termina.' }],
+};
 
 interface VenueInput {
   id: string;
@@ -262,6 +258,8 @@ interface VenueInput {
   responseHours?: number;
   completion?: number;
   createdDaysAgo?: number;
+  /** Merged over STANDARD_FAQ. */
+  faq?: VenueFaq;
 }
 
 function venue(v: VenueInput, today: string): Provider {
@@ -292,7 +290,7 @@ function venue(v: VenueInput, today: string): Provider {
     facts: [],
     packages: v.packages,
     extras: STANDARD_EXTRAS,
-    rules: STANDARD_RULES,
+    faq: structuredClone({ ...STANDARD_FAQ, ...v.faq }),
     deposit: v.deposit ?? deposit(5000),
     schedule: v.schedule ?? schedule(WEEKDAY, WEEKEND),
     responseHours: v.responseHours ?? 3,
@@ -350,7 +348,7 @@ function service(s: ServiceInput, today: string): Provider {
     facts: [],
     packages: s.packages,
     extras: [],
-    rules: [],
+    faq: {},
     deposit: deposit(3000, { freeCancelDays: 7, changeKidsDays: 2, payOnDay: 'pri preuzimanju' }),
     schedule: schedule(WEEKDAY, WEEKEND),
     responseHours: 4,
@@ -406,16 +404,19 @@ export function buildProviders(today: string): Provider[] {
       reviews: 36,
       kids: 30,
       adults: 25,
-      amenities: [
-        'yard',
-        'parking',
-        'ac',
-        'no-smoking',
-        'cafe',
-        'trampoline',
-        'outside-cake',
-        'changing-table',
-      ],
+      amenities: ['yard', 'parking', 'ac', 'no-smoking', 'cafe', 'trampoline', 'changing-table'],
+      faq: {
+        cake: 'fee',
+        drinks: 'fee',
+        drinksFee: 2000,
+        allergies: 'Javite pri rezervaciji. Pica može i bez glutena, uz doplatu 200 din po komadu.',
+        overCapacity: 'Primamo do 30 dece — preko toga nema dovoljno mesta za igru.',
+        animator: 'yes',
+        extra: [
+          { q: 'Možemo li doneti svoju dekoraciju?', a: 'Da, možete ući 30 minuta pre termina.' },
+          { q: 'Da li deca nose obuću u igraonici?', a: 'Ne, u čarapama su. Ponesite rezervne.' },
+        ],
+      },
       tagline: 'Svetla igraonica sa dvorištem i trampolinom, za decu od 3 do 10 godina.',
       packages: standardPackages(1000, 1300, 20000),
       occupancy: 0.45,
@@ -480,6 +481,11 @@ export function buildProviders(today: string): Provider[] {
       minAge: 1,
       responseHours: 2,
       completion: 70,
+      faq: {
+        cake: 'fee',
+        allergies: 'Javite pri rezervaciji, pa prilagodimo grickalice i sokove.',
+        overCapacity: 'Svako dete preko broja u paketu doplaćuje se 700 din, do 40 dece ukupno.',
+      },
     },
     today,
   );
@@ -507,6 +513,7 @@ export function buildProviders(today: string): Provider[] {
       {
         id: 'lunapark-detelinara',
         name: 'Lunapark Detelinara',
+        faq: { party: 'shared' },
         district: 'detelinara',
         area: 'Detelinara',
         address: 'Rumenačka 54',
@@ -707,7 +714,8 @@ export function buildProviders(today: string): Provider[] {
         reviews: 11,
         kids: 18,
         adults: 12,
-        amenities: ['ac', 'outside-cake'],
+        amenities: ['ac'],
+        faq: { cake: 'yes', card: false },
         tagline: 'Mala i topla igraonica za najmlađe.',
         packages: standardPackages(800, 1100, 15000, 18),
         occupancy: 0.3,
@@ -791,7 +799,8 @@ export function buildProviders(today: string): Provider[] {
         reviews: 12,
         kids: 20,
         adults: 15,
-        amenities: ['ac', 'no-smoking', 'outside-cake'],
+        amenities: ['ac', 'no-smoking'],
+        faq: { cake: 'fee' },
         tagline: 'Lego radionica i igre građenja.',
         packages: standardPackages(1100, 1400, 19000, 20),
         occupancy: 0.4,
@@ -899,7 +908,8 @@ export function buildProviders(today: string): Provider[] {
         reviews: 8,
         kids: 20,
         adults: 20,
-        amenities: ['yard', 'outside-cake', 'parents-room'],
+        amenities: ['yard', 'parents-room'],
+        faq: { cake: 'fee', drinks: 'yes' },
         tagline: 'Porodična igraonica u staroj kući sa dvorištem.',
         packages: standardPackages(900, 1200, 16000, 20),
         occupancy: 0.3,
@@ -1358,16 +1368,8 @@ export function buildProviders(today: string): Provider[] {
         reviews: 0,
         kids: 30,
         adults: 25,
-        amenities: [
-          'yard',
-          'parking',
-          'ac',
-          'no-smoking',
-          'cafe',
-          'animator',
-          'outside-cake',
-          'parents-room',
-        ],
+        amenities: ['yard', 'parking', 'ac', 'no-smoking', 'cafe', 'animator', 'parents-room'],
+        faq: { cake: 'fee' },
         tagline: 'Velika igraonica u centru Niša, sa animatorima i posebnom sobom za roditelje.',
         packages: standardPackages(1000, 1300, 18000).slice(0, 2),
         occupancy: 0,

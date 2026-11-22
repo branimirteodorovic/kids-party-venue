@@ -14,7 +14,6 @@ export const AMENITIES: Amenity[] = [
   { id: 'maze', label: 'Lavirint', icon: 'puzzle', filter: false },
   { id: 'animator', label: 'Animator u ceni', icon: 'drama', filter: false },
   { id: 'food', label: 'Hrana uključena', icon: 'pizza', filter: false },
-  { id: 'outside-cake', label: 'Spoljna torta dozvoljena', icon: 'cake', filter: false },
   { id: 'wifi', label: 'Wi-Fi', icon: 'wifi', filter: false },
   { id: 'accessible', label: 'Pristup za kolica', icon: 'accessibility', filter: false },
 ];

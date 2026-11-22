@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DemoStore } from '../../../demo/demo-store';
 import { OffersApi } from '../../../core/api/offers-api';
 import { cardOffer, offerFromPrice } from '../../../core/domain/offers';
+import { FAQ_FILTERS } from '../../../core/domain/faq';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
 import {
   SearchCriteria,
@@ -153,7 +154,7 @@ export class Results {
     for (const id of f.amenities) {
       const a = this.store.amenities().find((x) => x.id === id);
       chips.push({
-        label: a?.label ?? id,
+        label: a?.label ?? FAQ_FILTERS.find((x) => x.id === id)?.label ?? id,
         remove: () => this.patchFilters({ amenities: f.amenities.filter((x) => x !== id) }),
       });
     }

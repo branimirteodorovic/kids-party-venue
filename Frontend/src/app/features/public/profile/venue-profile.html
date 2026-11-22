@@ -533,43 +533,33 @@
           </div>
         </section>
 
-        <!-- Rules -->
-        <section aria-labelledby="vp-rules" class="flex flex-col gap-3">
-          <h2 id="vp-rules" class="text-[22px] desktop:text-h2-lg">Pravila</h2>
-          <ul
-            class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface desktop:grid desktop:grid-cols-2 desktop:gap-3 desktop:overflow-visible desktop:border-0 desktop:bg-transparent"
-          >
-            @for (r of p.rules; track r.label; let last = $last) {
-              <li
-                class="flex gap-3 px-3.5 py-3 desktop:rounded-md desktop:border desktop:border-border desktop:bg-surface"
-                [class.border-b]="!last"
-                [class.border-surface-sunken]="!last"
-              >
-                <span
-                  class="flex size-[30px] shrink-0 items-center justify-center rounded-full"
-                  [class]="
-                    r.allowed === true
-                      ? 'bg-success-bg text-success-fg'
-                      : r.allowed === false
-                        ? 'bg-danger-bg text-danger-fg'
-                        : 'bg-info-bg text-info-fg'
-                  "
+        <!-- Before you book -->
+        @if (faq().length) {
+          <section aria-labelledby="vp-faq" class="flex flex-col gap-3">
+            <h2 id="vp-faq" class="text-[22px] desktop:text-h2-lg">Pre nego što rezervišete</h2>
+            <dl
+              class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface desktop:grid desktop:grid-cols-2 desktop:gap-3 desktop:overflow-visible desktop:border-0 desktop:bg-transparent"
+            >
+              @for (f of faq(); track f.q; let last = $last) {
+                <div
+                  class="flex gap-3 px-3.5 py-3 desktop:rounded-md desktop:border desktop:border-border desktop:bg-surface"
+                  [class.border-b]="!last"
+                  [class.border-surface-sunken]="!last"
                 >
-                  <app-icon
-                    [name]="r.allowed === true ? 'check' : r.allowed === false ? 'x' : 'info'"
-                    [size]="16"
-                  />
-                </span>
-                <span
-                  >{{ r.label }}
-                  @if (r.note) {
-                    <span class="text-text-muted"> ({{ r.note }})</span>
-                  }
-                </span>
-              </li>
-            }
-          </ul>
-        </section>
+                  <span
+                    class="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700"
+                  >
+                    <app-icon [name]="f.icon" [size]="16" />
+                  </span>
+                  <div class="flex min-w-0 flex-col gap-0.5">
+                    <dt class="font-semibold">{{ f.q }}</dt>
+                    <dd class="text-text-secondary">{{ f.a }}</dd>
+                  </div>
+                </div>
+              }
+            </dl>
+          </section>
+        }
 
         <!-- Deposit and cancellation -->
         @if (terms(); as t) {

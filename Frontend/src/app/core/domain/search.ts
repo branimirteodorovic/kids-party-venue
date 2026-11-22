@@ -8,6 +8,7 @@ import {
   ProviderSlot,
 } from './availability';
 import { estimate, priceFrom } from './pricing';
+import { hasFeature } from './faq';
 import { addDays, daysBetween, todayIso } from '../../shared/util/dates';
 import type { SearchCriteria, SearchFilters } from '../../features/public/search/search-state';
 
@@ -96,7 +97,7 @@ export function searchVenues(
       });
       if (!fits) continue;
     }
-    if (filters.amenities.some((a) => !p.amenityIds.includes(a))) continue;
+    if (filters.amenities.some((a) => !hasFeature(p, a))) continue;
 
     const days = dates
       .map((date) => ({

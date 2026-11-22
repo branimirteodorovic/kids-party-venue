@@ -234,7 +234,7 @@ export class AdminApi {
         reviewCount: 0,
         changes: undefined,
         pendingChanges: 0,
-        rules: [],
+        faq: {},
         profileCompletion: 70,
         createdAt: todayIso(),
         admin: {

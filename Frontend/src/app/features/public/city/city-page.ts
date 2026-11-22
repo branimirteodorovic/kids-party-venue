@@ -14,6 +14,7 @@ import { CityNotOpen } from './city-not-open';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { CompareBar } from '../compare/compare-bar';
 import { Provider } from '../../../core/models';
+import { hasFeature } from '../../../core/domain/faq';
 
 type CitySort = 'rating' | 'price';
 
@@ -21,7 +22,7 @@ const QUICK_FILTERS = [
   { id: 'animator', label: 'Sa animatorom' },
   { id: 'parking', label: 'Parking' },
   { id: 'cafe', label: 'Kafić za roditelje' },
-  { id: 'outside-cake', label: 'Spoljna torta' },
+  { id: 'own-cake', label: 'Svoja torta' },
 ];
 
 /** A few words about the neighborhood, written by the editors. */
@@ -356,7 +357,7 @@ export class CityPage {
   }
 
   private hasAmenity(p: Provider, id: string): boolean {
-    if (p.amenityIds.includes(id)) return true;
+    if (hasFeature(p, id)) return true;
     return (
       id === 'animator' && p.packages.some((pkg) => pkg.includes.some((i) => /animator/i.test(i)))
     );

@@ -1,5 +1,6 @@
 import { PackageOption, Provider, ProviderCategory } from '../models';
 import { packageOf, quote, packagePrice } from './pricing';
+import { cakeFee } from './faq';
 import { formatDin } from '../../shared/util/format';
 import { addDays, daysBetween } from '../../shared/util/dates';
 
@@ -110,7 +111,7 @@ export function itemQuote(
   const n = (x: number) => formatDin(x).replace(' din', '');
   if (p.category === 'venue') {
     const base = quote(p, pkg.id, kids, adults, [], date).total;
-    const fee = withCake && p.amenityIds.includes('outside-cake') ? (p.outsideCakeFee ?? 500) : 0;
+    const fee = withCake ? cakeFee(p) : 0;
     const billed = Math.max(kids, pkg.minKids);
     const formula =
       pkg.pricing === 'perChild'

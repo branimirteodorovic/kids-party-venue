@@ -350,10 +350,10 @@ export class SuggestionsPage {
       {
         topic: 'Profil',
         weeksAgo: 3,
-        title: 'Roditelji pitaju za spoljnu tortu',
-        text: 'Roditelji u vašem kvartu često traže mesta gde je dozvoljena spoljna torta. Ako je kod vas dozvoljena, označite to u profilu.',
+        title: 'Roditelji pitaju mogu li da donesu tortu',
+        text: 'Roditelji u vašem kvartu često traže mesta gde mogu da donesu svoju tortu. Ako je kod vas to moguće, odgovorite u čestim pitanjima.',
         link: '/panel/profil/korak/5',
-        action: 'Otvori pravila u profilu',
+        action: 'Otvori česta pitanja',
       },
       {
         topic: 'Termini',

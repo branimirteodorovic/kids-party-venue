@@ -10,6 +10,7 @@ import {
   PlanItem,
 } from './plan';
 import { packageOf } from './pricing';
+import { cakeAllowed, cakeFee as venueCakeFee } from './faq';
 import {
   addDays,
   daysBetween,
@@ -168,7 +169,7 @@ function pools(providers: Provider[], b: PartyBrief, cityId: string): Pools {
   const inDistrict = of('venue').filter((v) => !b.districtId || v.districtId === b.districtId);
   let venues = inDistrict.length ? inDistrict : of('venue');
   if (b.services.includes('cake')) {
-    const cakeOk = venues.filter((v) => v.amenityIds.includes('outside-cake'));
+    const cakeOk = venues.filter((v) => cakeAllowed(v));
     if (cakeOk.length) venues = cakeOk;
   }
   if (b.foodInPackage) {
@@ -212,7 +213,7 @@ function build(
   if (venue && slot) {
     const item = venueItem(venue, b.kids, adultsOnlyCatering || !!b.foodInPackage);
     const quote = itemQuote(venue, item, b.kids, b.adults, false);
-    if (hasCake && venue.amenityIds.includes('outside-cake')) cakeFee = venue.outsideCakeFee ?? 500;
+    if (hasCake && cakeAllowed(venue)) cakeFee = venueCakeFee(venue);
     const pkg = packageOf(venue, item.packageId);
     parts.push({
       category: 'venue',
@@ -370,11 +371,11 @@ function reasons(c: Combination, b: PartyBrief): string[] {
   }
   if (venue && c.parts.some((p) => p.category === 'cake')) {
     out.push(
-      venue.provider.amenityIds.includes('outside-cake')
+      cakeAllowed(venue.provider)
         ? c.cakeFee
-          ? `Spoljna torta se plaća ${formatDin(c.cakeFee)} — uračunato.`
-          : `${venue.provider.name} dozvoljava spoljnu tortu, bez naknade.`
-        : `${venue.provider.name} ima svoju tortu — proverite pre slanja.`,
+          ? `Serviranje vaše torte se plaća ${formatDin(c.cakeFee)} — uračunato.`
+          : `${venue.provider.name} dozvoljava vašu tortu, bez naknade.`
+        : `${venue.provider.name} ne dozvoljava svoju tortu — proverite pre slanja.`,
     );
   }
   if (b.budget && b.budget - c.total > 0) {

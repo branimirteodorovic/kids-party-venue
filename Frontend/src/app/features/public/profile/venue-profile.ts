@@ -33,6 +33,7 @@ import {
   slotsFor,
 } from '../../../core/domain/availability';
 import { packageOf, packagePrice, priceFrom, packageRules } from '../../../core/domain/pricing';
+import { faqItems } from '../../../core/domain/faq';
 import { OffersApi } from '../../../core/api/offers-api';
 import {
   benefitLabel,
@@ -334,6 +335,11 @@ export class VenueProfile {
   protected readonly marker = computed<MapMarker[]>(() => {
     const p = this.provider();
     return p ? [{ id: p.id, lat: p.lat, lng: p.lng, label: p.name, state: 'free' }] : [];
+  });
+
+  protected readonly faq = computed(() => {
+    const p = this.provider();
+    return p ? faqItems(p) : [];
   });
 
   protected readonly amenityFacts = computed(() => {

@@ -113,11 +113,29 @@ export interface Extra {
   note?: string;
 }
 
-export interface Rule {
-  label: string;
-  /** "naknada za serviranje 500 din" */
-  note?: string;
-  allowed: boolean | null;
+/** Yes, yes for a fee, or no. */
+export type FaqAnswer = 'yes' | 'fee' | 'no';
+
+/**
+ * What parents ask before they book, as fields the owner fills in once. Parking and smoking
+ * come from the amenities and cancellation has its own section, so they are not repeated here.
+ */
+export interface VenueFaq {
+  /** Their own cake. The fee is `Provider.outsideCakeFee`. */
+  cake?: FaqAnswer;
+  /** Their own drinks and food for the adults. */
+  drinks?: FaqAnswer;
+  drinksFee?: number;
+  /** Only one party in the venue at a time, or several at once. */
+  party?: 'private' | 'shared';
+  allergies?: string;
+  card?: boolean;
+  /** What happens when more children come than the package or the venue takes. */
+  overCapacity?: string;
+  /** Their own animator or a mascot. */
+  animator?: FaqAnswer;
+  /** The owner's own questions. */
+  extra?: { q: string; a: string }[];
 }
 
 export interface DepositPolicy {
@@ -197,7 +215,7 @@ export interface Provider {
   facts: { icon: string; title: string; note: string }[];
   packages: PackageOption[];
   extras: Extra[];
-  rules: Rule[];
+  faq: VenueFaq;
   deposit: DepositPolicy;
   schedule: WeeklySchedule;
   /** Usual reply time in hours. */
