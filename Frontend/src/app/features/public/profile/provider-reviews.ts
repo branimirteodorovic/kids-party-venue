@@ -57,6 +57,26 @@ const TAG_SHARE = [0.87, 0.66, 0.59, 0.44];
             >
           </p>
         }
+        @if (p.google; as g) {
+          <a
+            [href]="g.url"
+            target="_blank"
+            rel="noopener"
+            class="flex items-center gap-3 rounded-md border border-border p-3 text-text no-underline hover:bg-surface-muted hover:text-text"
+          >
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-muted font-heading text-lg font-extrabold text-primary-600"
+              >G</span
+            >
+            <span class="min-w-0 flex-1 leading-5"
+              ><strong>{{ decimal(g.rating) }} ★ na Google-u</strong><br /><span
+                class="text-sm text-text-secondary"
+                >{{ googleLabel() }} · preuzeto sa Google mapa</span
+              ></span
+            >
+            <app-icon name="external-link" [size]="18" class="text-text-muted" />
+          </a>
+        }
         <ul aria-label="Raspodela ocena" class="flex flex-col gap-1.5">
           @for (row of distribution(); track row.stars) {
             <li class="grid grid-cols-[40px_1fr_28px] items-center gap-2 text-sm">
@@ -191,6 +211,13 @@ export class ProviderReviews {
       one: 'ocenu',
       few: 'ocene',
       other: 'ocena',
+    }),
+  );
+  protected readonly googleLabel = computed(() =>
+    pluralSr(this.provider().google?.count ?? 0, {
+      one: 'recenzija',
+      few: 'recenzije',
+      other: 'recenzija',
     }),
   );
   protected readonly totalLabel = computed(() =>

@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DemoStore, newId } from '../../../demo/demo-store';
 import { withPhoto } from '../../../demo/seed/photos';
+import { GOOGLE_PLACES } from '../../../demo/seed/providers';
 import { SessionService } from '../../../core/session';
 import { OwnerApi } from '../../../core/api/owner-api';
 import { PackageOption, Provider, Rule } from '../../../core/models';
@@ -226,6 +227,38 @@ export class ProfileWizard {
   protected text(field: 'name' | 'address' | 'phone' | 'tagline', event: Event) {
     const value = (event.target as HTMLInputElement).value;
     this.save((p) => (p[field] = value));
+  }
+
+  protected readonly googleQuery = signal('');
+  protected readonly googleResult = signal<
+    { name: string; address: string; rating: number; count: number; url: string } | undefined
+  >(undefined);
+
+  /** Demo: the Google Places search always finds the owner's own place. */
+  protected searchGoogle() {
+    const p = this.p();
+    const known = GOOGLE_PLACES[p.id] ?? {
+      rating: 4.7,
+      count: 86,
+      url: 'https://maps.google.com/',
+    };
+    this.googleResult.set({
+      ...known,
+      name: this.googleQuery().trim() || p.name,
+      address: [p.address, this.city()?.name].filter(Boolean).join(', '),
+    });
+  }
+
+  protected linkGoogle() {
+    const r = this.googleResult();
+    if (!r) return;
+    this.save((p) => (p.google = { rating: r.rating, count: r.count, url: r.url }));
+    this.googleResult.set(undefined);
+    this.toast.show('Google profil je povezan.');
+  }
+
+  protected unlinkGoogle() {
+    this.save((p) => (p.google = undefined));
   }
 
   protected readonly tourError = signal<string | null>(null);

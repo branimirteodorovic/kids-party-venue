@@ -132,6 +132,13 @@ export interface ServiceInfo {
   priceUnit: string;
 }
 
+export interface GoogleRating {
+  rating: number;
+  count: number;
+  /** The place on Google Maps. */
+  url: string;
+}
+
 export interface Provider {
   id: string;
   slug: string;
@@ -156,6 +163,8 @@ export interface Provider {
   reviewCount: number;
   /** All-time average, only when it differs from the 12-month one. */
   allTime?: { rating: number; count: number };
+  /** The owner's Google Maps rating, refreshed daily. Shown apart from our own reviews. */
+  google?: GoogleRating;
   tagline: string;
   photos: PhotoData[];
   /** Link to a 360° tour (Matterport, Kuula, Google or the owner's photographer). */

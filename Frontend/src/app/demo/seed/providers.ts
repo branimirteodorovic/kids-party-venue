@@ -8,6 +8,7 @@ import {
   ServiceInfo,
   SlotTemplate,
   WeeklySchedule,
+  GoogleRating,
 } from '../../core/models';
 import { PhotoData, PhotoTone } from '../../shared/ui/media/photo';
 import { addDays } from '../../shared/util/dates';
@@ -298,6 +299,16 @@ function service(s: ServiceInput, today: string): Provider {
 }
 
 /** The pitch venue's account, the one the owner panel opens on. */
+/** What the demo "Google Places" search finds for venues that have a Google profile. */
+export const GOOGLE_PLACES: Record<string, GoogleRating> = {
+  'loompa-land': {
+    rating: 4.9,
+    count: 384,
+    url: 'https://maps.google.com/?cid=9055765862577733715',
+  },
+  'igraonica-baloncic': { rating: 4.7, count: 112, url: 'https://maps.google.com/' },
+};
+
 export const OWNER_LOOMPA = 'loompa';
 export const OWNER_MARIJA = 'marija';
 export const OWNER_DRAGAN = 'dragan';
@@ -360,6 +371,7 @@ export function buildProviders(today: string): Provider[] {
     { icon: 'ban', title: 'Nepušački', note: 'pušenje samo u dvorištu' },
     { icon: 'armchair', title: 'Kafić', note: 'za roditelje' },
   ];
+  baloncic.google = { ...GOOGLE_PLACES['igraonica-baloncic'] };
   baloncic.allTime = { rating: 4.6, count: 49 };
   baloncic.transit = 'Autobus 4 i 9, stanica na 200 m';
   baloncic.parking = 'Besplatan parking ispred, 10 mesta';
@@ -413,6 +425,7 @@ export function buildProviders(today: string): Provider[] {
     { icon: 'accessibility', title: 'Bez stepenica', note: 'i toalet za najmlađe' },
     { icon: 'baby', title: 'Za bebe', note: 'sto za presvlačenje i prostor za dojenje' },
   ];
+  loompa.google = { ...GOOGLE_PLACES['loompa-land'] };
   loompa.tourUrl = 'https://loompaland.360.rs/index.html';
   loompa.allTime = { rating: 4.7, count: 58 };
   loompa.transit = 'Adice, Sopoćanska 50';

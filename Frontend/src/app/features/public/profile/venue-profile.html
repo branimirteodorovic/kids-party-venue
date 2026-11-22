@@ -139,6 +139,15 @@
                 reviewLabel(p.reviewCount)
               }}</span>
             </a>
+            @if (p.google; as g) {
+              <a
+                [href]="g.url"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex min-h-8 items-center gap-1 text-text-secondary no-underline hover:underline"
+                >Google {{ g.rating.toFixed(1).replace('.', ',') }} ★ ({{ g.count }})</a
+              >
+            }
             <span class="flex gap-1.5 text-text-secondary"
               ><app-icon name="map-pin" [size]="18" class="mt-0.5" />{{ p.area }} ·
               {{ p.address }}</span

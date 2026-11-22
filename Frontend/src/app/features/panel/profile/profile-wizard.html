@@ -221,6 +221,78 @@
               (change)="text('tagline', $event)"
             ></textarea>
           </app-field>
+          <div class="flex flex-col gap-2">
+            <label for="pw-google" class="font-semibold"
+              >Google profil <span class="font-normal text-text-muted">(nije obavezno)</span></label
+            >
+            @if (pv.google; as g) {
+              <div class="flex items-center gap-3 rounded-lg border border-border bg-surface p-3.5">
+                <app-icon name="circle-check" [size]="22" class="shrink-0 text-success-fg" />
+                <span class="min-w-0 flex-1 leading-5"
+                  ><strong>{{ pv.name }}</strong
+                  ><br /><span class="text-sm text-text-secondary"
+                    >{{ g.rating.toFixed(1).replace('.', ',') }} ★ ·
+                    {{
+                      plural(g.count, { one: 'recenzija', few: 'recenzije', other: 'recenzija' })
+                    }}
+                    na Google-u</span
+                  ></span
+                >
+                <button
+                  type="button"
+                  class="h-11 rounded-md px-3 font-semibold text-danger-fg hover:bg-danger-bg"
+                  (click)="unlinkGoogle()"
+                >
+                  Ukloni
+                </button>
+              </div>
+              <span class="text-caption text-text-muted"
+                >Ocenu osvežavamo svaki dan i prikazujemo je odvojeno od ocena roditelja sa
+                Slavljenik.rs.</span
+              >
+            } @else {
+              <div class="flex gap-2">
+                <input
+                  appInput
+                  id="pw-google"
+                  class="min-w-0 flex-1"
+                  [placeholder]="'npr. ' + (pv.name || 'Loompa Land') + ' ' + (city()?.name ?? '')"
+                  [value]="googleQuery()"
+                  (input)="googleQuery.set($any($event.target).value)"
+                  (keydown.enter)="searchGoogle()"
+                />
+                <button
+                  type="button"
+                  class="h-14 shrink-0 rounded-md border-2 border-primary-200 px-4 font-bold text-primary-700 hover:bg-primary-50"
+                  (click)="searchGoogle()"
+                >
+                  Pretraži
+                </button>
+              </div>
+              @if (googleResult(); as r) {
+                <button
+                  type="button"
+                  class="flex items-center gap-3 rounded-lg border-[1.5px] border-border-input bg-surface p-3.5 text-left hover:border-primary-600"
+                  (click)="linkGoogle()"
+                >
+                  <app-icon name="map-pin" [size]="22" class="shrink-0 text-primary-600" />
+                  <span class="min-w-0 flex-1 leading-5"
+                    ><strong>{{ r.name }}</strong
+                    ><br /><span class="text-sm text-text-secondary"
+                      >{{ r.address }} · {{ r.rating.toFixed(1).replace('.', ',') }} ★ ({{
+                        r.count
+                      }})</span
+                    ></span
+                  >
+                  <span class="shrink-0 font-bold text-primary-700">Ovo je moj prostor</span>
+                </button>
+              }
+              <span class="text-caption text-text-muted"
+                >Dok ne stignu ocene roditelja sa Slavljenik.rs, na profilu prikazujemo i vašu ocenu
+                sa Google mapa.</span
+              >
+            }
+          </div>
         }
 
         <!-- 2 Slike -->

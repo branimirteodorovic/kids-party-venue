@@ -100,7 +100,14 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
             >
             <span class="text-text-muted">{{ p.area }}</span>
           </div>
-          <app-rating [value]="p.rating" [count]="p.reviewCount" [size]="17" class="self-start" />
+          <span class="flex flex-col items-end gap-0.5 self-start">
+            <app-rating [value]="p.rating" [count]="p.reviewCount" [size]="17" />
+            @if (p.google; as g) {
+              <span class="text-[13px] whitespace-nowrap text-text-muted"
+                >Google {{ g.rating.toFixed(1).replace('.', ',') }} ({{ g.count }})</span
+              >
+            }
+          </span>
         </div>
         <span class="flex items-center gap-1.5 text-ink-soft">
           <app-icon name="users" [size]="18" class="text-text-muted" />do {{ p.kidsCapacity }} dece
