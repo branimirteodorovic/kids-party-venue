@@ -238,6 +238,7 @@ export class DemoSwitcher {
               this.compare.set(['loompa-land', 'igraonica-baloncic', 'mali-svet-detelinara']),
           },
           ...this.reviewJump(),
+          ...this.photosJump(),
           { label: 'Plan proslave', link: '/plan' },
           ...this.planJumps(),
           ...this.changeJumps(),
@@ -253,6 +254,12 @@ export class DemoSwitcher {
   private reviewJump(): Jump[] {
     const q = this.store.inquiries().find((i) => i.status === 'Completed' && i.reviewed === false);
     return q ? [{ label: 'Ocena posle proslave', link: `/ocena/${q.token}` }] : [];
+  }
+
+  /** A finished party with the photos the venue shared. */
+  private photosJump(): Jump[] {
+    const q = this.store.inquiries().find((i) => i.photos?.length);
+    return q ? [{ label: 'Slike sa proslave', link: `/pracenje/${q.token}` }] : [];
   }
 
   /** The newest plan that was sent: its tracking page, and providers answering it. */

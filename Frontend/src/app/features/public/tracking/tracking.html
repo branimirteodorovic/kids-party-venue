@@ -327,6 +327,10 @@
           }
         </section>
 
+        @if (q.photos?.length) {
+          <app-party-photos [inquiry]="q" [providerName]="p.name" />
+        }
+
         <!-- Timeline -->
         <section aria-labelledby="tr-timeline" class="flex flex-col gap-3">
           <h2 id="tr-timeline" class="text-xl">Šta se dešavalo</h2>

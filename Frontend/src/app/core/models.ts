@@ -479,6 +479,16 @@ export interface ChangeRequest {
   closed?: boolean;
 }
 
+/** One photo from the party, shared with the parent only. */
+export interface PartyPhoto {
+  id: string;
+  label: string;
+  url: string;
+}
+
+/** Party photos stay this many days after they are shared, then they are deleted. */
+export const PHOTO_KEEP_DAYS = 7;
+
 export interface Inquiry {
   id: string;
   /** Tracking link token, /pracenje/:token */
@@ -520,6 +530,9 @@ export interface Inquiry {
   messages: InquiryMessage[];
   changeRequest?: ChangeRequest;
   reviewed?: boolean;
+  /** Photos the venue shared after the party. Deleted PHOTO_KEEP_DAYS after `photosSharedAt`. */
+  photos?: PartyPhoto[];
+  photosSharedAt?: string;
   /** Sent together with other providers from a party plan. */
   planId?: string;
   /** Catering portions and cake weight, for inquiries from a plan. */

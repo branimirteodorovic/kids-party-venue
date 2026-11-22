@@ -6,6 +6,23 @@ import { chance, token } from './random';
 
 export const JELENA_PHONE = '64 123 4567';
 
+const PARTY_PHOTOS: [string, string][] = [
+  ['Sto za slavljenika', 'loompa-sto'],
+  ['Dekoracija', 'loompa-dekoracija'],
+  ['Torta', 'tematska-torta'],
+  ['Torta sa dugom', 'torta-1'],
+  ['Sto sa balonima', 'sto-1'],
+  ['Sto za decu', 'sto-2'],
+  ['Mafini', 'mafini'],
+  ['Voćna torta', 'vocna-torta'],
+  ['Čokoladna torta', 'domaca-torta'],
+  ['Luk od balona', 'dekoracija-1'],
+  ['Natpis', 'dekoracija-2'],
+  ['Voćni sto', 'vocni-sto'],
+  ['Sokovi', 'sokovi'],
+  ['Baloni', 'zurke-2'],
+];
+
 interface InquiryInput {
   id: string;
   provider: Provider;
@@ -268,7 +285,7 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
     inquiry({
       id: 'q-nikola',
       provider: ll,
-      date: addDays(today, -10),
+      date: addDays(today, -2),
       slotIndex: 2,
       packageId: 'srednji',
       kids: 16,
@@ -277,10 +294,10 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       childAge: 6,
       parentName: 'Nikola Babić',
       status: 'Completed',
-      createdAt: timestampAt(addDays(today, -40), 14, 0),
-      acceptedAt: timestampAt(addDays(today, -40), 16, 0),
-      depositPaidAt: timestampAt(addDays(today, -38), 10, 0),
-      paidInFullAt: timestampAt(addDays(today, -10), 17, 0),
+      createdAt: timestampAt(addDays(today, -32), 14, 0),
+      acceptedAt: timestampAt(addDays(today, -32), 16, 0),
+      depositPaidAt: timestampAt(addDays(today, -30), 10, 0),
+      paidInFullAt: timestampAt(addDays(today, -2), 18, 30),
     }),
     inquiry({
       id: 'q-dragana',
@@ -406,6 +423,19 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
     requestedAt: minutesAgo(180),
     status: 'pending',
   };
+  // Photos Loompa Land shared after Ognjen's party: tables, cake and decoration, no children.
+  const nikola = list.find((i) => i.id === 'q-nikola')!;
+  nikola.photosSharedAt = timestampAt(addDays(today, -2), 21, 45);
+  nikola.photos = PARTY_PHOTOS.map(([label, file], n) => ({
+    id: `ph-${n + 1}`,
+    label,
+    url: `demo/photos/${file}.webp`,
+  }));
+  nikola.history.push({
+    at: nikola.photosSharedAt,
+    text: `Podeljeno ${nikola.photos.length} slika sa proslave`,
+    actor: 'provider',
+  });
   const jelena = list.find((i) => i.id === 'q-jelena')!;
   jelena.history.push({
     at: jelena.createdAt,

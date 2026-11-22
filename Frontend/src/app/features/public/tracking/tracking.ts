@@ -29,6 +29,7 @@ import {
 } from '../../../shared/util/dates';
 import { bankAccount, partyTitle } from './party-text';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
+import { PartyPhotos } from './party-photos';
 
 interface StatusView {
   tone: BadgeTone;
@@ -132,7 +133,7 @@ const BADGE_CLASSES: Record<string, string> = {
 /** /pracenje/:token — the parent's view of one inquiry, without an account. */
 @Component({
   selector: 'app-tracking',
-  imports: [RouterLink, Icon, Sheet, Chip, EmptyState, OfferBadge],
+  imports: [RouterLink, Icon, Sheet, Chip, EmptyState, OfferBadge, PartyPhotos],
   templateUrl: './tracking.html',
 })
 export class Tracking {
