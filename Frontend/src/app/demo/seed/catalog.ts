@@ -7,6 +7,8 @@ export const AMENITIES: Amenity[] = [
   { id: 'no-smoking', label: 'Nepušački prostor', icon: 'ban', filter: true },
   { id: 'smoking-zone', label: 'Odvojena pušačka zona', icon: 'circle-dot', filter: true },
   { id: 'parents-room', label: 'Poseban prostor za roditelje', icon: 'armchair', filter: true },
+  { id: 'changing-table', label: 'Sto za presvlačenje beba', icon: 'baby', filter: true },
+  { id: 'nursing-room', label: 'Prostor za dojenje', icon: 'heart', filter: true },
   { id: 'cafe', label: 'Kafić za roditelje', icon: 'armchair', filter: false },
   { id: 'trampoline', label: 'Trampolina', icon: 'toy-brick', filter: false },
   { id: 'maze', label: 'Lavirint', icon: 'puzzle', filter: false },

@@ -33,7 +33,17 @@ interface Section {
 }
 
 /** Amenities worth a row, in this order, when at least one compared venue has them. */
-const AMENITY_ROWS = ['parking', 'ac', 'cafe', 'yard', 'trampoline', 'accessible', 'no-smoking'];
+const AMENITY_ROWS = [
+  'parking',
+  'ac',
+  'cafe',
+  'yard',
+  'trampoline',
+  'accessible',
+  'changing-table',
+  'nursing-room',
+  'no-smoking',
+];
 
 /** /uporedi — two or three venues side by side for the parent's date and number of children. */
 @Component({

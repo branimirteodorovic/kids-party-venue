@@ -332,7 +332,16 @@ export function buildProviders(today: string): Provider[] {
       reviews: 36,
       kids: 30,
       adults: 25,
-      amenities: ['yard', 'parking', 'ac', 'no-smoking', 'cafe', 'trampoline', 'outside-cake'],
+      amenities: [
+        'yard',
+        'parking',
+        'ac',
+        'no-smoking',
+        'cafe',
+        'trampoline',
+        'outside-cake',
+        'changing-table',
+      ],
       tagline: 'Svetla igraonica sa dvorištem i trampolinom, za decu od 3 do 10 godina.',
       packages: standardPackages(1000, 1300, 20000),
       occupancy: 0.45,
@@ -378,6 +387,8 @@ export function buildProviders(today: string): Provider[] {
         'animator',
         'accessible',
         'wifi',
+        'changing-table',
+        'nursing-room',
       ],
       tagline:
         'Igra napolju i unutra, veliki lavirint i kafić za roditelje — proslava samo za vas i vaše goste.',
@@ -399,6 +410,7 @@ export function buildProviders(today: string): Provider[] {
     { icon: 'armchair', title: 'Kafić', note: '45 mesta za roditelje' },
     { icon: 'square-parking', title: 'Parking', note: 'obezbeđen za goste' },
     { icon: 'accessibility', title: 'Bez stepenica', note: 'i toalet za najmlađe' },
+    { icon: 'baby', title: 'Za bebe', note: 'sto za presvlačenje i prostor za dojenje' },
   ];
   loompa.transit = 'Adice, Sopoćanska 50';
   loompa.parking = 'Obezbeđen parking za goste';
@@ -443,7 +455,15 @@ export function buildProviders(today: string): Provider[] {
         reviews: 52,
         kids: 40,
         adults: 30,
-        amenities: ['yard', 'parking', 'ac', 'no-smoking', 'parents-room'],
+        amenities: [
+          'yard',
+          'parking',
+          'ac',
+          'no-smoking',
+          'parents-room',
+          'changing-table',
+          'nursing-room',
+        ],
         tagline: 'Kuća sa velikim dvorištem — ceo prostor samo za vašu proslavu.',
         packages: [
           {
@@ -708,7 +728,7 @@ export function buildProviders(today: string): Provider[] {
         reviews: 27,
         kids: 35,
         adults: 35,
-        amenities: ['yard', 'parking', 'parents-room', 'animator', 'food'],
+        amenities: ['yard', 'parking', 'parents-room', 'animator', 'food', 'changing-table'],
         tagline: 'Rođendan u dvorcu, sa kostimima princeza i vitezova.',
         packages: standardPackages(1500, 1900, 32000, 35),
         occupancy: 0.65,
@@ -772,7 +792,7 @@ export function buildProviders(today: string): Provider[] {
         reviews: 15,
         kids: 22,
         adults: 15,
-        amenities: ['ac', 'animator', 'food', 'no-smoking'],
+        amenities: ['ac', 'animator', 'food', 'no-smoking', 'changing-table'],
         tagline: 'Plesni rođendani i karaoke.',
         packages: standardPackages(1100, 1400, 21000, 22),
         occupancy: 0.5,
