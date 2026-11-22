@@ -174,7 +174,7 @@ export class PlanApi {
           continue;
         }
       }
-      const q = itemQuote(p, item, plan.kids, plan.adults, hasCake);
+      const q = itemQuote(p, item, plan.kids, plan.adults, hasCake, plan.date);
       const id = newId('q');
       created.push({
         id,

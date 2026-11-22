@@ -423,6 +423,13 @@ export class ProfileWizard {
     this.editPackage(pk.id, (x) => (x.price = price));
   }
 
+  protected pkWeekendPrice(pk: PackageOption, price: number) {
+    this.editPackage(
+      pk.id,
+      (x) => (x.weekendPrice = price && price !== x.price ? price : undefined),
+    );
+  }
+
   protected pkMin(pk: PackageOption, min: number) {
     this.editPackage(pk.id, (x) => (x.minKids = min));
   }
@@ -473,10 +480,11 @@ export class ProfileWizard {
   }
 
   protected packageLine(pk: PackageOption) {
+    const weekend = pk.weekendPrice ? ` (vikendom ${formatDin(pk.weekendPrice)})` : '';
     const price =
       pk.pricing === 'perChild'
-        ? `${formatDin(pk.price)} po detetu`
-        : `${formatDin(pk.price)} za ceo paket`;
+        ? `${formatDin(pk.price)} po detetu${weekend}`
+        : `${formatDin(pk.price)} za ceo paket${weekend}`;
     const min = pk.pricing === 'perChild' ? ` · najmanje ${pk.minKids} dece` : '';
     return `${price} · ${String(pk.durationHours).replace('.', ',')} h${min}`;
   }

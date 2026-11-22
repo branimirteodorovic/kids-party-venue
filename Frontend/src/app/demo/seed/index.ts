@@ -31,7 +31,7 @@ import {
   SEARCH_MISSES,
 } from './admin';
 
-export const SEED_VERSION = 18;
+export const SEED_VERSION = 19;
 
 export interface DemoState {
   version: number;

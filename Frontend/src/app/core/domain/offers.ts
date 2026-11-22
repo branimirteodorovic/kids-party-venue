@@ -200,7 +200,7 @@ export function quoteWithOffers(
   date?: string,
   start?: string,
 ): Quote {
-  const base = quote(provider, packageId, kids, adults, extraIds);
+  const base = quote(provider, packageId, kids, adults, extraIds, date);
   if (!date) return base;
   let best: Applied | undefined;
   for (const offer of offers) {

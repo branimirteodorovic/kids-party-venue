@@ -14,8 +14,8 @@ import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
 import { InquiriesApi } from '../../../core/api/inquiries-api';
 import { SearchState } from '../search/search-state';
-import { Inquiry } from '../../../core/models';
-import { packageOf } from '../../../core/domain/pricing';
+import { Inquiry, PackageOption } from '../../../core/models';
+import { packageOf, packagePrice } from '../../../core/domain/pricing';
 import { quoteWithOffers } from '../../../core/domain/offers';
 import { OffersApi } from '../../../core/api/offers-api';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
@@ -40,6 +40,7 @@ import {
   formatShort,
   formatUntilOpen,
   formatWeekdayDayMonth,
+  isWeekend,
 } from '../../../shared/util/dates';
 
 type Step = 0 | 1 | 2 | 3;
@@ -159,14 +160,24 @@ export class InquiryFlow implements OnDestroy {
         )
       : undefined,
   );
+  protected dayPrice(pk: PackageOption) {
+    return packagePrice(pk, this.date());
+  }
+
   protected readonly packageOptions = computed<RadioCardOption[]>(
     () =>
       this.provider()?.packages.map((pk) => ({
         value: pk.id,
         title: pk.name,
         description: pk.includes.slice(0, 3).join(', '),
-        price: formatDin(pk.price),
-        priceNote: pk.pricing === 'perChild' ? 'po detetu' : 'paket',
+        price: formatDin(packagePrice(pk, this.date())),
+        priceNote:
+          (pk.pricing === 'perChild' ? 'po detetu' : 'paket') +
+          (pk.weekendPrice && this.date()
+            ? isWeekend(this.date())
+              ? ' · vikend'
+              : ' · radni dan'
+            : ''),
         selectedNote: pk.popular ? 'najčešći izbor' : undefined,
       })) ?? [],
   );

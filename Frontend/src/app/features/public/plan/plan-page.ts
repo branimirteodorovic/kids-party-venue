@@ -389,7 +389,7 @@ export class PlanPage {
   private view(item: PlanItem): ItemView {
     const plan = this.plan()!;
     const p = this.provider(item.providerId);
-    const quote = itemQuote(p, item, plan.kids, plan.adults, this.hasCake());
+    const quote = itemQuote(p, item, plan.kids, plan.adults, this.hasCake(), plan.date);
     const notes: PlanNote[] = [];
     const pkg = packageOf(p, item.packageId);
     const left = this.daysLeft();

@@ -3,7 +3,7 @@ import { Inquiry } from '../../../core/models';
 import { DemoStore } from '../../../demo/demo-store';
 import { OwnerApi } from '../../../core/api/owner-api';
 import { adultsMenu, changeDeadline } from '../../../core/domain/plan';
-import { packageOf } from '../../../core/domain/pricing';
+import { packageOf, packagePrice } from '../../../core/domain/pricing';
 import { deltaText } from '../../../core/domain/guest-change';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Chip } from '../../../shared/ui/chip/chip';
@@ -254,7 +254,9 @@ export class ChangeRequestBox {
     const pkg = packageOf(p, q.packageId);
     if (pkg.pricing !== 'perChild') return q.total;
     return (
-      q.total + (Math.max(this.pKids(), pkg.minKids) - Math.max(q.kids, pkg.minKids)) * pkg.price
+      q.total +
+      (Math.max(this.pKids(), pkg.minKids) - Math.max(q.kids, pkg.minKids)) *
+        packagePrice(pkg, q.date)
     );
   });
 

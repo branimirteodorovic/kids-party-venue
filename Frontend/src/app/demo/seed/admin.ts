@@ -180,29 +180,15 @@ export function applyAdminSeed(
       at: timestampAt(addDays(today, -7), 9, 5),
       by: 'Loompa Land',
       role: 'owner',
-      summary: 'Paketi: cena',
+      summary: 'Paketi: cena vikendom',
       outcome: 'published',
       rows: [
-        {
-          field: 'Sa animatorom · cena',
-          before: '1.200 din po detetu',
-          after: '1.300 din po detetu',
-        },
-        {
-          field: 'Sa animatorom · uključeno',
-          before: 'Sve iz paketa Osnovni, animator ceo termin, pica i sendviči za decu',
-          after:
-            'Sve iz paketa Osnovni, animator ceo termin, pica i sendviči za decu, sto za slavljenika',
-        },
-        { field: 'Osnovni · najmanje dece', before: '8', after: '10' },
+        { field: 'Srednji · cena vikendom', before: '20.000 din', after: '22.000 din' },
+        { field: 'Osnovni · najviše dece', before: '20', after: '25' },
       ],
       restore: [
-        {
-          packageId: 'animator',
-          price: 1200,
-          includes: ['Sve iz paketa Osnovni', 'Animator ceo termin', 'Pica i sendviči za decu'],
-        },
-        { packageId: 'osnovni', minKids: 8 },
+        { packageId: 'srednji', weekendPrice: 20000 },
+        { packageId: 'osnovni', maxKids: 20 },
       ],
     },
     {

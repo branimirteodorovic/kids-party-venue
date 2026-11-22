@@ -117,7 +117,7 @@
                 <span class="flex-1 leading-5">
                   {{ pkg()?.name }}<br />
                   <span class="text-caption text-text-muted">
-                    {{ din(pkg()?.price ?? 0) }}
+                    {{ din(pkg() ? dayPrice(pkg()!) : 0) }}
                     {{
                       pkg()?.pricing === 'perChild'
                         ? 'po detetu · min. ' + pkg()?.minKids + ' dece'

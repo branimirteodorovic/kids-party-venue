@@ -149,7 +149,8 @@ const BOX =
           <div class="rounded-[12px] bg-surface-muted p-3">
             <strong>{{ pk.name }}</strong
             ><br /><span class="tabular-nums"
-              >{{ din(pk.price) }} {{ pk.pricing === 'perChild' ? 'po detetu' : 'ukupno' }} ·
+              >{{ din(pk.price) }}{{ pk.weekendPrice ? ' / vikend ' + din(pk.weekendPrice) : '' }}
+              {{ pk.pricing === 'perChild' ? 'po detetu' : 'ukupno' }} ·
               {{ pk.durationHours }} h</span
             >
           </div>

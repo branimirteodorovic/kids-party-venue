@@ -152,6 +152,63 @@ function standardPackages(
   ];
 }
 
+/** Loompa Land's real price list: one price for the whole party, more on the weekend. */
+const LOOMPA_ACTIVITY = 'Jedna aktivnost: diskoteka, svetleća krila ili facepainting';
+const LOOMPA_PACKAGES: PackageOption[] = [
+  {
+    id: 'osnovni',
+    name: 'Osnovni',
+    pricing: 'flat',
+    price: 15000,
+    weekendPrice: 18000,
+    minKids: 1,
+    maxKids: 25,
+    durationHours: 2,
+    includes: ['2 animatora', 'Igraonica i lavirint samo za vas', LOOMPA_ACTIVITY],
+  },
+  {
+    id: 'srednji',
+    name: 'Srednji',
+    pricing: 'flat',
+    price: 20000,
+    weekendPrice: 22000,
+    minKids: 1,
+    maxKids: 35,
+    durationHours: 2,
+    popular: true,
+    includes: ['3 animatora', 'Igra unutra i u dvorištu', LOOMPA_ACTIVITY],
+  },
+  {
+    id: 'krstenje',
+    name: 'Krštenje i 1. rođendan',
+    pricing: 'flat',
+    price: 25000,
+    weekendPrice: 30000,
+    minKids: 1,
+    maxKids: 35,
+    durationHours: 2,
+    includes: ['Fotograf', 'Dekoracija', 'Ozvučenje', 'Mogućnost produžetka'],
+  },
+];
+
+/** Weekdays 16:30 and 19:00, four on Saturday and four on Sunday, an hour later. */
+const LOOMPA_WEEKDAY: SlotTemplate[] = [
+  { start: '16:30', end: '18:30' },
+  { start: '19:00', end: '21:00' },
+];
+const LOOMPA_SATURDAY: SlotTemplate[] = [
+  { start: '10:00', end: '12:00' },
+  { start: '12:30', end: '14:30' },
+  { start: '15:00', end: '17:00' },
+  { start: '17:30', end: '19:30' },
+];
+const LOOMPA_SUNDAY: SlotTemplate[] = [
+  { start: '11:00', end: '13:00' },
+  { start: '13:30', end: '15:30' },
+  { start: '16:00', end: '18:00' },
+  { start: '18:30', end: '20:30' },
+];
+
 const STANDARD_EXTRAS: Extra[] = [
   { id: 'sat', name: 'Dodatni sat', price: 3000 },
   { id: 'torta', name: 'Torta iz naše poslastičarnice', note: '2 kg', price: 5000 },
@@ -387,7 +444,7 @@ export function buildProviders(today: string): Provider[] {
       lng: 19.78594,
       rating: 4.9,
       reviews: 41,
-      kids: 30,
+      kids: 35,
       adults: 45,
       amenities: [
         'yard',
@@ -405,7 +462,8 @@ export function buildProviders(today: string): Provider[] {
       ],
       tagline:
         'Igra napolju i unutra, veliki lavirint i kafić za roditelje — proslava samo za vas i vaše goste.',
-      packages: standardPackages(1000, 1300, 26000),
+      packages: LOOMPA_PACKAGES.map((pk) => ({ ...pk, includes: [...pk.includes] })),
+      schedule: [...[0, 1, 2, 3, 4].map(() => LOOMPA_WEEKDAY), LOOMPA_SATURDAY, LOOMPA_SUNDAY],
       occupancy: 0,
       ownerId: OWNER_LOOMPA,
       minAge: 1,
@@ -415,7 +473,7 @@ export function buildProviders(today: string): Provider[] {
     today,
   );
   loompa.facts = [
-    { icon: 'users', title: 'do 30 dece', note: 'i do 45 odraslih' },
+    { icon: 'users', title: 'do 35 dece', note: 'i do 45 odraslih' },
     { icon: 'baby', title: '1–10 godina', note: 'i prvi rođendani' },
     { icon: 'clock', title: '2 sata', note: 'trajanje termina' },
     { icon: 'trees', title: 'Dvorište', note: 'igra i napolju i unutra' },

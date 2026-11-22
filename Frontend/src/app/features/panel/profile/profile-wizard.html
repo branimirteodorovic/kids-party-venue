@@ -599,6 +599,31 @@
                     }}</span>
                   </span>
                 </label>
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-semibold"
+                    >Cena vikendom
+                    <span class="font-normal text-text-muted">(ako je drugačija)</span></span
+                  >
+                  <span
+                    class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-2 focus-within:border-primary-600"
+                  >
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="min-w-0 flex-1 px-4 text-body-lg tabular-nums focus:outline-none"
+                      placeholder="ista kao radnim danima"
+                      [value]="pk.weekendPrice ?? ''"
+                      (change)="pkWeekendPrice(pk, numberFrom($event))"
+                    />
+                    <span class="flex items-center bg-surface-muted px-4 text-text-secondary">{{
+                      pk.pricing === 'perChild' ? 'din po detetu' : 'din'
+                    }}</span>
+                  </span>
+                  <span class="text-caption text-text-muted"
+                    >Subota i nedelja. Roditelji vide obe cene, a u upitu tačnu za izabrani
+                    dan.</span
+                  >
+                </label>
                 @if (pk.pricing === 'perChild') {
                   <div class="flex items-center justify-between">
                     <span class="flex flex-col"

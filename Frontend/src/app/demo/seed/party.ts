@@ -39,7 +39,7 @@ export function buildVukParty(
   const planId = 'plan-vuk';
   const inquiries = items.map((item): Inquiry => {
     const provider = p(item.providerId);
-    const q = itemQuote(provider, item, kids, adults, provider.id === venue.id);
+    const q = itemQuote(provider, item, kids, adults, provider.id === venue.id, date);
     const id = `q-vuk7-${provider.id}`;
     const deposit = item.deposit < 0 ? Math.round(q.total / 2) : item.deposit;
     return {

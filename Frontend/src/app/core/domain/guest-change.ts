@@ -1,6 +1,6 @@
 import { Inquiry, Provider } from '../models';
 import { adultsMenu, changeDeadline, itemQuote, recommendedKg } from './plan';
-import { packageOf } from './pricing';
+import { packageOf, packagePrice } from './pricing';
 import { offerDelta } from './offers';
 import { formatDin, pluralSr } from '../../shared/util/format';
 
@@ -57,7 +57,7 @@ export function changeRow(
     adultPortions: q.adultPortions,
     kg: q.kg,
   };
-  const before = itemQuote(p, item, q.kids, q.adults).total;
+  const before = itemQuote(p, item, q.kids, q.adults, false, q.date).total;
   const row: ChangeRow = {
     inquiry: q,
     provider: p,
@@ -75,14 +75,14 @@ export function changeRow(
       { label: 'Deca', from: String(q.kids), to: String(kids) },
       {
         label: 'Naplaćuje se',
-        from: `${billedFrom} × ${formatDin(pkg.price).replace(' din', '')}`,
-        to: `${billedTo} × ${formatDin(pkg.price).replace(' din', '')}`,
+        from: `${billedFrom} × ${formatDin(packagePrice(pkg, q.date)).replace(' din', '')}`,
+        to: `${billedTo} × ${formatDin(packagePrice(pkg, q.date)).replace(' din', '')}`,
       },
     ];
     if (pkg.pricing === 'perChild' && kids < pkg.minKids) {
       row.note = `Paket ima minimum ${pkg.minKids} dece — plaća se ${pkg.minKids} i ako dođe ${kids}.`;
     }
-    const after = itemQuote(p, item, kids, adults).total;
+    const after = itemQuote(p, item, kids, adults, false, q.date).total;
     row.totalTo = q.total + offerDelta(q.offer, after - before);
     if (pkg.pricing === 'flat') row.mode = 'notice';
   } else if (p.category === 'catering') {

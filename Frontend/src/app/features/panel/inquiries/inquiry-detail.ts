@@ -8,7 +8,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { ConfirmDialog } from '../../../shared/ui/feedback/sheet';
 import { ToastService } from '../../../shared/ui/feedback/toast';
-import { packageOf } from '../../../core/domain/pricing';
+import { packageOf, packagePrice } from '../../../core/domain/pricing';
 import { slotsFor } from '../../../core/domain/availability';
 import { formatDin, formatTimeRange } from '../../../shared/util/format';
 import {
@@ -527,7 +527,7 @@ export class InquiryDetail {
   protected readonly priceNote = computed(() => {
     const pkg = packageOf(this.provider(), this.inquiry().packageId);
     return pkg.pricing === 'perChild'
-      ? `${Math.max(this.inquiry().kids, pkg.minKids)} × ${formatDin(pkg.price)}`
+      ? `${Math.max(this.inquiry().kids, pkg.minKids)} × ${formatDin(packagePrice(pkg, this.inquiry().date))}`
       : '';
   });
   protected readonly depositUntil = computed(() =>

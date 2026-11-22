@@ -32,7 +32,7 @@ import {
   slotId as makeSlotId,
   slotsFor,
 } from '../../../core/domain/availability';
-import { packageOf, priceFrom } from '../../../core/domain/pricing';
+import { packageOf, packagePrice, priceFrom } from '../../../core/domain/pricing';
 import { OffersApi } from '../../../core/api/offers-api';
 import {
   benefitLabel,
@@ -44,7 +44,7 @@ import {
   scopeText,
   slotOffer,
 } from '../../../core/domain/offers';
-import { Offer, OfferSlot } from '../../../core/models';
+import { Offer, OfferSlot, PackageOption } from '../../../core/models';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { distanceKm } from '../../../core/domain/search';
 import { formatDin, formatTimeRange, pluralSr } from '../../../shared/util/format';
@@ -394,6 +394,20 @@ export class VenueProfile {
   }
 
   /** A package-wide special offer on the chosen day: "−15%", and the price per child. */
+  /** The price on the chosen day (weekday when no day is chosen). */
+  protected dayPrice(pk: PackageOption) {
+    return packagePrice(pk, this.date());
+  }
+
+  /** "vikendom 18.000 din", or "radnim danima 15.000 din" when a weekend day is chosen. */
+  protected otherDayPrice(pk: PackageOption) {
+    if (!pk.weekendPrice || pk.weekendPrice === pk.price) return undefined;
+    const unit = pk.pricing === 'perChild' ? ' po detetu' : '';
+    return this.dayPrice(pk) === pk.weekendPrice
+      ? `radnim danima ${formatDin(pk.price)}${unit}`
+      : `vikendom ${formatDin(pk.weekendPrice)}${unit}`;
+  }
+
   protected packageDeal(packageId: string) {
     const o = this.liveOffers().find(
       (x) =>
@@ -406,7 +420,9 @@ export class VenueProfile {
     return {
       label: benefitLabel(o.benefit),
       price:
-        pkg && o.benefit.type === 'percent' ? offerPackagePrice(pkg.price, o.benefit) : undefined,
+        pkg && o.benefit.type === 'percent'
+          ? offerPackagePrice(packagePrice(pkg, this.date()), o.benefit)
+          : undefined,
     };
   }
 

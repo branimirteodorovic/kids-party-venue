@@ -87,7 +87,7 @@ export function searchVenues(
         : Math.round(price.amount / Math.max(criteria.kids, 1));
     if (filters.priceMin != null && perChild < filters.priceMin) continue;
     if (filters.priceMax != null && perChild > filters.priceMax) continue;
-    const est = estimate(p, criteria.kids);
+    const est = estimate(p, criteria.kids, criteria.date || undefined);
     if (filters.budget != null && est > filters.budget) continue;
     if (filters.ages.length) {
       const fits = filters.ages.some((id) => {

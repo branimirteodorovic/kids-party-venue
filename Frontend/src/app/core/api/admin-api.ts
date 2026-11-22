@@ -140,7 +140,9 @@ export class AdminApi {
         const pkg = p.packages.find((x) => x.id === r.packageId);
         if (!pkg) continue;
         if (r.price !== undefined) pkg.price = r.price;
+        if (r.weekendPrice !== undefined) pkg.weekendPrice = r.weekendPrice;
         if (r.minKids !== undefined) pkg.minKids = r.minKids;
+        if (r.maxKids !== undefined) pkg.maxKids = r.maxKids;
         if (r.includes) pkg.includes = [...r.includes];
       }
       p.admin!.history.unshift({

@@ -78,7 +78,10 @@ export interface PackageOption {
   id: string;
   name: string;
   pricing: PricingModel;
+  /** Monday to Friday, or every day when there is no weekend price. */
   price: number;
+  /** Saturday and Sunday, when it differs from `price`. */
+  weekendPrice?: number;
   minKids: number;
   maxKids?: number;
   durationHours: number;
@@ -238,7 +241,9 @@ export interface ProfileChange {
 export interface PackageRestore {
   packageId: string;
   price?: number;
+  weekendPrice?: number;
   minKids?: number;
+  maxKids?: number;
   includes?: string[];
 }
 

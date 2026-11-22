@@ -339,13 +339,13 @@
                   <span class="text-right leading-5 whitespace-nowrap">
                     @if (deal?.price) {
                       <span class="text-caption text-text-muted line-through">{{
-                        din(pk.price)
+                        din(dayPrice(pk))
                       }}</span>
                       <strong class="font-heading text-xl text-accent-700">
                         {{ din(deal!.price!) }}</strong
                       >
                     } @else {
-                      <strong class="font-heading text-xl">{{ din(pk.price) }}</strong>
+                      <strong class="font-heading text-xl">{{ din(dayPrice(pk)) }}</strong>
                     }
                     <span class="text-caption text-text-muted">{{
                       pk.pricing === 'perChild' ? ' po detetu' : ' paket'
@@ -360,6 +360,11 @@
                   }}
                   · {{ pk.durationHours }} sata
                 </span>
+                @if (otherDayPrice(pk); as other) {
+                  <span class="-mt-1.5 text-caption font-semibold text-text-secondary">{{
+                    other
+                  }}</span>
+                }
                 @if (deal) {
                   <app-offer-badge kind="special" [label]="deal.label" />
                 }
