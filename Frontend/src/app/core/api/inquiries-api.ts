@@ -13,6 +13,8 @@ export interface NewInquiry {
   date: string;
   start: string;
   packageId: string;
+  variantId?: string;
+  activity?: string;
   extraIds: string[];
   kids: number;
   adults: number;
@@ -57,6 +59,7 @@ export class InquiriesApi {
       this.offers.liveFor(provider.id),
       input.date,
       slot.start,
+      input.variantId,
     );
     const offer = offerSnapshot(q);
     const now = new Date().toISOString();
@@ -66,6 +69,8 @@ export class InquiriesApi {
       token: makeToken(id),
       providerId: provider.id,
       packageId: input.packageId,
+      variantId: input.variantId,
+      activity: input.activity,
       extraIds: input.extraIds,
       date: input.date,
       start: slot.start,

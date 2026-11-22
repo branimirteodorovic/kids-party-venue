@@ -500,7 +500,7 @@
               {{ short(q.date) }} · {{ range(q.start, q.end) }}
             </dd>
             <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Paket</dt>
-            <dd class="border-t border-surface-sunken px-4 py-3 text-right">{{ pkg()?.name }}</dd>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right">{{ packageName() }}</dd>
             <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Gosti</dt>
             <dd class="border-t border-surface-sunken px-4 py-3 text-right">
               {{ q.kids }} dece · {{ q.adults }} odraslih

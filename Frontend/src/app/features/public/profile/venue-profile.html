@@ -356,7 +356,9 @@
                   {{
                     pk.pricing === 'perChild'
                       ? 'minimum ' + pk.minKids + ' dece'
-                      : 'do ' + (pk.maxKids ?? p.kidsCapacity) + ' dece'
+                      : pk.includedKids
+                        ? pk.includedKids + ' dece u ceni'
+                        : 'do ' + (pk.maxKids ?? p.kidsCapacity) + ' dece'
                   }}
                   · {{ pk.durationHours }} sata
                 </span>
@@ -375,6 +377,18 @@
                     </li>
                   }
                 </ul>
+                @let rules = rulesOf(pk);
+                @if (rules.length) {
+                  <ul class="flex flex-col gap-1 border-t border-border pt-2 text-[15px]">
+                    @for (r of rules; track r.text) {
+                      <li class="flex gap-2 text-text-secondary">
+                        <app-icon [name]="r.icon" [size]="18" class="mt-0.5 text-primary-600" />{{
+                          r.text
+                        }}
+                      </li>
+                    }
+                  </ul>
+                }
                 <button
                   type="button"
                   class="mt-auto flex h-12 items-center justify-center gap-1.5 rounded-md font-bold"

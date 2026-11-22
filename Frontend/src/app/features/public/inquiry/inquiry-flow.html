@@ -134,6 +134,57 @@
                 </button>
               </div>
             </section>
+            @if (pkg()?.variants?.length || pkg()?.activities?.length) {
+              <section aria-label="Izbor u paketu" class="flex flex-col gap-5">
+                @if (pkg()?.variants?.length) {
+                  <div class="flex flex-col gap-2">
+                    <span class="text-body-lg font-bold">Varijanta paketa</span>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        appChip
+                        size="sm"
+                        [selected]="!variantId()"
+                        (click)="variantId.set(undefined)"
+                      >
+                        Kao u paketu
+                      </button>
+                      @for (v of pkg()!.variants!; track v.id) {
+                        <button
+                          appChip
+                          size="sm"
+                          [selected]="variantId() === v.id"
+                          (click)="variantId.set(v.id)"
+                        >
+                          {{ v.name }} {{ surcharge(v.surcharge) }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (pkg()?.activities?.length) {
+                  <div class="flex flex-col gap-2">
+                    <span class="text-body-lg font-bold"
+                      >Aktivnost
+                      <span class="font-normal text-text-muted"
+                        >· birate jednu, može i kasnije</span
+                      ></span
+                    >
+                    <div class="flex flex-wrap gap-2">
+                      @for (a of pkg()!.activities!; track a) {
+                        <button
+                          appChip
+                          size="sm"
+                          [selected]="activity() === a"
+                          (click)="activity.set(activity() === a ? undefined : a)"
+                        >
+                          {{ a }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </section>
+            }
 
             <section aria-label="Gosti" class="flex flex-col gap-1">
               <div class="flex min-h-16 items-center justify-between">
@@ -440,6 +491,16 @@
               </button>
             }
           </span>
+          @if (baseLines().length > 1) {
+            <ul aria-label="Obračun" class="flex flex-col gap-1 text-[15px]">
+              @for (l of baseLines(); track l.label) {
+                <li class="flex justify-between gap-3">
+                  <span class="text-text-secondary">{{ l.label }}</span
+                  ><span class="tabular-nums">{{ din(l.amount) }}</span>
+                </li>
+              }
+            </ul>
+          }
           @if (quote()?.offer; as o) {
             <div
               class="flex items-center justify-between gap-2 rounded-md bg-accent-50 px-3 py-2 font-semibold text-accent-800"

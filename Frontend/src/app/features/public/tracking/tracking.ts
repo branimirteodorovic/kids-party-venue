@@ -170,6 +170,12 @@ export class Tracking {
     const p = this.provider();
     return q && p ? packageOf(p, q.packageId) : undefined;
   });
+  protected readonly packageName = computed(() => {
+    const q = this.inquiry();
+    const pkg = this.pkg();
+    const variant = pkg?.variants?.find((v) => v.id === q?.variantId);
+    return [pkg?.name, variant?.name, q?.activity].filter(Boolean).join(' · ');
+  });
   protected readonly account = computed(() => bankAccount(this.provider()?.id ?? ''));
   protected readonly today = todayIso();
   protected readonly daysToParty = computed(() =>

@@ -152,8 +152,11 @@ function standardPackages(
   ];
 }
 
-/** Loompa Land's real price list: one price for the whole party, more on the weekend. */
-const LOOMPA_ACTIVITY = 'Jedna aktivnost: diskoteka, svetleća krila ili facepainting';
+/**
+ * Loompa Land's real price list: one price for the whole party, more on the weekend, 700 din
+ * for each child over the package, and one activity to pick.
+ */
+const LOOMPA_ACTIVITIES = ['Diskoteka', 'Svetleća krila', 'Facepainting'];
 const LOOMPA_PACKAGES: PackageOption[] = [
   {
     id: 'osnovni',
@@ -162,9 +165,11 @@ const LOOMPA_PACKAGES: PackageOption[] = [
     price: 15000,
     weekendPrice: 18000,
     minKids: 1,
-    maxKids: 25,
+    includedKids: 25,
+    extraKidPrice: 700,
     durationHours: 2,
-    includes: ['2 animatora', 'Igraonica i lavirint samo za vas', LOOMPA_ACTIVITY],
+    includes: ['2 animatora', 'Igraonica i lavirint samo za vas'],
+    activities: LOOMPA_ACTIVITIES,
   },
   {
     id: 'srednji',
@@ -173,10 +178,12 @@ const LOOMPA_PACKAGES: PackageOption[] = [
     price: 20000,
     weekendPrice: 22000,
     minKids: 1,
-    maxKids: 35,
+    includedKids: 35,
+    extraKidPrice: 700,
     durationHours: 2,
     popular: true,
-    includes: ['3 animatora', 'Igra unutra i u dvorištu', LOOMPA_ACTIVITY],
+    includes: ['3 animatora', 'Igra unutra i u dvorištu'],
+    activities: LOOMPA_ACTIVITIES,
   },
   {
     id: 'krstenje',
@@ -185,7 +192,6 @@ const LOOMPA_PACKAGES: PackageOption[] = [
     price: 25000,
     weekendPrice: 30000,
     minKids: 1,
-    maxKids: 35,
     durationHours: 2,
     includes: ['Fotograf', 'Dekoracija', 'Ozvučenje', 'Mogućnost produžetka'],
   },
@@ -429,6 +435,11 @@ export function buildProviders(today: string): Provider[] {
     { icon: 'armchair', title: 'Kafić', note: 'za roditelje' },
   ];
   baloncic.google = { ...GOOGLE_PLACES['igraonica-baloncic'] };
+  // Examples of the other pricing rules: a discount for big groups and a package variant.
+  baloncic.packages[1].groupDiscount = { fromKids: 25, percent: 10 };
+  baloncic.packages[2].variants = [
+    { id: 'pice-odrasli', name: 'Sa pićem za odrasle', surcharge: 5000 },
+  ];
   baloncic.allTime = { rating: 4.6, count: 49 };
   baloncic.transit = 'Autobus 4 i 9, stanica na 200 m';
   baloncic.parking = 'Besplatan parking ispred, 10 mesta';
@@ -444,7 +455,7 @@ export function buildProviders(today: string): Provider[] {
       lng: 19.78594,
       rating: 4.9,
       reviews: 41,
-      kids: 35,
+      kids: 40,
       adults: 45,
       amenities: [
         'yard',
@@ -462,7 +473,7 @@ export function buildProviders(today: string): Provider[] {
       ],
       tagline:
         'Igra napolju i unutra, veliki lavirint i kafić za roditelje — proslava samo za vas i vaše goste.',
-      packages: LOOMPA_PACKAGES.map((pk) => ({ ...pk, includes: [...pk.includes] })),
+      packages: LOOMPA_PACKAGES.map((pk) => structuredClone(pk)),
       schedule: [...[0, 1, 2, 3, 4].map(() => LOOMPA_WEEKDAY), LOOMPA_SATURDAY, LOOMPA_SUNDAY],
       occupancy: 0,
       ownerId: OWNER_LOOMPA,
@@ -473,7 +484,7 @@ export function buildProviders(today: string): Provider[] {
     today,
   );
   loompa.facts = [
-    { icon: 'users', title: 'do 35 dece', note: 'i do 45 odraslih' },
+    { icon: 'users', title: 'do 40 dece', note: 'i do 45 odraslih' },
     { icon: 'baby', title: '1–10 godina', note: 'i prvi rođendani' },
     { icon: 'clock', title: '2 sata', note: 'trajanje termina' },
     { icon: 'trees', title: 'Dvorište', note: 'igra i napolju i unutra' },

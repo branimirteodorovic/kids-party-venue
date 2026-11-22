@@ -430,6 +430,49 @@ export class ProfileWizard {
     );
   }
 
+  protected pkRule(pk: PackageOption, field: 'includedKids' | 'extraKidPrice', value: number) {
+    this.editPackage(pk.id, (x) => (x[field] = value || undefined));
+  }
+
+  protected pkDiscount(pk: PackageOption, field: 'fromKids' | 'percent', value: number) {
+    this.editPackage(pk.id, (x) => {
+      const next = { fromKids: 0, percent: 0, ...x.groupDiscount, [field]: value };
+      x.groupDiscount = next.fromKids && next.percent ? next : undefined;
+    });
+  }
+
+  protected pkActivities(pk: PackageOption, event: Event) {
+    const list = (event.target as HTMLInputElement).value
+      .split(',')
+      .map((a) => a.trim())
+      .filter(Boolean);
+    this.editPackage(pk.id, (x) => (x.activities = list.length ? list : undefined));
+  }
+
+  protected pkAddVariant(pk: PackageOption) {
+    this.editPackage(pk.id, (x) =>
+      (x.variants ??= []).push({ id: newId('var'), name: 'Nova varijanta', surcharge: 2000 }),
+    );
+  }
+
+  protected pkVariant(pk: PackageOption, id: string, field: 'name' | 'surcharge', event: Event) {
+    const raw = (event.target as HTMLInputElement).value;
+    this.editPackage(pk.id, (x) => {
+      const v = x.variants?.find((y) => y.id === id);
+      if (!v) return;
+      if (field === 'name') v.name = raw.trim() || v.name;
+      else
+        v.surcharge = (raw.trim().startsWith('-') ? -1 : 1) * (Number(raw.replace(/\D/g, '')) || 0);
+    });
+  }
+
+  protected pkRemoveVariant(pk: PackageOption, id: string) {
+    this.editPackage(pk.id, (x) => {
+      x.variants = x.variants?.filter((v) => v.id !== id);
+      if (!x.variants?.length) x.variants = undefined;
+    });
+  }
+
   protected pkMin(pk: PackageOption, min: number) {
     this.editPackage(pk.id, (x) => (x.minKids = min));
   }
@@ -485,7 +528,12 @@ export class ProfileWizard {
       pk.pricing === 'perChild'
         ? `${formatDin(pk.price)} po detetu${weekend}`
         : `${formatDin(pk.price)} za ceo paket${weekend}`;
-    const min = pk.pricing === 'perChild' ? ` · najmanje ${pk.minKids} dece` : '';
+    const min =
+      pk.pricing === 'perChild'
+        ? ` · najmanje ${pk.minKids} dece`
+        : pk.includedKids
+          ? ` · ${pk.includedKids} dece u ceni`
+          : '';
     return `${price} · ${String(pk.durationHours).replace('.', ',')} h${min}`;
   }
 

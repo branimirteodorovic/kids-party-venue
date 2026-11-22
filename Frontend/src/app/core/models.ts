@@ -87,6 +87,22 @@ export interface PackageOption {
   durationHours: number;
   includes: string[];
   popular?: boolean;
+  /** Whole-package price: it covers this many children, each one more costs `extraKidPrice`. */
+  includedKids?: number;
+  extraKidPrice?: number;
+  /** Per-child price: a discount for big groups, e.g. −10% from 30 children. */
+  groupDiscount?: { fromKids: number; percent: number };
+  /** The same package with a difference, e.g. "Sa pićem za odrasle" for 5.000 din more. */
+  variants?: PackageVariant[];
+  /** Parents pick one, e.g. diskoteka, svetleća krila or facepainting. */
+  activities?: string[];
+}
+
+export interface PackageVariant {
+  id: string;
+  name: string;
+  /** Added to the package price; can be negative. */
+  surcharge: number;
 }
 
 export interface Extra {
@@ -451,6 +467,10 @@ export interface Inquiry {
   token: string;
   providerId: string;
   packageId: string;
+  /** A package variant the parent chose. */
+  variantId?: string;
+  /** The activity the parent picked, when the package offers a choice. */
+  activity?: string;
   extraIds: string[];
   date: string;
   start: string;

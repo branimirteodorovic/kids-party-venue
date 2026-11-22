@@ -521,9 +521,13 @@ export class InquiryDetail {
   protected readonly provider = computed(() =>
     this.store.providers().find((p) => p.id === this.inquiry().providerId)!,
   );
-  protected readonly packageName = computed(
-    () => packageOf(this.provider(), this.inquiry().packageId).name,
-  );
+  /** "Srednji · Sa pićem za odrasle · Diskoteka" */
+  protected readonly packageName = computed(() => {
+    const q = this.inquiry();
+    const pkg = packageOf(this.provider(), q.packageId);
+    const variant = pkg.variants?.find((v) => v.id === q.variantId);
+    return [pkg.name, variant?.name, q.activity].filter(Boolean).join(' · ');
+  });
   protected readonly priceNote = computed(() => {
     const pkg = packageOf(this.provider(), this.inquiry().packageId);
     return pkg.pricing === 'perChild'

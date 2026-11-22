@@ -32,7 +32,7 @@ import {
   slotId as makeSlotId,
   slotsFor,
 } from '../../../core/domain/availability';
-import { packageOf, packagePrice, priceFrom } from '../../../core/domain/pricing';
+import { packageOf, packagePrice, priceFrom, packageRules } from '../../../core/domain/pricing';
 import { OffersApi } from '../../../core/api/offers-api';
 import {
   benefitLabel,
@@ -394,6 +394,8 @@ export class VenueProfile {
   }
 
   /** A package-wide special offer on the chosen day: "−15%", and the price per child. */
+  protected rulesOf = packageRules;
+
   /** The price on the chosen day (weekday when no day is chosen). */
   protected dayPrice(pk: PackageOption) {
     return packagePrice(pk, this.date());

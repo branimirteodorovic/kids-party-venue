@@ -640,6 +640,118 @@
                     />
                   </div>
                 }
+                @if (pk.pricing === 'flat') {
+                  <div class="grid grid-cols-2 gap-3">
+                    <label class="flex flex-col gap-1.5">
+                      <span class="font-semibold">Dece u ceni</span>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        placeholder="bez ograničenja"
+                        [value]="pk.includedKids ?? ''"
+                        (change)="pkRule(pk, 'includedKids', numberFrom($event))"
+                      />
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                      <span class="font-semibold">Doplata po detetu</span>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        placeholder="npr. 700"
+                        [value]="pk.extraKidPrice ?? ''"
+                        (change)="pkRule(pk, 'extraKidPrice', numberFrom($event))"
+                      />
+                    </label>
+                    <span class="col-span-2 -mt-1 text-caption text-text-muted"
+                      >Za svako dete preko broja u ceni roditelj plaća doplatu.</span
+                    >
+                  </div>
+                } @else {
+                  <div class="grid grid-cols-2 gap-3">
+                    <label class="flex flex-col gap-1.5">
+                      <span class="font-semibold">Popust od</span>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        placeholder="npr. 30 dece"
+                        [value]="pk.groupDiscount?.fromKids ?? ''"
+                        (change)="pkDiscount(pk, 'fromKids', numberFrom($event))"
+                      />
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                      <span class="font-semibold">Popust u %</span>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        placeholder="npr. 10"
+                        [value]="pk.groupDiscount?.percent ?? ''"
+                        (change)="pkDiscount(pk, 'percent', numberFrom($event))"
+                      />
+                    </label>
+                    <span class="col-span-2 -mt-1 text-caption text-text-muted"
+                      >Popust za veće grupe. Ostavite prazno ako ga nemate.</span
+                    >
+                  </div>
+                }
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-semibold"
+                    >Aktivnost po izboru
+                    <span class="font-normal text-text-muted">(roditelj bira jednu)</span></span
+                  >
+                  <input
+                    type="text"
+                    class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-2 focus:border-primary-600 focus:outline-none"
+                    placeholder="npr. Diskoteka, Svetleća krila, Facepainting"
+                    [value]="(pk.activities ?? []).join(', ')"
+                    (change)="pkActivities(pk, $event)"
+                  />
+                </label>
+                <div class="flex flex-col gap-2">
+                  <span class="font-semibold"
+                    >Varijante paketa
+                    <span class="font-normal text-text-muted"
+                      >(npr. sa pićem za odrasle, uz doplatu)</span
+                    ></span
+                  >
+                  @for (v of pk.variants ?? []; track v.id) {
+                    <div class="flex gap-2">
+                      <input
+                        type="text"
+                        class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-2 focus:border-primary-600 focus:outline-none"
+                        [value]="v.name"
+                        aria-label="Naziv varijante"
+                        (change)="pkVariant(pk, v.id, 'name', $event)"
+                      />
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="h-12 w-28 rounded-md border-[1.5px] border-border-input px-3 tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        [value]="v.surcharge"
+                        aria-label="Doplata u dinarima"
+                        (change)="pkVariant(pk, v.id, 'surcharge', $event)"
+                      />
+                      <button
+                        type="button"
+                        class="flex size-12 shrink-0 items-center justify-center rounded-md text-danger-fg hover:bg-danger-bg"
+                        aria-label="Obriši varijantu"
+                        (click)="pkRemoveVariant(pk, v.id)"
+                      >
+                        <app-icon name="trash" [size]="20" />
+                      </button>
+                    </div>
+                  }
+                  <button
+                    type="button"
+                    class="self-start text-caption font-semibold text-primary-600 hover:underline"
+                    (click)="pkAddVariant(pk)"
+                  >
+                    + Dodaj varijantu
+                  </button>
+                </div>
                 <div class="flex flex-col gap-2">
                   <span class="font-semibold">Trajanje</span>
                   <div class="flex flex-wrap gap-2">

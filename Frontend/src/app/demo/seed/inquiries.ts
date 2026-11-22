@@ -28,6 +28,8 @@ interface InquiryInput {
   cancelledAt?: string;
   declineReason?: string;
   extraIds?: string[];
+  variantId?: string;
+  activity?: string;
   reviewed?: boolean;
 }
 
@@ -45,7 +47,7 @@ function inquiry(i: InquiryInput): Inquiry {
     start: '17:00',
     end: '19:00',
   };
-  const q = quote(i.provider, i.packageId, i.kids, i.adults, i.extraIds, i.date);
+  const q = quote(i.provider, i.packageId, i.kids, i.adults, i.extraIds, i.date, i.variantId);
   const history: InquiryEvent[] = [{ at: i.createdAt, text: 'Upit je poslat', actor: 'parent' }];
   if (i.status !== 'New') {
     history.push({
@@ -96,6 +98,8 @@ function inquiry(i: InquiryInput): Inquiry {
     token: token(i.id),
     providerId: i.provider.id,
     packageId: i.packageId,
+    variantId: i.variantId,
+    activity: i.activity,
     extraIds: i.extraIds ?? [],
     date: i.date,
     start: slot.start,
@@ -141,6 +145,7 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       date: sat,
       slotIndex: 3,
       packageId: 'srednji',
+      activity: 'Svetleća krila',
       kids: 15,
       adults: 10,
       childName: 'Luka',

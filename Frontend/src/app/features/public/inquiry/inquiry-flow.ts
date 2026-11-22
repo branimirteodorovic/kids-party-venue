@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Chip } from '../../../shared/ui/chip/chip';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { DemoStore } from '../../../demo/demo-store';
@@ -15,7 +16,7 @@ import { SessionService } from '../../../core/session';
 import { InquiriesApi } from '../../../core/api/inquiries-api';
 import { SearchState } from '../search/search-state';
 import { Inquiry, PackageOption } from '../../../core/models';
-import { packageOf, packagePrice } from '../../../core/domain/pricing';
+import { packageOf, packagePrice, surchargeLabel, quote } from '../../../core/domain/pricing';
 import { quoteWithOffers } from '../../../core/domain/offers';
 import { OffersApi } from '../../../core/api/offers-api';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
@@ -54,6 +55,7 @@ import { AccountOffer } from '../account/account-offer';
   imports: [
     RouterLink,
     NgTemplateOutlet,
+    Chip,
     AccountOffer,
     Icon,
     Counter,
@@ -102,6 +104,15 @@ export class InquiryFlow implements OnDestroy {
   protected readonly packageId = linkedSignal(
     () => this.paket() ?? this.provider()?.packages.find((p) => p.popular)?.id ?? '',
   );
+  /** Both start over when the package changes. */
+  protected readonly variantId = linkedSignal<string, string | undefined>({
+    source: this.packageId,
+    computation: () => undefined,
+  });
+  protected readonly activity = linkedSignal<string, string | undefined>({
+    source: this.packageId,
+    computation: () => undefined,
+  });
   protected readonly kids = linkedSignal(() => Number(this.deca()) || 15);
   protected readonly adults = linkedSignal(() => Number(this.odrasli() ?? 10));
   protected readonly extraIds = linkedSignal(() =>
@@ -157,12 +168,31 @@ export class InquiryFlow implements OnDestroy {
           this.offers.liveFor(this.provider()!.id),
           this.date(),
           this.start(),
+          this.variantId(),
         )
       : undefined,
   );
+  protected surcharge = surchargeLabel;
+
   protected dayPrice(pk: PackageOption) {
     return packagePrice(pk, this.date());
   }
+
+  /** The price lines without an offer: package, children over the package, group discount, variant. */
+  protected readonly baseLines = computed(() => {
+    const p = this.provider();
+    return p
+      ? quote(
+          p,
+          this.packageId(),
+          this.kids(),
+          this.adults(),
+          this.extraIds(),
+          this.date(),
+          this.variantId(),
+        ).lines
+      : [];
+  });
 
   protected readonly packageOptions = computed<RadioCardOption[]>(
     () =>
@@ -291,6 +321,8 @@ export class InquiryFlow implements OnDestroy {
       date: this.date(),
       start: this.start(),
       packageId: this.packageId(),
+      variantId: this.variantId(),
+      activity: this.activity(),
       extraIds: this.extraIds(),
       kids: this.kids(),
       adults: this.adults(),

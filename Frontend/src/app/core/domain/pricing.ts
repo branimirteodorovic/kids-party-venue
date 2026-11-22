@@ -54,6 +54,7 @@ export function quote(
   adults: number,
   extraIds: string[] = [],
   date?: string,
+  variantId?: string,
 ): Quote {
   const pkg = packageOf(provider, packageId);
   const price = packagePrice(pkg, date);
@@ -62,13 +63,30 @@ export function quote(
   let minimumNote: string | undefined;
   if (pkg.pricing === 'perChild') {
     const billed = Math.max(kids, pkg.minKids);
-    lines.push({ label: `${kids} dece × ${formatDin(price)}${day}`, amount: billed * price });
+    const amount = billed * price;
+    lines.push({ label: `${kids} dece × ${formatDin(price)}${day}`, amount });
     if (pkg.minKids > 1) {
       minimumNote = `Ako dođe manje od ${pkg.minKids} dece, plaća se minimum ${pkg.minKids}.`;
     }
+    const group = pkg.groupDiscount;
+    if (group && kids >= group.fromKids) {
+      lines.push({
+        label: `Popust za ${group.fromKids}+ dece −${group.percent}%`,
+        amount: -Math.round((amount * group.percent) / 1000) * 10,
+      });
+    }
   } else {
     lines.push({ label: `Paket „${pkg.name}“${day}`, amount: price });
+    const over = pkg.includedKids ? kids - pkg.includedKids : 0;
+    if (over > 0 && pkg.extraKidPrice) {
+      lines.push({
+        label: `${over} dece preko ${pkg.includedKids} × ${formatDin(pkg.extraKidPrice)}`,
+        amount: over * pkg.extraKidPrice,
+      });
+    }
   }
+  const variant = pkg.variants?.find((v) => v.id === variantId);
+  if (variant) lines.push({ label: `Varijanta „${variant.name}“`, amount: variant.surcharge });
   for (const extraId of extraIds) {
     const extra = provider.extras.find((e) => e.id === extraId);
     if (extra) lines.push({ label: extra.name, amount: extra.price });
@@ -81,6 +99,45 @@ export function quote(
     minimumNote,
     adultsNote: adults ? `${adults} odraslih besplatno` : undefined,
   };
+}
+
+/** "+5.000 din" or "−2.000 din" for a variant. */
+export function surchargeLabel(amount: number): string {
+  return (amount < 0 ? '−' : '+') + formatDin(Math.abs(amount));
+}
+
+/** "diskoteka, svetleća krila ili facepainting" */
+export function orList(items: string[]): string {
+  return items.length < 2
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} ili ${items[items.length - 1]}`;
+}
+
+/** The pricing rules of a package in words, for the profile and the wizard. */
+export function packageRules(pkg: PackageOption): { icon: string; text: string }[] {
+  const rules: { icon: string; text: string }[] = [];
+  if (pkg.pricing === 'flat' && pkg.includedKids && pkg.extraKidPrice) {
+    rules.push({
+      icon: 'users',
+      text: `U cenu je do ${pkg.includedKids} dece, svako sledeće +${formatDin(pkg.extraKidPrice)}`,
+    });
+  }
+  if (pkg.pricing === 'perChild' && pkg.groupDiscount) {
+    rules.push({
+      icon: 'percent',
+      text: `−${pkg.groupDiscount.percent}% za ${pkg.groupDiscount.fromKids} i više dece`,
+    });
+  }
+  for (const v of pkg.variants ?? []) {
+    rules.push({ icon: 'plus', text: `Može i „${v.name}“: ${surchargeLabel(v.surcharge)}` });
+  }
+  if (pkg.activities?.length) {
+    rules.push({
+      icon: 'sparkles',
+      text: `Birate jednu aktivnost: ${orList(pkg.activities.map((a) => a.toLowerCase()))}`,
+    });
+  }
+  return rules;
 }
 
 /** Lowest price shown on cards: "od 1.000 din po detetu" or "Paket od 18.000 din". */
