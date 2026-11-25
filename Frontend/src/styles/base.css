@@ -1,4 +1,9 @@
 @layer base {
+  /* Keep the scrollbar's space reserved so the page doesn't shift when a dialog hides it. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     background-color: var(--color-page);
     color: var(--color-text);

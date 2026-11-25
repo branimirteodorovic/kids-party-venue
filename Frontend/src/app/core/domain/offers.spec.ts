@@ -81,7 +81,7 @@ describe('quoteWithOffers', () => {
     const p = venue();
     const offers = [lastMinute(), special({ weekdays: [], times: [] })];
     // 15 children × 1.300 = 19.500; 20% = 3.900 beats 1.500 off.
-    const q = quoteWithOffers(p, 'animator', 15, 10, [], offers, SATURDAY, '12:30');
+    const q = quoteWithOffers(p, 'animator', 15, [], offers, SATURDAY, '12:30');
     expect(q.regularTotal).toBe(19500);
     expect(q.total).toBe(15600);
     expect(q.offer?.offer.id).toBe('lm');
@@ -93,7 +93,6 @@ describe('quoteWithOffers', () => {
       venue(),
       'animator',
       15,
-      0,
       ['baloni'],
       [lastMinute()],
       SATURDAY,
@@ -105,17 +104,17 @@ describe('quoteWithOffers', () => {
 
   it('adds a free extra at no cost, or takes it off when already chosen', () => {
     const gift = special({ benefit: { type: 'amount', value: 1000, freeExtraId: 'baloni' } });
-    const without = quoteWithOffers(venue(), 'osnovni', 10, 0, [], [gift], MONDAY, '10:00');
+    const without = quoteWithOffers(venue(), 'osnovni', 10, [], [gift], MONDAY, '10:00');
     expect(without.total).toBe(10000 - 1000);
     expect(without.lines.at(-1)).toEqual({ label: 'Dekoracija balonima — gratis', amount: 0 });
     expect(without.offer?.saving).toBe(1000 + 2500);
 
-    const chosen = quoteWithOffers(venue(), 'osnovni', 10, 0, ['baloni'], [gift], MONDAY, '10:00');
+    const chosen = quoteWithOffers(venue(), 'osnovni', 10, ['baloni'], [gift], MONDAY, '10:00');
     expect(chosen.total).toBe(10000 + 2500 - 1000 - 2500);
   });
 
   it('keeps the regular price when no offer covers the slot', () => {
-    const q = quoteWithOffers(venue(), 'animator', 15, 0, [], [lastMinute()], SATURDAY, '10:00');
+    const q = quoteWithOffers(venue(), 'animator', 15, [], [lastMinute()], SATURDAY, '10:00');
     expect(q.offer).toBeUndefined();
     expect(q.total).toBe(19500);
   });
@@ -188,7 +187,7 @@ describe('activeSpecialCount', () => {
 
 describe('snapshot', () => {
   it('freezes the offer, and a later change of children keeps a percent discount', () => {
-    const q = quoteWithOffers(venue(), 'animator', 15, 0, [], [lastMinute()], SATURDAY, '12:30');
+    const q = quoteWithOffers(venue(), 'animator', 15, [], [lastMinute()], SATURDAY, '12:30');
     const snap = offerSnapshot(q)!;
     expect(snap).toMatchObject({ kind: 'lastMinute', label: '−20%', regularTotal: 19500 });
     expect(offerDelta(snap, 1300)).toBe(1040);
@@ -216,7 +215,7 @@ describe('seed', () => {
       now: NOW,
     });
     expect(live.map((o) => o.id)).toEqual(
-      expect.arrayContaining(['of-ll-lastminute', 'of-ll-weekdays', 'of-ld-ceo', 'of-hopsasa']),
+      expect.arrayContaining(['of-ll-lastminute', 'of-ld-ceo', 'of-hopsasa']),
     );
     expect(live.map((o) => o.id)).not.toContain('of-ll-autumn');
     const sara = state.inquiries.find((i) => i.id === 'q-sara')!;

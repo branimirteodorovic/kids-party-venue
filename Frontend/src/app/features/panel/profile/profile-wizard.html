@@ -1111,17 +1111,6 @@
               </div>
               <div class="flex min-h-[72px] items-center justify-between">
                 <span class="flex flex-col"
-                  ><strong>Besplatno otkazivanje</strong
-                  ><span class="text-caption text-text-muted">dana pre proslave</span></span
-                ><app-counter
-                  [value]="pv.deposit.freeCancelDays"
-                  (valueChange)="setDepositNumber('freeCancelDays', $event)"
-                  [min]="1"
-                  [max]="60"
-                />
-              </div>
-              <div class="flex min-h-[72px] items-center justify-between">
-                <span class="flex flex-col"
                   ><strong>Izmena broja dece</strong
                   ><span class="text-caption text-text-muted">dana pre proslave</span></span
                 ><app-counter
@@ -1143,8 +1132,7 @@
                   uplaćuje kaparu od {{ din(pv.deposit.amount) }} u roku od
                   {{ pv.deposit.dueDays }} dana od potvrde
                 </li>
-                <li>može besplatno da otkaže {{ sample().cancel }}</li>
-                <li>posle toga kapara ostaje vama</li>
+                <li>ako otkaže, kapara ostaje vama</li>
                 <li>broj dece menja {{ sample().kids }}</li>
               </ul>
             </section>

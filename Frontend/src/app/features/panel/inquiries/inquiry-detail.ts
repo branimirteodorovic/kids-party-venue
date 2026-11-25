@@ -150,7 +150,7 @@ interface QuickReply {
           }
           @case ('CancelledRefunded') {
             <h2 id="iq-status" class="text-[21px] leading-7">
-              Roditelj je otkazao na vreme — vratite kaparu od {{ din(q.deposit) }}.
+              Otkazali ste proslavu — vratite kaparu od {{ din(q.deposit) }}.
             </h2>
             <span class="text-ink-soft"
               >Otkazano: {{ due(q.cancelledAt!) }}. Kapara se vraća istim putem kojim je
@@ -175,7 +175,7 @@ interface QuickReply {
           }
           @case ('CancelledForfeited') {
             <h2 id="iq-status" class="text-[21px] leading-7">
-              Roditelj je otkazao posle roka — kapara od {{ din(q.deposit) }} ostaje vama.
+              Roditelj je otkazao — kapara od {{ din(q.deposit) }} ostaje vama.
             </h2>
             <span class="text-ink-soft"
               >Ništa ne treba da vraćate. {{ first(q.parentName) }} je pre otkazivanja videla da se
@@ -271,9 +271,9 @@ interface QuickReply {
             <dd class="border-t border-surface-sunken px-3.5 py-[11px] text-right">
               {{ q.childName }}, puni {{ q.childAge }}
             </dd>
-            <dt class="border-t border-surface-sunken px-3.5 py-[11px] text-text-muted">Gosti</dt>
+            <dt class="border-t border-surface-sunken px-3.5 py-[11px] text-text-muted">Deca</dt>
             <dd class="border-t border-surface-sunken px-3.5 py-[11px] text-right">
-              {{ q.kids }} dece · {{ q.adults }} odraslih
+              {{ q.kids }}
             </dd>
             <dt class="border-t border-surface-sunken px-3.5 py-[11px] text-text-muted">Paket</dt>
             <dd class="border-t border-surface-sunken px-3.5 py-[11px] text-right">
@@ -333,16 +333,10 @@ interface QuickReply {
               <li class="flex gap-3 border-t border-surface-sunken px-3.5 py-3">
                 <app-icon name="undo-2" [size]="20" class="mt-0.5 text-success-fg" /><span
                   class="leading-[22px]"
-                  ><strong>{{
-                    untilOpen(freeCancel())
-                      ? 'Besplatno otkazivanje ' + untilOpen(freeCancel())
-                      : 'Rok za besplatno otkazivanje je prošao'
-                  }}</strong
-                  ><br /><span class="text-caption text-text-muted">{{
-                    untilOpen(freeCancel())
-                      ? 'posle toga kapara ostaje vama'
-                      : 'ako roditelj otkaže, kapara ostaje vama'
-                  }}</span></span
+                  ><strong>Kapara se ne vraća</strong><br /><span
+                    class="text-caption text-text-muted"
+                    >ako roditelj otkaže, kapara ostaje vama</span
+                  ></span
                 >
               </li>
               <li class="flex gap-3 border-t border-surface-sunken px-3.5 py-3">
@@ -536,9 +530,6 @@ export class InquiryDetail {
   });
   protected readonly depositUntil = computed(() =>
     depositDueDate(this.inquiry().date, this.provider().deposit.dueDays),
-  );
-  protected readonly freeCancel = computed(() =>
-    addDays(this.inquiry().date, -this.provider().deposit.freeCancelDays),
   );
   protected readonly changeKids = computed(() =>
     addDays(this.inquiry().date, -this.provider().deposit.changeKidsDays),

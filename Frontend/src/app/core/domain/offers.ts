@@ -194,14 +194,13 @@ export function quoteWithOffers(
   provider: Provider,
   packageId: string,
   kids: number,
-  adults: number,
   extraIds: string[],
   offers: Offer[],
   date?: string,
   start?: string,
   variantId?: string,
 ): Quote {
-  const base = quote(provider, packageId, kids, adults, extraIds, date, variantId);
+  const base = quote(provider, packageId, kids, extraIds, date, variantId);
   if (!date) return base;
   let best: Applied | undefined;
   for (const offer of offers) {
@@ -370,7 +369,7 @@ export function cardOffer(
     const pkg = provider.packages.find((p) => p.id === offer.packageId) ?? popular;
     const at = sampleSlot(offer, provider, pkg.id, days, today);
     if (!at) continue;
-    const q = quoteWithOffers(provider, pkg.id, kids, 0, [], [offer], at.date, at.start);
+    const q = quoteWithOffers(provider, pkg.id, kids, [], [offer], at.date, at.start);
     if (!q.offer) continue;
     if (!best || q.offer.saving > best.saving) {
       best = {

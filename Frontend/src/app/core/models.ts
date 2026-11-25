@@ -142,8 +142,6 @@ export interface DepositPolicy {
   amount: number;
   /** Days after the owner accepts. */
   dueDays: number;
-  /** Free cancellation until this many days before the party. */
-  freeCancelDays: number;
   /** Number of children can change until this many days before. */
   changeKidsDays: number;
   /** Remaining amount is paid on the day. */
@@ -461,8 +459,6 @@ export interface ChangeRequest {
   priceDelta: number;
   requestedAt: string;
   status: 'pending' | 'accepted' | 'declined';
-  adultsFrom?: number;
-  adultsTo?: number;
   /** Catering portions and cake weight asked for. */
   kidsPortionsTo?: number;
   adultPortionsTo?: number;
@@ -504,7 +500,6 @@ export interface Inquiry {
   start: string;
   end: string;
   kids: number;
-  adults: number;
   childName: string;
   childAge: number;
   /** The child's birthday, when the parent gave it. For reminders only; the provider never sees it. */
@@ -576,14 +571,13 @@ export interface Review {
 // ── Invitations ────────────────────────────────────────────────────────────
 
 export type InvitationTheme = 'balloons' | 'space' | 'jungle' | 'confetti';
-export type RsvpAnswer = 'yes' | 'maybe' | 'no';
+export type RsvpAnswer = 'yes' | 'no';
 
+/** One invited child: they come or they don't. `name` is the child's name. */
 export interface Rsvp {
   id: string;
   name: string;
   answer: RsvpAnswer;
-  kids: number;
-  adults: number;
   note?: string;
   at: string;
 }

@@ -194,7 +194,6 @@ export class ProfileWizard {
     const d = this.p().deposit;
     return {
       date: formatWeekdayDayMonth(this.sampleDate),
-      cancel: formatUntil(addDays(this.sampleDate, -d.freeCancelDays)),
       kids: formatUntil(addDays(this.sampleDate, -d.changeKidsDays)),
     };
   });
@@ -631,10 +630,7 @@ export class ProfileWizard {
     });
   }
 
-  protected setDepositNumber(
-    field: 'amount' | 'dueDays' | 'freeCancelDays' | 'changeKidsDays',
-    value: number,
-  ) {
+  protected setDepositNumber(field: 'amount' | 'dueDays' | 'changeKidsDays', value: number) {
     this.save((p) => (p.deposit[field] = value));
   }
 

@@ -343,7 +343,7 @@ export class CityPage {
             { q: 'Ima li parkinga?', a: this.parkingAnswer() },
             {
               q: 'Šta ako moram da otkažem?',
-              a: 'Svaka rođendaonica ima svoj rok za besplatno otkazivanje (obično 3–14 dana). Rok vidite pre slanja upita i u potvrdi.',
+              a: 'Dok ne uplatite kaparu, otkazivanje je besplatno. Kada je uplatite, kapara se ne vraća, a ostatak ne plaćate.',
             },
           ]
         : []),

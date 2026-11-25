@@ -190,8 +190,8 @@ function venueItem(v: Provider, kids: number, wantFood: boolean): PlanItem {
   const fits = v.packages.filter((p) => !p.maxKids || p.maxKids >= kids);
   const list = wantFood ? fits.filter((p) => includesFood(p)) : fits;
   const pick = (list.length ? list : fits).reduce((a, x) =>
-    itemQuote(v, { providerId: v.id, packageId: x.id }, kids, 0).total <
-    itemQuote(v, { providerId: v.id, packageId: a.id }, kids, 0).total
+    itemQuote(v, { providerId: v.id, packageId: x.id }, kids).total <
+    itemQuote(v, { providerId: v.id, packageId: a.id }, kids).total
       ? x
       : a,
   );
@@ -212,7 +212,7 @@ function build(
   let cakeFee = 0;
   if (venue && slot) {
     const item = venueItem(venue, b.kids, adultsOnlyCatering || !!b.foodInPackage);
-    const quote = itemQuote(venue, item, b.kids, b.adults, false);
+    const quote = itemQuote(venue, item, b.kids, false);
     if (hasCake && cakeAllowed(venue)) cakeFee = venueCakeFee(venue);
     const pkg = packageOf(venue, item.packageId);
     parts.push({
@@ -224,10 +224,13 @@ function build(
     });
   }
   for (const p of others) {
-    const item = newItem(p, b.kids, b.adults);
+    const item = newItem(p, b.kids);
+    // Catering portions for the parents come from the brief; the venue itself never counts adults.
+    if (p.category === 'catering' && adultsMenu(p) && !b.kidsOnlyCatering) {
+      item.adultPortions = b.adults;
+    }
     if (p.category === 'catering' && adultsOnlyCatering) item.kidsPortions = 0;
-    if (p.category === 'catering' && b.kidsOnlyCatering) item.adultPortions = 0;
-    const quote = itemQuote(p, item, b.kids, b.adults);
+    const quote = itemQuote(p, item, b.kids);
     if (!quote.total) continue;
     parts.push({
       category: p.category,
@@ -273,8 +276,8 @@ function candidates(
       ? list[0]
       : [...list].sort(
           (x, y) =>
-            itemQuote(x, newItem(x, b.kids, b.adults), b.kids, b.adults).total -
-            itemQuote(y, newItem(y, b.kids, b.adults), b.kids, b.adults).total,
+            itemQuote(x, newItem(x, b.kids), b.kids).total -
+            itemQuote(y, newItem(y, b.kids), b.kids).total,
         )[0];
   const services = (how: 'best' | 'cheap') =>
     [

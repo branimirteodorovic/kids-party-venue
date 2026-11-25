@@ -163,7 +163,7 @@ export class LastMinuteSheet {
       slots: [{ date: slot.date, start: slot.start }],
       createdAt: '',
     };
-    const q = quoteWithOffers(p, pkg.id, kids, 0, [], [draft], slot.date, slot.start);
+    const q = quoteWithOffers(p, pkg.id, kids, [], [draft], slot.date, slot.start);
     const b = this.benefit();
     return {
       slot,

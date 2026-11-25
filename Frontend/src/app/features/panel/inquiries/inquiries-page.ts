@@ -113,8 +113,7 @@ const TABS: { id: Tab; label: string; statuses: InquiryStatus[] }[] = [
                 <span
                   class="flex flex-wrap items-center justify-between gap-2 text-[15px] text-ink-soft"
                 >
-                  <span>{{ q.kids }} dece · {{ q.adults }} odraslih</span
-                  ><strong>{{ din(q.total) }}</strong>
+                  <span>{{ q.kids }} dece</span><strong>{{ din(q.total) }}</strong>
                 </span>
                 <span class="flex flex-wrap items-center gap-2">
                   <app-inquiry-status-badge [status]="q.status" size="sm" />

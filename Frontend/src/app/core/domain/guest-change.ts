@@ -4,7 +4,7 @@ import { packageOf, packagePrice } from './pricing';
 import { offerDelta } from './offers';
 import { formatDin, pluralSr } from '../../shared/util/format';
 
-const GUESTS = { one: 'gosta', few: 'gosta', other: 'gostiju' };
+const KIDS = { one: 'dete', few: 'deteta', other: 'dece' };
 
 export type ChangeMode = 'request' | 'notice' | 'closed';
 
@@ -43,7 +43,6 @@ export function changeRow(
   q: Inquiry,
   p: Provider,
   kids: number,
-  adults: number,
   today: string,
   overrides: ChangeOverrides = {},
 ): ChangeRow {
@@ -57,7 +56,7 @@ export function changeRow(
     adultPortions: q.adultPortions,
     kg: q.kg,
   };
-  const before = itemQuote(p, item, q.kids, q.adults, false, q.date).total;
+  const before = itemQuote(p, item, q.kids, false, q.date).total;
   const row: ChangeRow = {
     inquiry: q,
     provider: p,
@@ -82,12 +81,12 @@ export function changeRow(
     if (pkg.pricing === 'perChild' && kids < pkg.minKids) {
       row.note = `Paket ima minimum ${pkg.minKids} dece — plaća se ${pkg.minKids} i ako dođe ${kids}.`;
     }
-    const after = itemQuote(p, item, kids, adults, false, q.date).total;
+    const after = itemQuote(p, item, kids, false, q.date).total;
     row.totalTo = q.total + offerDelta(q.offer, after - before);
     if (pkg.pricing === 'flat') row.mode = 'notice';
   } else if (p.category === 'catering') {
     const kp = overrides.kidsPortions ?? kids;
-    const ap = adultsMenu(p) ? (overrides.adultPortions ?? adults) : 0;
+    const ap = adultsMenu(p) ? (overrides.adultPortions ?? q.adultPortions ?? 0) : 0;
     row.kidsPortions = kp;
     row.adultPortions = ap;
     row.lines = [
@@ -100,25 +99,20 @@ export function changeRow(
         to: String(ap),
       });
     }
-    const after = itemQuote(
-      p,
-      { ...item, kidsPortions: kp, adultPortions: ap },
-      kids,
-      adults,
-    ).total;
+    const after = itemQuote(p, { ...item, kidsPortions: kp, adultPortions: ap }, kids).total;
     row.totalTo = q.total + offerDelta(q.offer, after - before);
   } else if (p.category === 'cake') {
-    const kg = recommendedKg(kids, adults);
+    const kg = recommendedKg(kids);
     row.kg = open ? kg : q.kg;
     row.lines = [
       { label: 'Torta', from: `${kgText(q.kg ?? 2)}`, to: `${kgText(open ? kg : (q.kg ?? 2))}` },
     ];
     if (open) {
-      const after = itemQuote(p, { ...item, kg }, kids, adults).total;
+      const after = itemQuote(p, { ...item, kg }, kids).total;
       row.totalTo = q.total + offerDelta(q.offer, after - before);
     } else {
       row.mode = 'closed';
-      row.note = `Preporuka za ${pluralSr(kids + adults, GUESTS)} bila bi ${kgText(kg)}.`;
+      row.note = `Preporuka za ${pluralSr(kids, KIDS)} bila bi ${kgText(kg)}.`;
     }
   } else {
     row.mode = 'notice';

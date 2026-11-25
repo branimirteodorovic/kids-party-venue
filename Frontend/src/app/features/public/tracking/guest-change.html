@@ -106,23 +106,6 @@
               increaseLabel="Više dece"
             />
           </div>
-          <div
-            class="flex min-h-16 items-center justify-between gap-3 border-t border-surface-sunken"
-          >
-            <span class="leading-5"
-              ><strong>Odrasli</strong><br /><span class="text-sm text-text-muted"
-                >bilo {{ v.adults }}</span
-              ></span
-            >
-            <app-counter
-              [value]="adults()"
-              (valueChange)="setAdults($event)"
-              [min]="0"
-              [max]="80"
-              decreaseLabel="Manje odraslih"
-              increaseLabel="Više odraslih"
-            />
-          </div>
         </section>
         @if (deadlines()) {
           <span class="-mt-1 flex gap-1.5 text-sm text-text-secondary"
@@ -177,7 +160,8 @@
             }
             @if (r.provider.category === 'catering' && r.mode === 'request') {
               <p class="rounded-[12px] bg-info-bg px-3 py-2.5 text-[15px]">
-                Preporuka: {{ kids() }} dečjih i {{ adults() }} za odrasle — po novom broju gostiju.
+                Preporuka: {{ kids() }} dečjih porcija, po novom broju dece. Porcije za odrasle
+                menjate ovde.
               </p>
               <div class="flex flex-col gap-2 rounded-[12px] bg-surface-muted p-3">
                 <div class="flex items-center justify-between gap-3">

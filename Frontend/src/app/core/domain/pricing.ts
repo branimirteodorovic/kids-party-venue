@@ -21,8 +21,6 @@ export interface Quote {
   deposit: number;
   /** "Ako dođe manje od 12 dece, plaća se minimum 12." */
   minimumNote?: string;
-  /** "10 odraslih besplatno" */
-  adultsNote?: string;
   /** With an offer: the offer and the total without it. */
   offer?: AppliedOffer;
   regularTotal?: number;
@@ -44,14 +42,13 @@ export function weekendNote(pkg: PackageOption): string | undefined {
 }
 
 /**
- * Total for a package, number of children and extras. Adults are free in every venue.
+ * Total for a package, number of children and extras. Adults are not counted: they order drinks on the spot.
  * Without a date the weekday price is used.
  */
 export function quote(
   provider: Provider,
   packageId: string,
   kids: number,
-  adults: number,
   extraIds: string[] = [],
   date?: string,
   variantId?: string,
@@ -97,7 +94,6 @@ export function quote(
     total,
     deposit: Math.min(provider.deposit.amount, total),
     minimumNote,
-    adultsNote: adults ? `${adults} odraslih besplatno` : undefined,
   };
 }
 
@@ -157,5 +153,5 @@ export function priceFrom(provider: Provider): { amount: number; unit: string; f
 /** "oko 18.000 din za 15 dece" for result cards, on the searched day when there is one. */
 export function estimate(provider: Provider, kids: number, date?: string): number {
   const pkg = provider.packages.find((p) => p.popular) ?? provider.packages[0];
-  return quote(provider, pkg.id, kids, 0, [], date).total;
+  return quote(provider, pkg.id, kids, [], date).total;
 }

@@ -50,7 +50,7 @@ export class AddToPlan {
       return;
     }
     const c = this.search.criteria();
-    const result = this.plan.add(id, { date: c.date, kids: c.kids, adults: c.adults });
+    const result = this.plan.add(id, { date: c.date, kids: c.kids });
     if (result.full) {
       this.toast.show('U planu su već 3 rođendaonice — izbacite jednu da dodate ovu.', {
         tone: 'warning',

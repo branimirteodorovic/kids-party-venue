@@ -400,13 +400,6 @@ export class ComparePage {
             label: 'Kapara',
             cells: list.map((p) => ({ kind: 'text', text: this.depositText(p, kids) })),
           },
-          {
-            label: 'Besplatno otkazivanje',
-            cells: list.map((p) => ({
-              kind: 'text',
-              text: `do ${p.deposit.freeCancelDays} dana pre`,
-            })),
-          },
         ],
       },
     ];
@@ -414,7 +407,7 @@ export class ComparePage {
 
   /** All compared venues go into the party plan, where one form sends every inquiry. */
   protected sendAll() {
-    const from = { date: this.date(), kids: this.kids(), adults: this.search.criteria().adults };
+    const from = { date: this.date(), kids: this.kids() };
     for (const p of this.venues()) this.plan.add(p.id, from);
     this.router.navigate(['/plan']);
   }
@@ -431,10 +424,10 @@ export class ComparePage {
   private cheapest(p: Provider, kids: number) {
     const options = p.packages
       .filter((pkg) => !pkg.maxKids || pkg.maxKids >= kids)
-      .map((pkg) => ({ pkg, total: quote(p, pkg.id, kids, 0, [], this.date()).total }));
+      .map((pkg) => ({ pkg, total: quote(p, pkg.id, kids, [], this.date()).total }));
     const best = options.reduce((a, b) => (b.total < a.total ? b : a), options[0]) ?? {
       pkg: p.packages[0],
-      total: quote(p, p.packages[0].id, kids, 0, [], this.date()).total,
+      total: quote(p, p.packages[0].id, kids, [], this.date()).total,
     };
     return {
       total: best.total,

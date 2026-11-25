@@ -116,7 +116,7 @@ interface Row {
               }}
               {{ range(pl.start!, pl.end!) }}</span
             >
-            <span>{{ pl.kids }} dece · {{ pl.adults }} odraslih</span>
+            <span>{{ pl.kids }} dece</span>
             @if (pl.childName) {
               <span>{{ pl.childName }} puni {{ pl.childAge }}</span>
             }
@@ -334,7 +334,7 @@ export class PlanTracking {
     const inv = this.invitation();
     if (!inv) return '';
     const c = rsvpCounts(inv);
-    return `Dolaze ${c.kids} dece · ${c.adults} odraslih${c.waiting ? ` · ${c.waiting} porodica nije odgovorilo` : ''}`;
+    return `Dolazi ${c.kids} dece${c.waiting ? ` · ${c.waiting} nije odgovorilo` : ''}`;
   });
 
   protected long = formatDayLong;

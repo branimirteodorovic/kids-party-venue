@@ -182,17 +182,11 @@ export class Tracking {
   protected readonly daysToParty = computed(() =>
     daysBetween(this.today, this.inquiry()?.date ?? this.today),
   );
-  protected readonly freeCancelUntil = computed(() => {
-    const q = this.inquiry();
-    const p = this.provider();
-    return q && p ? addDays(q.date, -p.deposit.freeCancelDays) : this.today;
-  });
   protected readonly changeKidsUntil = computed(() => {
     const q = this.inquiry();
     const p = this.provider();
     return q && p ? addDays(q.date, -p.deposit.changeKidsDays) : this.today;
   });
-  protected readonly canCancelFree = computed(() => this.today <= this.freeCancelUntil());
   /** Confirmed venue bookings get a digital invitation for the guests. */
   protected readonly canInvite = computed(() => {
     const q = this.inquiry();
@@ -342,7 +336,7 @@ export class Tracking {
   protected cancel() {
     const q = this.inquiry();
     if (!q) return;
-    this.api.cancel(q.id, this.today);
+    this.api.cancel(q.id);
     this.cancelOpen.set(false);
     this.toast.show('Proslava je otkazana. Rođendaonica je obaveštena.');
   }
@@ -351,7 +345,7 @@ export class Tracking {
     const q = this.inquiry();
     if (!q) return;
     this.router.navigate(['/upit', slug], {
-      queryParams: { datum: q.date, termin: q.start, deca: q.kids, odrasli: q.adults },
+      queryParams: { datum: q.date, termin: q.start, deca: q.kids },
     });
   }
 

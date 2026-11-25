@@ -5,7 +5,7 @@ import { Counter } from '../../../shared/ui/form/counter';
 import { Toggle } from '../../../shared/ui/form/toggle';
 import { DemoStore } from '../../../demo/demo-store';
 import { AGE_GROUPS, AgeGroup } from '../../../core/models';
-import { SearchFilters } from '../search/search-state';
+import { KIDS_RANGES, kidsRange, SearchFilters } from '../search/search-state';
 import { FAQ_FILTERS } from '../../../core/domain/faq';
 
 /** Price, age, capacity and amenities. Edits a filters object; the parent decides when it applies. */
@@ -55,7 +55,7 @@ import { FAQ_FILTERS } from '../../../core/domain/faq';
         <span
           >Ukupan budžet
           <span class="text-caption font-normal text-text-muted"
-            >za {{ kids() }} dece, nije obavezno</span
+            >za {{ range().label }} dece, nije obavezno</span
           ></span
         >
         <input
@@ -87,19 +87,23 @@ import { FAQ_FILTERS } from '../../../core/domain/faq';
 
     <fieldset class="flex flex-col gap-2 border-b border-surface-sunken pb-6">
       <legend class="pb-2 text-body-lg font-bold">Kapacitet</legend>
-      <div class="flex min-h-[52px] items-center justify-between">
-        <span>Deca</span>
-        <app-counter
-          [value]="kids()"
-          (valueChange)="kids.set($event)"
-          [min]="1"
-          [max]="60"
-          decreaseLabel="Manje dece"
-          increaseLabel="Više dece"
-        />
+      <div class="flex flex-col gap-2 pb-2">
+        <span id="filter-kids">Deca</span>
+        <div role="group" aria-labelledby="filter-kids" class="flex flex-wrap gap-2">
+          @for (r of ranges; track r.label) {
+            <button
+              appChip
+              size="sm"
+              [selected]="r.label === range().label"
+              (click)="kids.set(r.kids)"
+            >
+              {{ r.label }}
+            </button>
+          }
+        </div>
       </div>
       <div class="flex min-h-[52px] items-center justify-between">
-        <span>Odrasli</span>
+        <span>Odrasli <span class="text-text-muted">(nije obavezno)</span></span>
         <app-counter
           [value]="adults()"
           (valueChange)="adults.set($event)"
@@ -164,10 +168,12 @@ import { FAQ_FILTERS } from '../../../core/domain/faq';
 export class ResultsFilters {
   readonly filters = model.required<SearchFilters>();
   readonly kids = model(15);
-  readonly adults = model(10);
+  readonly adults = model(0);
 
   private readonly store = inject(DemoStore);
   protected readonly ages = AGE_GROUPS;
+  protected readonly ranges = KIDS_RANGES;
+  protected readonly range = computed(() => kidsRange(this.kids()));
   protected readonly more = signal(false);
   protected readonly filterAmenities = computed(() =>
     this.store.amenities().filter((a) => a.filter),

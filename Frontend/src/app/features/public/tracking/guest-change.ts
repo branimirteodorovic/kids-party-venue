@@ -45,7 +45,6 @@ export class GuestChange {
   readonly token = input.required<string>();
   /** Prefilled from the guest list: the confirmed numbers. */
   readonly deca = input<string>();
-  readonly odrasli = input<string>();
 
   private readonly store = inject(DemoStore);
   private readonly inquiries = inject(InquiriesApi);
@@ -75,9 +74,6 @@ export class GuestChange {
   });
 
   protected readonly kids = linkedSignal(() => Number(this.deca()) || (this.venue()?.kids ?? 0));
-  protected readonly adults = linkedSignal(() =>
-    this.odrasli() !== undefined ? Number(this.odrasli()) : (this.venue()?.adults ?? 0),
-  );
   protected readonly overrides = signal<Record<string, ChangeOverrides>>({});
   protected readonly sending = signal(false);
   protected readonly newRequest = signal(false);
@@ -105,18 +101,11 @@ export class GuestChange {
 
   protected readonly rows = computed<ChangeRow[]>(() =>
     this.bookings().map((b) =>
-      changeRow(
-        b,
-        this.provider(b),
-        this.kids(),
-        this.adults(),
-        this.today,
-        this.overrides()[b.id],
-      ),
+      changeRow(b, this.provider(b), this.kids(), this.today, this.overrides()[b.id]),
     ),
   );
   protected readonly changed = computed(
-    () => this.kids() !== this.venue()?.kids || this.adults() !== this.venue()?.adults,
+    () => this.kids() !== this.venue()?.kids || Object.keys(this.overrides()).length > 0,
   );
   protected readonly totals = computed(() => {
     const from = this.rows().reduce((s, r) => s + r.totalFrom, 0);
@@ -141,8 +130,8 @@ export class GuestChange {
     const cr = this.latest()[0]?.changeRequest;
     if (!cr) return undefined;
     return {
-      from: `${cr.kidsFrom} dece · ${cr.adultsFrom ?? 0} odraslih`,
-      to: `${cr.kidsTo} dece · ${cr.adultsTo ?? 0} odraslih`,
+      from: `${cr.kidsFrom} dece`,
+      to: `${cr.kidsTo} dece`,
       sent: `${formatRelativeDay(cr.requestedAt.slice(0, 10), this.today)} u ${formatClock(cr.requestedAt)}`,
     };
   });
@@ -257,14 +246,9 @@ export class GuestChange {
     this.overrides.set({});
   }
 
-  protected setAdults(n: number) {
-    this.adults.set(n);
-    this.overrides.set({});
-  }
-
   protected async submit() {
     this.sending.set(true);
-    await this.api.submit(this.rows(), this.kids(), this.adults());
+    await this.api.submit(this.rows(), this.kids());
     this.sending.set(false);
     this.newRequest.set(false);
     this.overrides.set({});
@@ -290,7 +274,6 @@ export class GuestChange {
   protected startNew() {
     this.newRequest.set(true);
     this.kids.set(this.venue()?.kids ?? 0);
-    this.adults.set(this.venue()?.adults ?? 0);
   }
 
   private amountLine(q: Inquiry, kids: number, kidsPortions?: number, adultPortions?: number) {

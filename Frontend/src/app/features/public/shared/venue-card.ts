@@ -26,8 +26,12 @@ const REVIEW_FORMS = { one: 'ocena', few: 'ocene', other: 'ocena' };
   template: `
     @let p = result().provider;
     <article
-      class="flex flex-col overflow-hidden rounded-lg bg-surface transition-shadow @xl:flex-row"
-      [class]="highlighted() ? 'border-2 border-primary-600 shadow-raised' : 'border border-border'"
+      class="flex flex-col overflow-hidden rounded-lg border bg-surface transition-shadow @xl:flex-row"
+      [class]="
+        highlighted()
+          ? 'border-primary-600 shadow-[0_0_0_1px_var(--color-primary-600)]'
+          : 'border-border'
+      "
       (mouseenter)="hover.emit(p.id)"
       (mouseleave)="hover.emit(undefined)"
     >

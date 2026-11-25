@@ -169,7 +169,6 @@ export class OwnerApi {
       cr.answeredAt = at;
       if (accept) {
         q.kids = cr.kidsTo;
-        q.adults = cr.adultsTo ?? q.adults;
         if (cr.kidsPortionsTo !== undefined) q.kidsPortions = cr.kidsPortionsTo;
         if (cr.adultPortionsTo !== undefined) q.adultPortions = cr.adultPortionsTo;
         if (cr.kgTo !== undefined) q.kg = cr.kgTo;
@@ -332,7 +331,6 @@ export class OwnerApi {
         deposit: {
           amount: 0,
           dueDays: 3,
-          freeCancelDays: 14,
           changeKidsDays: 3,
           payOnDay: 'gotovinom ili karticom',
         },

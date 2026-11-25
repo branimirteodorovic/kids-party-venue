@@ -187,8 +187,7 @@ const BOX =
         <div>
           <dt class="text-[13px] text-text-muted">Kapara</dt>
           <dd>
-            {{ p.deposit.amount ? din(p.deposit.amount) : 'bez kapare' }} · otkazivanje
-            {{ p.deposit.freeCancelDays }} dana ranije
+            {{ p.deposit.amount ? din(p.deposit.amount) : 'bez kapare' }}
           </dd>
         </div>
       </dl>

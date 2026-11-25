@@ -29,7 +29,6 @@ function input(over: Partial<SuggestionInput> = {}): SuggestionInput {
     provider,
     packageId: provider.packages[0].id,
     kids: 15,
-    adults: 10,
     extraIds: [],
     offers: [THURSDAYS],
     data: { inquiries: [], blocks: [] },

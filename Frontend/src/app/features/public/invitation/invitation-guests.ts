@@ -22,10 +22,9 @@ type Filter = 'all' | RsvpAnswer;
 
 const ANSWER_VIEW: Record<RsvpAnswer, { label: string; tone: BadgeTone }> = {
   yes: { label: 'Dolazi', tone: 'success' },
-  maybe: { label: 'Možda', tone: 'warning' },
   no: { label: 'Ne dolazi', tone: 'muted' },
 };
-const FAMILIES = { one: 'porodica', few: 'porodice', other: 'porodica' };
+const KIDS = { one: 'dete', few: 'deteta', other: 'dece' };
 
 /** /pozivnica/:id/gosti — who's coming, and a nudge to update the order when fewer are. */
 @Component({
@@ -61,31 +60,23 @@ const FAMILIES = { one: 'porodica', few: 'porodice', other: 'porodica' };
           {{ short(inv.rsvpBy) }}</span
         >
 
-        <ul class="grid grid-cols-2 gap-2" aria-label="Odgovori">
+        <ul class="grid grid-cols-3 gap-2" aria-label="Odgovori">
           <li class="flex flex-col rounded-[14px] bg-success-bg px-3.5 py-3">
             <span class="text-sm font-bold text-success-fg">Dolaze</span>
-            <strong class="font-heading text-[22px] leading-7"
-              >{{ c.kids }} dece · {{ c.adults }} odraslih</strong
-            >
-            <span class="text-sm text-ink-soft">{{ fam(c.yesFamilies) }}</span>
-          </li>
-          <li class="flex flex-col rounded-[14px] bg-warning-bg px-3.5 py-3">
-            <span class="text-sm font-bold text-warning-fg">Možda</span>
-            <strong class="font-heading text-[22px] leading-7">{{ fam(c.maybeFamilies) }}</strong>
-            <span class="text-sm text-ink-soft">do {{ c.maybeKids }} dece</span>
+            <strong class="font-heading text-[22px] leading-7">{{ kidsText(c.kids) }}</strong>
           </li>
           <li class="flex flex-col rounded-[14px] bg-surface-muted px-3.5 py-3">
             <span class="text-sm font-bold text-text-secondary">Ne dolaze</span>
-            <strong class="font-heading text-[22px] leading-7">{{ fam(c.noFamilies) }}</strong>
+            <strong class="font-heading text-[22px] leading-7">{{ kidsText(c.no) }}</strong>
           </li>
           <li class="flex flex-col rounded-[14px] bg-surface-muted px-3.5 py-3">
             <span class="text-sm font-bold text-text-secondary">Nisu odgovorili</span>
             <strong class="font-heading text-[22px] leading-7">{{
               c.waiting !== undefined ? c.waiting + ' od ' + inv.families : '—'
             }}</strong>
-            <span class="text-sm text-ink-soft">{{
-              c.waiting !== undefined ? 'pozvanih porodica' : 'broj pozvanih nije upisan'
-            }}</span>
+            @if (c.waiting === undefined) {
+              <span class="text-sm text-ink-soft">broj pozvanih nije upisan</span>
+            }
           </li>
         </ul>
 
@@ -98,9 +89,6 @@ const FAMILIES = { one: 'porodica', few: 'porodice', other: 'porodica' };
               ketering i tortu?</strong
             >
             <p class="text-ink-soft">
-              @if (c.adults !== p.inquiry.adults) {
-                I odraslih je {{ c.adults }} umesto {{ p.inquiry.adults }}.
-              }
               @if (s.delta < 0) {
                 Ako ažurirate sada, ukupno je oko {{ din(-s.delta) }} jeftinije.
               }
@@ -108,17 +96,16 @@ const FAMILIES = { one: 'porodica', few: 'porodice', other: 'porodica' };
                 Rok za izmenu keteringa: {{ s.deadline }}
               }
             </p>
-            @if (c.maybeFamilies) {
+            @if (c.waiting) {
               <span class="text-sm text-text-secondary"
-                >{{ fam(c.maybeFamilies) }}
-                {{ c.maybeFamilies === 1 ? 'je odgovorila' : 'su odgovorile' }} „Možda“ — možete
-                sačekati do {{ short(inv.rsvpBy) }}</span
+                >{{ c.waiting }} još nije odgovorilo — možete sačekati do
+                {{ short(inv.rsvpBy) }}</span
               >
             }
             <div class="flex flex-col gap-2 tablet:flex-row">
               <a
                 [routerLink]="['/pracenje', p.inquiry.token, 'izmena']"
-                [queryParams]="{ deca: c.kids, odrasli: c.adults }"
+                [queryParams]="{ deca: c.kids }"
                 class="flex h-12 items-center justify-center rounded-[12px] bg-primary-600 px-4 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
                 >Ažuriraj broj gostiju</a
               >
@@ -160,12 +147,7 @@ const FAMILIES = { one: 'porodica', few: 'porodice', other: 'porodica' };
           @for (r of visible(); track r.id) {
             <li class="flex flex-col gap-1 border-t border-border py-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="leading-5"
-                  ><strong>{{ r.name }}</strong
-                  ><br /><span class="text-sm text-text-secondary">{{
-                    people(r.kids, r.adults, r.answer)
-                  }}</span></span
-                >
+                <strong class="leading-5">{{ r.name }}</strong>
                 <span class="flex items-center gap-2"
                   ><span class="text-sm text-text-muted">{{ ago(r.at) }}</span
                   ><app-badge [tone]="view[r.answer].tone" size="sm">{{
@@ -191,7 +173,7 @@ const FAMILIES = { one: 'porodica', few: 'porodice', other: 'porodica' };
 
         @if (c.waiting) {
           <section class="flex flex-col gap-2 rounded-lg bg-surface-muted p-4">
-            <strong>{{ fam(c.waiting) }} još nije odgovorilo</strong>
+            <strong>{{ c.waiting }} još nije odgovorilo</strong>
             <span class="text-ink-soft">Ne znamo ko su — pošaljite podsetnik u istu grupu.</span>
             <div class="flex gap-2">
               <button
@@ -245,7 +227,6 @@ export class InvitationGuests {
     return [
       { id: 'all' as Filter, label: 'Svi', count: r.length },
       { id: 'yes' as Filter, label: 'Dolaze', count: n('yes') },
-      { id: 'maybe' as Filter, label: 'Možda', count: n('maybe') },
       { id: 'no' as Filter, label: 'Ne', count: n('no') },
     ];
   });
@@ -265,7 +246,7 @@ export class InvitationGuests {
     const today = todayIso();
     const rows = this.change.bookingsFor(p.inquiry).map((b) => {
       const provider = this.store.providers().find((x) => x.id === b.providerId)!;
-      return changeRow(b, provider, c.kids, c.adults, today);
+      return changeRow(b, provider, c.kids, today);
     });
     const delta = rows.reduce(
       (s, r) => s + (r.mode === 'request' ? r.totalTo - r.totalFrom : 0),
@@ -292,13 +273,8 @@ export class InvitationGuests {
   protected ago = formatAgo;
   protected din = formatDin;
 
-  protected fam(n: number): string {
-    return pluralSr(n, FAMILIES);
-  }
-
-  protected people(kids: number, adults: number, answer: RsvpAnswer): string {
-    if (answer === 'no') return '—';
-    return `${kids} ${kids === 1 ? 'dete' : 'dece'} · ${adults} ${adults === 1 ? 'odrasla' : 'odraslih'}`;
+  protected kidsText(n: number): string {
+    return pluralSr(n, KIDS);
   }
 
   protected setFilter(f: Filter) {

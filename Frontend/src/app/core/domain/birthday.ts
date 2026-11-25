@@ -38,7 +38,6 @@ export interface SuggestionInput {
   provider: Provider;
   packageId: string;
   kids: number;
-  adults: number;
   extraIds: string[];
   /** Live offers of the provider. */
   offers: Offer[];
@@ -59,8 +58,7 @@ export function weekdaySuggestion(i: SuggestionInput): WeekdaySuggestion | undef
   const today = i.today ?? todayIso();
   if (!i.birthday || isWeekend(i.birthday) || i.birthday >= i.date) return undefined;
   const quote = (date: string, start?: string) =>
-    quoteWithOffers(i.provider, i.packageId, i.kids, i.adults, i.extraIds, i.offers, date, start)
-      .total;
+    quoteWithOffers(i.provider, i.packageId, i.kids, i.extraIds, i.offers, date, start).total;
   const chosen = quote(i.date, i.start);
   const last = addDays(i.birthday, MAX_DAYS);
   let best: WeekdaySuggestion | undefined;

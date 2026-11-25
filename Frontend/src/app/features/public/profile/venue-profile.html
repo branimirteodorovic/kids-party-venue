@@ -223,7 +223,7 @@
             <button
               type="button"
               class="inline-flex min-h-12 items-center font-semibold text-primary-600 hover:underline"
-              (click)="calendarOpen.set(true)"
+              (click)="openCalendar()"
             >
               Ceo kalendar
             </button>
@@ -284,7 +284,7 @@
                 >
                 <span class="text-[15px] text-text-secondary"
                   >Rođendan je {{ weekdayShort(birthday()!) }} {{ dayMonth(birthday()!) }}, a radnim
-                  danom do proslave ima slobodnih termina sa popustom.</span
+                  danom do proslave ima slobodnih termina po nižoj ceni.</span
                 >
               </span>
               <button
@@ -296,25 +296,14 @@
               </button>
             </div>
           }
-          <p class="flex flex-wrap items-center gap-x-1.5 text-[15px] text-text-secondary">
-            <app-icon name="cake" [size]="18" />
-            @if (birthday(); as b) {
-              Rođendan deteta: {{ weekdayShort(b) }} {{ dayMonth(b) }}
-            } @else {
-              Rođendan je radnim danom?
-            }
-            <button
-              type="button"
-              class="inline-flex min-h-11 items-center font-semibold text-primary-600 hover:underline"
-              (click)="birthdayOpen.set(true)"
-            >
-              {{ birthday() ? 'Promeni' : 'Unesite datum' }}
-            </button>
-          </p>
         </section>
 
         <!-- Packages -->
-        <section aria-labelledby="vp-packages" class="flex flex-col gap-3.5">
+        <section
+          id="paketi"
+          aria-labelledby="vp-packages"
+          class="flex scroll-mt-24 flex-col gap-3.5"
+        >
           <h2 id="vp-packages" class="text-[22px] desktop:text-h2-lg">Paketi i cene</h2>
           <div class="grid gap-4 tablet:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
             @for (pk of p.packages; track pk.id) {
@@ -334,8 +323,8 @@
                   >
                 }
                 @let deal = packageDeal(pk.id);
-                <div class="flex items-baseline justify-between gap-2">
-                  <h3 class="font-sans text-[19px] font-bold">{{ pk.name }}</h3>
+                <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <h3 class="min-w-0 font-sans text-[19px] font-bold break-words">{{ pk.name }}</h3>
                   <span class="text-right leading-5 whitespace-nowrap">
                     @if (deal?.price) {
                       <span class="text-caption text-text-muted line-through">{{
@@ -415,122 +404,36 @@
             >
               <span class="bg-surface-muted px-4 py-3 font-bold">Dodatno, po želji</span>
               @for (e of p.extras; track e.id) {
-                <div class="flex justify-between border-t border-surface-sunken px-4 py-2.5">
-                  <span>{{ e.name }}{{ e.note ? ', ' + e.note : '' }}</span
+                @let on = extras().includes(e.id);
+                <button
+                  type="button"
+                  class="flex min-h-12 items-center gap-3 border-t border-surface-sunken px-4 py-2.5 text-left"
+                  [class]="on ? 'bg-primary-50' : 'hover:bg-surface-muted'"
+                  [attr.aria-pressed]="on"
+                  (click)="toggleExtra(e.id)"
+                >
+                  <span
+                    class="flex size-6 shrink-0 items-center justify-center rounded-md border-2"
+                    [class]="
+                      on ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-strong'
+                    "
+                    aria-hidden="true"
+                  >
+                    @if (on) {
+                      <app-icon name="check" [size]="16" />
+                    }
+                  </span>
+                  <span class="flex-1">{{ e.name }}{{ e.note ? ', ' + e.note : '' }}</span
                   ><strong class="tabular-nums">{{ din(e.price) }}</strong>
-                </div>
+                </button>
               }
             </div>
           }
         </section>
 
-        <!-- Calculator -->
-        <section id="kalkulator" aria-labelledby="vp-calc" class="flex scroll-mt-24 flex-col gap-3">
-          <h2 id="vp-calc" class="text-[22px] desktop:text-h2-lg">Koliko će koštati?</h2>
-          <div
-            class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 desktop:p-5"
-          >
-            <app-select
-              [options]="packageOptions()"
-              [value]="packageId()"
-              (valueChange)="packageId.set($event ?? packageId())"
-            />
-            <div class="flex items-center justify-between">
-              <span class="font-semibold">Deca</span>
-              <app-counter
-                [value]="kids()"
-                (valueChange)="kids.set($event)"
-                [min]="1"
-                [max]="p.kidsCapacity"
-                decreaseLabel="Manje dece"
-                increaseLabel="Više dece"
-              />
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="flex flex-col leading-5"
-                ><span class="font-semibold">Odrasli</span
-                ><span class="text-caption text-text-muted"
-                  >besplatno, do {{ p.adultsCapacity }}</span
-                ></span
-              >
-              <app-counter
-                [value]="adults()"
-                (valueChange)="adults.set($event)"
-                [max]="p.adultsCapacity"
-                decreaseLabel="Manje odraslih"
-                increaseLabel="Više odraslih"
-              />
-            </div>
-            @if (p.extras.length) {
-              <div class="flex flex-wrap gap-2">
-                @for (e of p.extras; track e.id) {
-                  <button
-                    appChip
-                    size="sm"
-                    [selected]="extras().includes(e.id)"
-                    (click)="toggleExtra(e.id)"
-                  >
-                    {{ extras().includes(e.id) ? '' : '+ '
-                    }}{{ e.name.split(' ')[0] === 'Torta' ? 'Torta' : e.name }}
-                  </button>
-                }
-              </div>
-            }
-            @if (quote(); as q) {
-              <div aria-live="polite" class="flex flex-col gap-2 rounded-md bg-surface-muted p-3.5">
-                @for (line of q.lines; track $index) {
-                  <div
-                    class="flex justify-between gap-3"
-                    [class]="$index && line.amount <= 0 ? 'font-semibold text-accent-800' : ''"
-                  >
-                    <span>{{ line.label }}</span
-                    ><span class="tabular-nums">{{
-                      line.amount === 0 && $index ? 'gratis' : din(line.amount)
-                    }}</span>
-                  </div>
-                }
-                @if (q.adultsNote) {
-                  <div class="flex justify-between gap-3 text-text-secondary">
-                    <span>{{ q.adultsNote }}</span
-                    ><span>0 din</span>
-                  </div>
-                }
-                <div class="flex items-baseline justify-between gap-2 border-t border-border pt-2">
-                  <strong>Ukupno</strong>
-                  <span class="text-right">
-                    @if (q.regularTotal) {
-                      <span class="text-text-muted line-through">{{ din(q.regularTotal) }}</span>
-                    }
-                    <strong
-                      class="font-heading text-[26px] tabular-nums"
-                      [class.text-accent-700]="q.regularTotal"
-                    >
-                      {{ din(q.total) }}</strong
-                    >
-                  </span>
-                </div>
-                <div class="flex justify-between gap-3 text-text-secondary">
-                  <span>Kapara posle prihvatanja</span
-                  ><span class="tabular-nums">{{ din(q.deposit) }}</span>
-                </div>
-              </div>
-              @if (belowMinimum(); as min) {
-                <div
-                  role="status"
-                  class="flex gap-2.5 rounded-md border border-warning-border bg-warning-bg px-3.5 py-3 text-warning-fg"
-                >
-                  <app-icon name="triangle-alert" [size]="20" class="mt-0.5 text-warning-icon" />
-                  <span
-                    ><strong>Plaća se minimum {{ min }} dece.</strong> Prijavili ste {{ kids() }},
-                    pa računamo {{ min }}. Još {{ min - kids() }}
-                    {{ min - kids() === 1 ? 'dete' : 'dece' }} možete dovesti bez doplate.</span
-                  >
-                </div>
-              } @else if (q.minimumNote) {
-                <span class="text-caption text-text-muted">{{ q.minimumNote }}</span>
-              }
-            }
-          </div>
+        <!-- Booking card on a phone: in the page flow, after packages and extras -->
+        <section aria-label="Rezervacija" class="desktop:hidden">
+          <ng-container *ngTemplateOutlet="bookingCard; context: { $implicit: true }" />
         </section>
 
         <!-- Before you book -->
@@ -577,21 +480,15 @@
                 <app-icon name="banknote" [size]="22" class="mt-0.5 shrink-0 text-warning-fg" />
                 <span
                   ><strong>Kapara: {{ din(p.deposit.amount) }}</strong
-                  >, uplatiti u roku od {{ p.deposit.dueDays }} dana od prihvatanja upita. Do tada
-                  ne plaćate ništa.</span
+                  >, uplatiti u roku od {{ p.deposit.dueDays }} dana od prihvatanja upita.</span
                 >
               </span>
               <span class="flex gap-3">
                 <app-icon name="undo-2" [size]="22" class="mt-0.5 shrink-0 text-success-fg" />
-                <span>
-                  @if (t.freeCancel) {
-                    <strong>Besplatno otkazivanje {{ t.freeCancel }}.</strong> Posle toga kapara se
-                    ne vraća.
-                  } @else {
-                    <strong>Za ovaj datum rok za besplatno otkazivanje je prošao.</strong> Ako
-                    otkažete, kapara se ne vraća.
-                  }
-                </span>
+                <span
+                  ><strong>Kapara se ne vraća.</strong> Ako otkažete proslavu, kapara ostaje
+                  rođendaonici, a ostatak ne plaćate.</span
+                >
               </span>
               <span class="flex gap-3">
                 <app-icon name="users" [size]="22" class="mt-0.5 shrink-0 text-info-fg" />
@@ -664,155 +561,11 @@
             <app-icon name="external-link" [size]="20" />Otvori u Google mapama
           </a>
         </section>
-
-        <!-- Similar -->
-        <section aria-labelledby="vp-similar" class="flex flex-col gap-3">
-          <h2 id="vp-similar" class="text-[22px] desktop:text-h2-lg">Slični prostori u blizini</h2>
-          <div
-            class="-mx-4 flex [scrollbar-width:none] gap-3 overflow-x-auto px-4 desktop:mx-0 desktop:grid desktop:grid-cols-4 desktop:gap-4 desktop:px-0"
-          >
-            @for (s of similar(); track s.provider.id) {
-              <a
-                [routerLink]="['/prostor', s.provider.slug]"
-                [queryParams]="{ datum: date(), deca: kids() }"
-                class="flex w-[220px] shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-surface text-text no-underline hover:border-border-strong hover:text-text desktop:w-auto"
-              >
-                <app-photo
-                  [photo]="s.provider.photos[0]"
-                  [showLabel]="false"
-                  class="h-[110px]"
-                  [iconSize]="24"
-                />
-                <span class="flex flex-col px-3 py-2.5 leading-[21px]">
-                  <strong>{{ s.provider.name }}</strong>
-                  <span class="text-caption text-text-muted"
-                    >{{ s.provider.area }} · {{ s.provider.rating.toFixed(1).replace('.', ',') }} ·
-                    {{ distance(s.km) }}</span
-                  >
-                  @if (s.free) {
-                    <span class="text-caption font-bold text-success-fg"
-                      >Slobodno {{ short(date()) }} u {{ s.free.start }}</span
-                    >
-                  } @else {
-                    <span class="text-caption font-bold text-text-muted"
-                      >Popunjeno {{ short(date()) }}</span
-                    >
-                  }
-                </span>
-              </a>
-            }
-          </div>
-        </section>
       </main>
 
-      <!-- Booking card (desktop) -->
+      <!-- Booking card on desktop: sticky beside the page -->
       <aside aria-label="Rezervacija" class="sticky top-4 hidden w-[380px] shrink-0 desktop:block">
-        <div
-          class="flex flex-col gap-3.5 rounded-[20px] border border-border bg-surface p-6 shadow-[0_1px_2px_rgb(31_27_24/0.06),0_12px_32px_rgb(31_27_24/0.1)]"
-        >
-          <div class="flex items-baseline justify-between gap-2">
-            @if (price(); as pr) {
-              <span>
-                @if (pr.from) {
-                  <span class="text-text-muted">od </span>
-                }
-                <strong class="font-heading text-2xl">{{ din(pr.amount) }}</strong
-                ><span class="text-text-muted"> {{ pr.unit }}</span>
-              </span>
-            }
-            <app-rating
-              [value]="p.rating"
-              [count]="p.reviewCount"
-              [size]="16"
-              class="text-caption"
-            />
-          </div>
-          <div
-            class="grid grid-cols-2 overflow-hidden rounded-[14px] border-[1.5px] border-border-input"
-          >
-            <button
-              type="button"
-              class="flex min-h-[60px] flex-col items-start justify-center border-r-[1.5px] border-border px-3.5 py-1.5 text-left leading-5 hover:bg-surface-muted"
-              (click)="calendarOpen.set(true)"
-            >
-              <span class="text-[13px] font-semibold text-text-muted">DATUM</span
-              ><strong>{{ short(date()) }}</strong>
-            </button>
-            <a
-              href="#termini"
-              class="flex min-h-[60px] flex-col items-start justify-center px-3.5 py-1.5 text-left leading-5 text-text no-underline hover:bg-surface-muted hover:text-text"
-            >
-              <span class="text-[13px] font-semibold text-text-muted">TERMIN</span>
-              <strong [class.text-primary-600]="!selectedSlot()">{{
-                selectedSlot() ? range(selectedSlot()!.start, selectedSlot()!.end) : 'Izaberite'
-              }}</strong>
-            </a>
-            <a
-              href="#kalkulator"
-              class="col-span-2 flex min-h-[60px] flex-col items-start justify-center border-t-[1.5px] border-border px-3.5 py-1.5 text-left leading-5 text-text no-underline hover:bg-surface-muted hover:text-text"
-            >
-              <span class="text-[13px] font-semibold text-text-muted">PAKET</span
-              ><strong>{{ pkg()?.name }}</strong>
-            </a>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="font-semibold">Deca</span>
-            <app-counter
-              [value]="kids()"
-              (valueChange)="kids.set($event)"
-              [min]="1"
-              [max]="p.kidsCapacity"
-              decreaseLabel="Manje dece"
-              increaseLabel="Više dece"
-            />
-          </div>
-          @if (quote(); as q) {
-            <div class="flex flex-col gap-1.5 border-t border-surface-sunken pt-3">
-              @for (line of q.lines; track $index) {
-                <div
-                  class="flex justify-between gap-3"
-                  [class]="$index && line.amount <= 0 ? 'font-semibold text-accent-800' : ''"
-                >
-                  <span [class.text-text-secondary]="!($index && line.amount <= 0)">{{
-                    line.label
-                  }}</span
-                  ><span class="tabular-nums">{{
-                    line.amount === 0 && $index ? 'gratis' : din(line.amount)
-                  }}</span>
-                </div>
-              }
-              <div class="flex items-baseline justify-between gap-2">
-                <strong>Ukupno</strong>
-                <span class="text-right">
-                  @if (q.regularTotal) {
-                    <span class="text-text-muted line-through">{{ din(q.regularTotal) }}</span>
-                  }
-                  <strong
-                    class="font-heading text-[26px] tabular-nums"
-                    [class.text-accent-700]="q.regularTotal"
-                  >
-                    {{ din(q.total) }}</strong
-                  >
-                </span>
-              </div>
-            </div>
-          }
-          <button
-            type="button"
-            class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
-            (click)="send()"
-          >
-            {{ selectedSlot() ? 'Pošalji upit' : 'Izaberite termin' }}
-          </button>
-          <span class="text-center text-caption leading-5 text-text-secondary">
-            Još ništa ne plaćate. Kapara {{ din(p.deposit.amount) }} tek kad vlasnik prihvati.
-            Vlasnik obično odgovori za {{ p.responseHours }} sata.
-          </span>
-          <app-add-to-plan [providerId]="p.id" large class="[&>button]:w-full" />
-          <span class="-mt-2 text-center text-caption text-text-muted"
-            >Plan proslave: rođendaonica, ketering i torta u jednom upitu</span
-          >
-        </div>
+        <ng-container *ngTemplateOutlet="bookingCard; context: { $implicit: false }" />
         <div
           class="mt-3 flex gap-2.5 rounded-[14px] bg-surface-muted px-4 py-3.5 text-caption text-text-secondary"
         >
@@ -863,33 +616,149 @@
     </button>
   </div>
 
+  <!-- One booking card: beside the page on desktop, in the page flow on a phone -->
+  <ng-template #bookingCard let-inline>
+    <div
+      class="flex flex-col gap-3.5 rounded-[20px] border border-border bg-surface p-6 shadow-[0_1px_2px_rgb(31_27_24/0.06),0_12px_32px_rgb(31_27_24/0.1)]"
+    >
+      @if (!inline) {
+        <div class="flex items-baseline justify-between gap-2">
+          @if (price(); as pr) {
+            <span>
+              @if (pr.from) {
+                <span class="text-text-muted">od </span>
+              }
+              <strong class="font-heading text-2xl">{{ din(pr.amount) }}</strong
+              ><span class="text-text-muted"> {{ pr.unit }}</span>
+            </span>
+          }
+          <app-rating [value]="p.rating" [count]="p.reviewCount" [size]="16" class="text-caption" />
+        </div>
+      }
+      <div
+        class="grid grid-cols-2 overflow-hidden rounded-[14px] border-[1.5px] border-border-input"
+      >
+        <button
+          type="button"
+          class="flex min-h-[60px] flex-col items-start justify-center border-r-[1.5px] border-border px-3.5 py-1.5 text-left leading-5 hover:bg-surface-muted"
+          (click)="openCalendar()"
+        >
+          <span class="text-[13px] font-semibold text-text-muted">DATUM</span
+          ><strong>{{ short(date()) }}</strong>
+        </button>
+        <a
+          href="#termini"
+          class="flex min-h-[60px] flex-col items-start justify-center px-3.5 py-1.5 text-left leading-5 text-text no-underline hover:bg-surface-muted hover:text-text"
+        >
+          <span class="text-[13px] font-semibold text-text-muted">TERMIN</span>
+          <strong [class.text-primary-600]="!selectedSlot()">{{
+            selectedSlot() ? range(selectedSlot()!.start, selectedSlot()!.end) : 'Izaberite'
+          }}</strong>
+        </a>
+        <a
+          href="#paketi"
+          class="col-span-2 flex min-h-[60px] flex-col items-start justify-center border-t-[1.5px] border-border px-3.5 py-1.5 text-left leading-5 text-text no-underline hover:bg-surface-muted hover:text-text"
+        >
+          <span class="text-[13px] font-semibold text-text-muted">PAKET</span
+          ><strong>{{ pkg()?.name }}</strong>
+        </a>
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">Deca, okvirno</span>
+          <app-counter
+            [value]="kids()"
+            (valueChange)="kids.set($event)"
+            [min]="1"
+            [max]="p.kidsCapacity"
+            decreaseLabel="Manje dece"
+            increaseLabel="Više dece"
+          />
+        </div>
+        <p class="text-caption text-text-muted">
+          Tačan broj javljate najkasnije {{ p.deposit.changeKidsDays }} dana pre proslave.
+        </p>
+      </div>
+      @if (quote(); as q) {
+        <div aria-live="polite" class="flex flex-col gap-1.5 border-t border-surface-sunken pt-3">
+          @for (line of q.lines; track $index) {
+            <div
+              class="flex justify-between gap-3"
+              [class]="$index && line.amount <= 0 ? 'font-semibold text-accent-800' : ''"
+            >
+              <span [class.text-text-secondary]="!($index && line.amount <= 0)">{{
+                line.label
+              }}</span
+              ><span class="tabular-nums">{{
+                line.amount === 0 && $index ? 'gratis' : din(line.amount)
+              }}</span>
+            </div>
+          }
+          <div class="flex items-baseline justify-between gap-2">
+            <strong>Ukupno</strong>
+            <span class="text-right">
+              @if (q.regularTotal) {
+                <span class="text-text-muted line-through">{{ din(q.regularTotal) }}</span>
+              }
+              <strong
+                class="font-heading text-[26px] tabular-nums"
+                [class.text-accent-700]="q.regularTotal"
+              >
+                {{ din(q.total) }}</strong
+              >
+            </span>
+          </div>
+        </div>
+        @if (belowMinimum(); as min) {
+          <div
+            role="status"
+            class="flex gap-2.5 rounded-md border border-warning-border bg-warning-bg px-3.5 py-3 text-warning-fg"
+          >
+            <app-icon name="triangle-alert" [size]="20" class="mt-0.5 text-warning-icon" />
+            <span
+              ><strong>Plaća se minimum {{ min }} dece.</strong> Prijavili ste {{ kids() }}, pa
+              računamo {{ min }}. Još {{ min - kids() }}
+              {{ min - kids() === 1 ? 'dete' : 'dece' }} možete dovesti bez doplate.</span
+            >
+          </div>
+        } @else if (q.minimumNote) {
+          <span class="text-caption text-text-muted">{{ q.minimumNote }}</span>
+        }
+      }
+      <button
+        type="button"
+        class="h-14 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+        (click)="send()"
+      >
+        {{ selectedSlot() ? 'Pošalji upit' : 'Izaberite termin' }}
+      </button>
+      <span class="text-center text-caption leading-5 text-text-secondary">
+        Još ništa ne plaćate. Kapara {{ din(p.deposit.amount) }} tek kad vlasnik prihvati. Vlasnik
+        obično odgovori za {{ p.responseHours }} sata.
+      </span>
+      @if (!inline) {
+        <app-add-to-plan [providerId]="p.id" large class="[&>button]:w-full" />
+        <span class="-mt-2 text-center text-caption text-text-muted"
+          >Plan proslave: rođendaonica, ketering i torta u jednom upitu</span
+        >
+      }
+    </div>
+  </ng-template>
+
   <!-- Full calendar -->
   <app-sheet [(open)]="calendarOpen" heading="Slobodni dani" variant="bottom">
     <app-month-calendar
-      [value]="date()"
-      (valueChange)="pickFromCalendar($event)"
+      [value]="calendarDraft()"
+      (valueChange)="calendarDraft.set($event ?? calendarDraft())"
       [availability]="calendarAvailability()"
     />
     <button
       sheetFooter
       type="button"
       class="h-14 w-full rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
-      (click)="calendarOpen.set(false)"
+      (click)="showCalendarDay()"
     >
-      Prikaži termine za {{ short(date()) }}
-    </button>
-  </app-sheet>
-
-  <!-- Child's birthday -->
-  <app-sheet [(open)]="birthdayOpen" heading="Kada je rođendan?" variant="bottom">
-    <app-birthday-field labelId="vp-birthday" [(value)]="birthdayDraft" />
-    <button
-      sheetFooter
-      type="button"
-      class="h-14 w-full rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
-      (click)="saveBirthday()"
-    >
-      Sačuvaj
+      Prikaži termine za {{ short(calendarDraft()) }}
     </button>
   </app-sheet>
 } @else {

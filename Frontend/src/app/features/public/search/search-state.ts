@@ -14,7 +14,9 @@ export interface SearchCriteria {
   time: TimeOfDay;
   /** The child's birthday: a weekday birthday lets us suggest cheaper days before the party. */
   birthday?: string;
+  /** The typical count of the chosen range (see KIDS_RANGES). */
   kids: number;
+  /** Optional; 0 means not entered. Bookings never ask for adults. */
   adults: number;
   districtIds: string[];
 }
@@ -28,6 +30,33 @@ export interface SearchFilters {
   sort: SortOrder;
   /** "Samo ponude": venues with a last-minute or special offer for the searched slots. */
   offersOnly?: boolean;
+}
+
+/**
+ * Parents pick a range when searching; `kids` holds the range's typical count, used for capacity
+ * and price estimates. The booking card starts from it and asks for a number.
+ */
+export interface KidsRange {
+  label: string;
+  /** Largest count in the range; the last range has none. */
+  max?: number;
+  kids: number;
+}
+
+export const KIDS_RANGES: KidsRange[] = [
+  { label: 'do 15', max: 15, kids: 12 },
+  { label: '16–25', max: 25, kids: 20 },
+  { label: '26–35', max: 35, kids: 30 },
+  { label: '36+', kids: 40 },
+];
+
+export function kidsRange(kids: number): KidsRange {
+  return KIDS_RANGES.find((r) => r.max != null && kids <= r.max) ?? KIDS_RANGES.at(-1)!;
+}
+
+/** "16–25 dece" */
+export function kidsRangeLabel(kids: number): string {
+  return `${kidsRange(kids).label} dece`;
 }
 
 const TIME_TO_URL: Record<TimeOfDay, string> = {
@@ -55,7 +84,7 @@ export class SearchState {
   private readonly store = inject(DemoStore);
 
   readonly criteria = signal<SearchCriteria>(
-    load() ?? { cityId: 'novi-sad', time: 'any', kids: 15, adults: 10, districtIds: [] },
+    load() ?? { cityId: 'novi-sad', time: 'any', kids: 15, adults: 0, districtIds: [] },
   );
   readonly filters = signal<SearchFilters>(EMPTY_FILTERS);
 
@@ -154,16 +183,6 @@ export function describeWhen(c: Pick<SearchCriteria, 'date' | 'dateTo' | 'time'>
     return `${formatDayMonth(c.date)}–${formatDayMonth(c.dateTo)}${time}`;
   }
   return formatShort(c.date) + time;
-}
-
-/** "Vikend 24.–25.10." */
-export function weekendLabel(saturday: string): string {
-  const sunday = new Date(saturday);
-  sunday.setUTCDate(sunday.getUTCDate() + 1);
-  const [d1, m1] = formatDayMonth(saturday).split('.');
-  const sun = sunday.toISOString().slice(0, 10);
-  const [d2, m2] = formatDayMonth(sun).split('.');
-  return m1 === m2 ? `Vikend ${d1}.–${d2}.${m2}.` : `Vikend ${d1}.${m1}.–${d2}.${m2}.`;
 }
 
 export function isSaturday(iso: string): boolean {

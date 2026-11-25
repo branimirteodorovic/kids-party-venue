@@ -144,7 +144,7 @@ export class PlanPage {
       .flatMap((s) => s.items)
       .map((v) => ({
         name: v.provider.name,
-        ...depositLine(v.provider, v.quote.total, this.plan()?.date, this.today),
+        ...depositLine(v.provider, v.quote.total),
       })),
   );
 
@@ -153,7 +153,6 @@ export class PlanPage {
   protected readonly bDate = signal('');
   protected readonly bTime = signal('15:00');
   protected readonly bKids = signal(15);
-  protected readonly bAdults = signal(10);
   protected readonly bName = signal('');
   protected readonly bAge = signal(6);
   protected readonly dateChoices = computed(() => {
@@ -188,7 +187,7 @@ export class PlanPage {
     if (!c || !plan) return [];
     return this.candidates(c).map((p) => ({
       provider: p,
-      quote: itemQuote(p, newItem(p, plan.kids, plan.adults), plan.kids, plan.adults),
+      quote: itemQuote(p, newItem(p, plan.kids), plan.kids),
       inPlan: plan.items.some((i) => i.providerId === p.id),
     }));
   });
@@ -236,7 +235,6 @@ export class PlanPage {
     this.bDate.set(p.date ?? '');
     this.bTime.set(p.start ?? '15:00');
     this.bKids.set(p.kids);
-    this.bAdults.set(p.adults);
     this.bName.set(p.childName);
     this.bAge.set(p.childAge ?? 6);
     this.basicsOpen.set(true);
@@ -249,11 +247,10 @@ export class PlanPage {
       start: t.start,
       end: t.end,
       kids: this.bKids(),
-      adults: this.bAdults(),
       childName: this.bName().trim(),
       childAge: this.bAge(),
     });
-    this.search.update({ date: this.bDate(), kids: this.bKids(), adults: this.bAdults() });
+    this.search.update({ date: this.bDate(), kids: this.bKids() });
     this.basicsOpen.set(false);
     this.toast.show('Sačuvano za sve u planu.');
   }
@@ -275,7 +272,7 @@ export class PlanPage {
     const plan = this.plan();
     if (!plan) return;
     const before = structuredClone(plan.items);
-    const r = this.api.add(p.id, { date: plan.date, kids: plan.kids, adults: plan.adults });
+    const r = this.api.add(p.id, { date: plan.date, kids: plan.kids });
     if (r.full) {
       this.toast.show('U planu su već 3 rođendaonice.', { tone: 'warning' });
       return;
@@ -390,7 +387,7 @@ export class PlanPage {
   private view(item: PlanItem): ItemView {
     const plan = this.plan()!;
     const p = this.provider(item.providerId);
-    const quote = itemQuote(p, item, plan.kids, plan.adults, this.hasCake(), plan.date);
+    const quote = itemQuote(p, item, plan.kids, this.hasCake(), plan.date);
     const notes: PlanNote[] = [];
     const pkg = packageOf(p, item.packageId);
     const left = this.daysLeft();
@@ -436,14 +433,14 @@ export class PlanPage {
     if (p.category === 'catering') {
       notes.push({
         tone: 'info',
-        text: `Preporuka: ${plan.kids} dečjih${adultsMenu(p) ? ` i ${plan.adults} porcija za odrasle` : ''} — po broju gostiju.`,
+        text: `Preporuka: ${plan.kids} dečjih porcija, po broju dece.${adultsMenu(p) ? ' Porcije za odrasle upišite ispod, ako ih želite.' : ''}`,
       });
     }
     if (p.category === 'cake') {
       const lead = p.service?.leadDays ?? 3;
       notes.push({
         tone: 'info',
-        text: `Preporuka: torta od ${String(recommendedKg(plan.kids, plan.adults)).replace('.', ',')} kg / ${slices(recommendedKg(plan.kids, plan.adults))} parčadi za ${plan.kids} dece i ${plan.adults} odraslih.`,
+        text: `Preporuka: torta od ${String(recommendedKg(plan.kids)).replace('.', ',')} kg / ${slices(recommendedKg(plan.kids))} parčadi za ${plan.kids} dece.`,
       });
       if (left !== undefined && lead > left) {
         swap = this.candidates('cake').find(

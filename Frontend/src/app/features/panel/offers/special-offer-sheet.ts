@@ -330,7 +330,7 @@ export class SpecialOfferSheet {
       createdAt: '',
     };
     const kids = Math.max(15, pkg.minKids);
-    const q = quoteWithOffers(p, pkg.id, kids, 0, [], [draft], this.today);
+    const q = quoteWithOffers(p, pkg.id, kids, [], [draft], this.today);
     const perChild =
       pkg.pricing === 'perChild' && b.type === 'percent' ? offerPackagePrice(pkg.price, b) : 0;
     return {

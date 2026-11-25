@@ -4,7 +4,6 @@ import { InvitationsApi } from '../../../core/api/invitations-api';
 import { Rsvp, RsvpAnswer } from '../../../core/models';
 import { InvitationCard } from './invitation-card';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { Counter } from '../../../shared/ui/form/counter';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { LogoMark } from '../../../shared/ui/logo/logo';
 import { formatShort } from '../../../shared/util/dates';
@@ -12,7 +11,6 @@ import { possessive } from '../tracking/party-text';
 
 const ANSWERS: { id: RsvpAnswer; label: string; icon: string }[] = [
   { id: 'yes', label: 'Dolazimo', icon: 'party-popper' },
-  { id: 'maybe', label: 'Možda', icon: 'circle-question-mark' },
   { id: 'no', label: 'Ne možemo', icon: 'circle-x' },
 ];
 
@@ -23,7 +21,7 @@ function storageKey(code: string) {
 /** /p/:code — what guests open from the Viber group. No account, one answer per family. */
 @Component({
   selector: 'app-invitation-guest',
-  imports: [RouterLink, InvitationCard, Icon, Counter, EmptyState, LogoMark],
+  imports: [RouterLink, InvitationCard, Icon, EmptyState, LogoMark],
   template: `
     <div class="min-h-dvh bg-surface-muted">
       <div class="mx-auto flex w-full max-w-[520px] flex-col gap-5 px-4 pt-5 pb-10 desktop:pt-10">
@@ -76,7 +74,6 @@ function storageKey(code: string) {
               role="status"
             >
               <strong class="text-xl">{{ thanks() }}</strong>
-              <span class="font-semibold">{{ answerLine() }}</span>
               <button
                 type="button"
                 class="mt-1 h-11 self-start rounded-[12px] border-[1.5px] border-primary-200 bg-surface px-4 font-bold text-primary-800 hover:bg-primary-50"
@@ -97,7 +94,7 @@ function storageKey(code: string) {
                   tortu.</span
                 >
               </h2>
-              <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="rsvp-q">
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="rsvp-q">
                 @for (a of answers; track a.id) {
                   <button
                     type="button"
@@ -115,42 +112,12 @@ function storageKey(code: string) {
                   </button>
                 }
               </div>
-              @if (answer() !== 'no') {
-                <div class="flex items-center justify-between gap-3">
-                  <span class="leading-5"
-                    ><strong>Dece</strong><br /><span class="text-sm text-text-muted"
-                      >uključujući braću i sestre</span
-                    ></span
-                  >
-                  <app-counter
-                    [(value)]="kids"
-                    [min]="0"
-                    [max]="6"
-                    decreaseLabel="Manje dece"
-                    increaseLabel="Više dece"
-                  />
-                </div>
-                <div class="flex items-center justify-between gap-3">
-                  <span class="leading-5"
-                    ><strong>Odraslih</strong><br /><span class="text-sm text-text-muted"
-                      >ako ostajete na proslavi</span
-                    ></span
-                  >
-                  <app-counter
-                    [(value)]="adults"
-                    [min]="0"
-                    [max]="6"
-                    decreaseLabel="Manje odraslih"
-                    increaseLabel="Više odraslih"
-                  />
-                </div>
-              }
               <div class="flex flex-col gap-1.5">
-                <label for="rsvp-name" class="font-bold">Vaše ime</label>
+                <label for="rsvp-name" class="font-bold">Ime deteta</label>
                 <input
                   id="rsvp-name"
                   type="text"
-                  placeholder="npr. Mila i mama Ana"
+                  placeholder="npr. Mila"
                   class="h-14 rounded-md border-[1.5px] border-border-input px-4 focus:border-primary-600 focus:outline-none"
                   [value]="name()"
                   (input)="name.set($any($event.target).value)"
@@ -237,8 +204,6 @@ export class InvitationGuest {
   protected readonly changing = signal(false);
 
   protected readonly answer = linkedSignal<RsvpAnswer>(() => this.mine()?.answer ?? 'yes');
-  protected readonly kids = linkedSignal(() => this.mine()?.kids || 1);
-  protected readonly adults = linkedSignal(() => this.mine()?.adults ?? 1);
   protected readonly name = linkedSignal(() => this.mine()?.name ?? '');
   protected readonly note = linkedSignal(() => this.mine()?.note ?? '');
   protected readonly saving = signal(false);
@@ -247,26 +212,15 @@ export class InvitationGuest {
   protected readonly thanks = computed(() => {
     const r = this.mine();
     if (!r) return '';
-    const words = r.name.split(/\s+/);
-    const first = r.name.includes(' i ') ? words.at(-1)! : words[0];
-    const child = this.invitation()?.childName || 'Slavljenik';
-    if (r.answer === 'no') return `Hvala, ${first}! Žao nam je što ne stižete.`;
-    if (r.answer === 'maybe') return `Hvala, ${first}! Javite kad budete znali.`;
-    return `Hvala, ${first}! ${child} vas čeka.`;
-  });
-  protected readonly answerLine = computed(() => {
-    const r = this.mine();
-    if (!r) return '';
-    const label = ANSWERS.find((a) => a.id === r.answer)!.label;
-    if (r.answer === 'no') return label;
-    return `${label} · ${r.kids} ${r.kids === 1 ? 'dete' : 'dece'} · ${r.adults} ${r.adults === 1 ? 'odrasla osoba' : 'odraslih'}`;
+    if (r.answer === 'no') return 'Hvala što ste javili. Žao nam je što ne stižete.';
+    return `Hvala! ${r.name} je na spisku gostiju.`;
   });
 
   protected short = formatShort;
 
   protected async send() {
     if (!this.name().trim()) {
-      this.error.set(`Upišite ime, da ${this.parents()} roditelji znaju ko dolazi.`);
+      this.error.set(`Upišite ime deteta, da ${this.parents()} roditelji znaju ko dolazi.`);
       return;
     }
     this.error.set(undefined);
@@ -276,8 +230,6 @@ export class InvitationGuest {
       {
         name: this.name().trim(),
         answer: this.answer(),
-        kids: this.kids(),
-        adults: this.adults(),
         note: this.note().trim() || undefined,
       },
       this.myId(),

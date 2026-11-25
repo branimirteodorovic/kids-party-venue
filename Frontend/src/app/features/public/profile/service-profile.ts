@@ -210,8 +210,7 @@ import {
                 <span class="flex gap-3"
                   ><app-icon name="banknote" [size]="22" class="mt-0.5 text-success-fg" /><span
                     ><strong>Kapara: {{ din(p.deposit.amount) }}</strong> u roku od
-                    {{ p.deposit.dueDays }} dana od potvrde; ne vraća se posle
-                    {{ dm(addDays(date(), -p.deposit.freeCancelDays)) }}</span
+                    {{ p.deposit.dueDays }} dana od potvrde; ne vraća se ako otkažete</span
                   ></span
                 >
               </div>
@@ -352,7 +351,7 @@ export class ServiceProfile {
   });
   protected readonly total = computed(() => {
     const p = this.provider();
-    return p ? quote(p, this.packageId(), this.guests(), 0).total : 0;
+    return p ? quote(p, this.packageId(), this.guests()).total : 0;
   });
 
   protected din = formatDin;

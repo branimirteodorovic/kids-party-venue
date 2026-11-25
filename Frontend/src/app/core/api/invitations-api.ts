@@ -24,25 +24,16 @@ export interface InvitationDraft {
 }
 
 export interface RsvpCounts {
-  yesFamilies: number;
+  /** Children coming: one per "Dolazimo". */
   kids: number;
-  adults: number;
-  maybeFamilies: number;
-  maybeKids: number;
-  noFamilies: number;
+  no: number;
   waiting?: number;
 }
 
 export function rsvpCounts(inv: Invitation): RsvpCounts {
-  const yes = inv.rsvps.filter((r) => r.answer === 'yes');
-  const maybe = inv.rsvps.filter((r) => r.answer === 'maybe');
   return {
-    yesFamilies: yes.length,
-    kids: yes.reduce((s, r) => s + r.kids, 0),
-    adults: yes.reduce((s, r) => s + r.adults, 0),
-    maybeFamilies: maybe.length,
-    maybeKids: maybe.reduce((s, r) => s + r.kids, 0),
-    noFamilies: inv.rsvps.filter((r) => r.answer === 'no').length,
+    kids: inv.rsvps.filter((r) => r.answer === 'yes').length,
+    no: inv.rsvps.filter((r) => r.answer === 'no').length,
     waiting: inv.families ? Math.max(0, inv.families - inv.rsvps.length) : undefined,
   };
 }
@@ -115,15 +106,13 @@ export class InvitationsApi {
   /** A guest answers. The same browser can change its answer later through the same link. */
   async answer(
     code: string,
-    input: { name: string; answer: RsvpAnswer; kids: number; adults: number; note?: string },
+    input: { name: string; answer: RsvpAnswer; note?: string },
     previousId?: string,
   ): Promise<Rsvp> {
     await delay(null, 500);
     const rsvp: Rsvp = {
       id: previousId ?? newId('rsvp'),
       ...input,
-      kids: input.answer === 'no' ? 0 : input.kids,
-      adults: input.answer === 'no' ? 0 : input.adults,
       at: new Date().toISOString(),
     };
     this.store.update((s) => {

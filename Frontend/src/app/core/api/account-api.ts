@@ -113,7 +113,6 @@ export class AccountApi {
           termin: `${q.start}–${q.end}`,
           dete: q.childName,
           dece: q.kids,
-          odraslih: q.adults,
           status: q.status,
         })),
         omiljeni: this.store.session().favorites,

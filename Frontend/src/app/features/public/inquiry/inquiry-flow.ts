@@ -80,7 +80,6 @@ export class InquiryFlow implements OnDestroy {
   readonly termin = input.required<string>();
   readonly paket = input<string>();
   readonly deca = input<string>();
-  readonly odrasli = input<string>();
   readonly dodaci = input<string>();
 
   private readonly store = inject(DemoStore);
@@ -114,7 +113,6 @@ export class InquiryFlow implements OnDestroy {
     computation: () => undefined,
   });
   protected readonly kids = linkedSignal(() => Number(this.deca()) || 15);
-  protected readonly adults = linkedSignal(() => Number(this.odrasli() ?? 10));
   protected readonly extraIds = linkedSignal(() =>
     (this.dodaci() ?? '').split(',').filter(Boolean),
   );
@@ -163,7 +161,6 @@ export class InquiryFlow implements OnDestroy {
           this.provider()!,
           this.packageId(),
           this.kids(),
-          this.adults(),
           this.extraIds(),
           this.offers.liveFor(this.provider()!.id),
           this.date(),
@@ -182,15 +179,8 @@ export class InquiryFlow implements OnDestroy {
   protected readonly baseLines = computed(() => {
     const p = this.provider();
     return p
-      ? quote(
-          p,
-          this.packageId(),
-          this.kids(),
-          this.adults(),
-          this.extraIds(),
-          this.date(),
-          this.variantId(),
-        ).lines
+      ? quote(p, this.packageId(), this.kids(), this.extraIds(), this.date(), this.variantId())
+          .lines
       : [];
   });
 
@@ -217,7 +207,6 @@ export class InquiryFlow implements OnDestroy {
     return {
       deposit: p.deposit.amount,
       dueDays: p.deposit.dueDays,
-      freeCancel: formatUntilOpen(addDays(this.date(), -p.deposit.freeCancelDays)),
       changeKids: formatUntilOpen(addDays(this.date(), -p.deposit.changeKidsDays)),
       minKids: this.pkg()?.pricing === 'perChild' ? this.pkg()!.minKids : undefined,
     };
@@ -325,7 +314,6 @@ export class InquiryFlow implements OnDestroy {
       activity: this.activity(),
       extraIds: this.extraIds(),
       kids: this.kids(),
-      adults: this.adults(),
       childName: this.childName().trim() || 'Slavljenik',
       childAge: this.childAge() ?? 6,
       birthday: this.birthday(),

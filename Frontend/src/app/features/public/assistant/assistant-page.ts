@@ -145,9 +145,10 @@ export class AssistantPage implements OnDestroy {
           p.id !== current?.provider.id,
       )
       .map((p) => {
-        const item = newItem(p, b.kids, b.adults);
+        const item = newItem(p, b.kids);
+        if (p.category === 'catering') item.adultPortions = current?.item.adultPortions ?? 0;
         if (current?.item.kidsPortions === 0) item.kidsPortions = 0;
-        const q = itemQuote(p, item, b.kids, b.adults);
+        const q = itemQuote(p, item, b.kids);
         const delta = q.total - (current?.quote.total ?? 0);
         return {
           provider: p,
@@ -350,7 +351,6 @@ export class AssistantPage implements OnDestroy {
         start: c.start || '15:00',
         end: c.end || '17:00',
         kids: b.kids,
-        adults: b.adults,
         childName: '',
         childAge: b.age,
       },

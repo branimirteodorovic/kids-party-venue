@@ -30,7 +30,6 @@ interface InquiryInput {
   slotIndex: number;
   packageId: string;
   kids: number;
-  adults: number;
   childName: string;
   childAge: number;
   parentName: string;
@@ -64,7 +63,7 @@ function inquiry(i: InquiryInput): Inquiry {
     start: '17:00',
     end: '19:00',
   };
-  const q = quote(i.provider, i.packageId, i.kids, i.adults, i.extraIds, i.date, i.variantId);
+  const q = quote(i.provider, i.packageId, i.kids, i.extraIds, i.date, i.variantId);
   const history: InquiryEvent[] = [{ at: i.createdAt, text: 'Upit je poslat', actor: 'parent' }];
   if (i.status !== 'New') {
     history.push({
@@ -101,7 +100,13 @@ function inquiry(i: InquiryInput): Inquiry {
     });
   }
   if (i.cancelledAt) {
-    history.push({ at: i.cancelledAt, text: 'Proslava je otkazana', actor: 'parent' });
+    // Only the venue cancels with a refund; a parent who cancels leaves the deposit.
+    const byOwner = i.status === 'CancelledRefunded';
+    history.push({
+      at: i.cancelledAt,
+      text: byOwner ? 'Vlasnik je otkazao proslavu' : 'Roditelj je otkazao proslavu',
+      actor: byOwner ? 'provider' : 'parent',
+    });
   }
   if (i.status === 'Completed') {
     history.push({
@@ -122,7 +127,6 @@ function inquiry(i: InquiryInput): Inquiry {
     start: slot.start,
     end: slot.end,
     kids: i.kids,
-    adults: i.adults,
     childName: i.childName,
     childAge: i.childAge,
     parentName: i.parentName,
@@ -164,7 +168,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       packageId: 'srednji',
       activity: 'Svetleća krila',
       kids: 15,
-      adults: 10,
       childName: 'Luka',
       childAge: 6,
       parentName: 'Jelena Marković',
@@ -180,7 +183,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 0,
       packageId: 'osnovni',
       kids: 12,
-      adults: 8,
       childName: 'Mia',
       childAge: 4,
       parentName: 'Ana Petrović',
@@ -194,7 +196,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 2,
       packageId: 'srednji',
       kids: 20,
-      adults: 12,
       childName: 'Nina',
       childAge: 7,
       parentName: 'Ivana Đorđević',
@@ -208,7 +209,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 1,
       packageId: 'srednji',
       kids: 14,
-      adults: 10,
       childName: 'Sofija',
       childAge: 5,
       parentName: 'Milica Jovanović',
@@ -224,7 +224,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 3,
       packageId: 'srednji',
       kids: 15,
-      adults: 12,
       childName: 'Andrej',
       childAge: 8,
       parentName: 'Sara Ilić',
@@ -240,7 +239,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 1,
       packageId: 'srednji',
       kids: 18,
-      adults: 14,
       childName: 'Petar',
       childAge: 7,
       parentName: 'Jovana Nikolić',
@@ -256,7 +254,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 3,
       packageId: 'krstenje',
       kids: 20,
-      adults: 20,
       childName: 'Teodora',
       childAge: 5,
       parentName: 'Marko Stojanović',
@@ -273,7 +270,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 2,
       packageId: 'osnovni',
       kids: 12,
-      adults: 10,
       childName: 'Vuk',
       childAge: 4,
       parentName: 'Tamara Lukić',
@@ -289,7 +285,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 2,
       packageId: 'srednji',
       kids: 16,
-      adults: 12,
       childName: 'Ognjen',
       childAge: 6,
       parentName: 'Nikola Babić',
@@ -306,7 +301,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 0,
       packageId: 'krstenje',
       kids: 22,
-      adults: 18,
       childName: 'Hana',
       childAge: 5,
       parentName: 'Dragana Kostić',
@@ -323,7 +317,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 4,
       packageId: 'osnovni',
       kids: 10,
-      adults: 6,
       childName: 'Lana',
       childAge: 9,
       parentName: 'Stefan Ristić',
@@ -338,7 +331,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 1,
       packageId: 'srednji',
       kids: 14,
-      adults: 10,
       childName: 'Uroš',
       childAge: 6,
       parentName: 'Jovan Pavlović',
@@ -352,7 +344,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 2,
       packageId: 'srednji',
       kids: 13,
-      adults: 8,
       childName: 'Dunja',
       childAge: 5,
       parentName: 'Katarina Simić',
@@ -369,7 +360,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 3,
       packageId: 'osnovni',
       kids: 11,
-      adults: 9,
       childName: 'Matija',
       childAge: 7,
       parentName: 'Bojan Marić',
@@ -386,7 +376,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 1,
       packageId: 'animator',
       kids: 13,
-      adults: 9,
       childName: 'Iva',
       childAge: 3,
       parentName: 'Maja Kovač',
@@ -401,7 +390,6 @@ export function buildInquiries(today: string, providers: Provider[]): Inquiry[] 
       slotIndex: 3,
       packageId: 'animator',
       kids: 18,
-      adults: 12,
       childName: 'Mila',
       childAge: 4,
       parentName: 'Jelena Marković',

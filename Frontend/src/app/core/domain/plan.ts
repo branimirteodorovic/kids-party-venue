@@ -24,7 +24,6 @@ export interface PartyPlan {
   start?: string;
   end?: string;
   kids: number;
-  adults: number;
   childName: string;
   childAge?: number;
   items: PlanItem[];
@@ -52,8 +51,8 @@ export const PLAN_TIMES = [
 ];
 
 /** About 12 slices per kilogram, rounded to half a kilo. */
-export function recommendedKg(kids: number, adults: number): number {
-  return Math.max(1, Math.round(((kids + adults) / 12) * 2) / 2);
+export function recommendedKg(kids: number): number {
+  return Math.max(1, Math.round((kids / 12) * 2) / 2);
 }
 
 export function slices(kg: number): number {
@@ -85,16 +84,16 @@ export interface ItemQuote {
   amount: string;
 }
 
-/** New items get portions and cake size from the plan's guest count. */
-export function newItem(p: Provider, kids: number, adults: number): PlanItem {
+/** New items get portions and cake size from the number of children; adult portions are set on the order. */
+export function newItem(p: Provider, kids: number): PlanItem {
   const pkg = p.packages.find((x) => x.popular) ?? p.packages[0];
   const item: PlanItem = { providerId: p.id, packageId: pkg.id };
   if (p.category === 'catering') {
     item.packageId = kidsMenu(p).id;
     item.kidsPortions = kids;
-    item.adultPortions = adultsMenu(p) ? adults : 0;
+    item.adultPortions = 0;
   }
-  if (p.category === 'cake') item.kg = recommendedKg(kids, adults);
+  if (p.category === 'cake') item.kg = recommendedKg(kids);
   return item;
 }
 
@@ -103,14 +102,13 @@ export function itemQuote(
   p: Provider,
   item: PlanItem,
   kids: number,
-  adults: number,
   withCake = false,
   date?: string,
 ): ItemQuote {
   const pkg = packageOf(p, item.packageId);
   const n = (x: number) => formatDin(x).replace(' din', '');
   if (p.category === 'venue') {
-    const base = quote(p, pkg.id, kids, adults, [], date).total;
+    const base = quote(p, pkg.id, kids, [], date).total;
     const fee = withCake ? cakeFee(p) : 0;
     const billed = Math.max(kids, pkg.minKids);
     const formula =
@@ -135,7 +133,7 @@ export function itemQuote(
     };
   }
   if (p.category === 'cake') {
-    const kg = item.kg ?? recommendedKg(kids, adults);
+    const kg = item.kg ?? recommendedKg(kids);
     return {
       total: Math.round(kg * pkg.price),
       formula: `= ${String(kg).replace('.', ',')} kg × ${formatDin(pkg.price)}`,
@@ -153,12 +151,7 @@ export function changeDeadline(p: Provider, date: string): string {
 }
 
 /** Deposit and cancellation, in one line per provider. */
-export function depositLine(
-  p: Provider,
-  total: number,
-  date: string | undefined,
-  today: string,
-): { text: string; warning: boolean } {
+export function depositLine(p: Provider, total: number): { text: string; warning: boolean } {
   if (p.category === 'cake')
     return { text: 'Bez kapare, plaćate pri preuzimanju.', warning: false };
   if (p.category === 'catering') {
@@ -171,23 +164,7 @@ export function depositLine(
     p.depositMode === 'percent' && p.depositPercent
       ? `Kapara ${p.depositPercent}% (${formatDin(Math.round((total * p.depositPercent) / 100))})`
       : `Kapara ${formatDin(Math.min(p.deposit.amount, total))}`;
-  if (!date) {
-    return {
-      text: `${deposit}. Besplatno otkazivanje do ${p.deposit.freeCancelDays} dana pre.`,
-      warning: false,
-    };
-  }
-  const freeUntil = addDays(date, -p.deposit.freeCancelDays);
-  if (freeUntil < today) {
-    return {
-      text: `${deposit}. Besplatno otkazivanje do ${p.deposit.freeCancelDays} dana pre — već isteklo, posle uplate kapara se ne vraća.`,
-      warning: true,
-    };
-  }
-  return {
-    text: `${deposit}. Besplatno otkazivanje do ${p.deposit.freeCancelDays} dana pre.`,
-    warning: false,
-  };
+  return { text: `${deposit}. Kapara se ne vraća ako otkažete.`, warning: false };
 }
 
 /** Days left until the party, or undefined without a date. */

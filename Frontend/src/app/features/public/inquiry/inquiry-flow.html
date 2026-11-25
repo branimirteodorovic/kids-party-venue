@@ -190,7 +190,10 @@
               <div class="flex min-h-16 items-center justify-between">
                 <span class="flex flex-col leading-5"
                   ><strong class="text-body-lg">Deca</strong
-                  ><span class="text-caption text-text-muted">uključujući slavljenika</span></span
+                  ><span class="text-caption text-text-muted"
+                    >okvirno, uključujući slavljenika · tačan broj javljate najkasnije
+                    {{ p.deposit.changeKidsDays }} dana pre</span
+                  ></span
                 >
                 <app-counter
                   [value]="kids()"
@@ -199,23 +202,6 @@
                   [max]="p.kidsCapacity"
                   decreaseLabel="Manje dece"
                   increaseLabel="Više dece"
-                />
-              </div>
-              <div
-                class="flex min-h-16 items-center justify-between border-t border-surface-sunken"
-              >
-                <span class="flex flex-col leading-5"
-                  ><strong class="text-body-lg">Odrasli</strong
-                  ><span class="text-caption text-text-muted"
-                    >besplatno, do {{ p.adultsCapacity }}</span
-                  ></span
-                >
-                <app-counter
-                  [value]="adults()"
-                  (valueChange)="adults.set($event)"
-                  [max]="p.adultsCapacity"
-                  decreaseLabel="Manje odraslih"
-                  increaseLabel="Više odraslih"
                 />
               </div>
             </section>
@@ -480,7 +466,7 @@
           >
           <span class="flex items-center gap-2">
             <app-icon name="gift" [size]="18" class="text-text-muted" />{{ pkg()?.name }} ·
-            {{ kids() }} dece · {{ adults() }} odraslih
+            {{ kids() }} dece
             @if (step() === 0) {
               <button
                 type="button"
@@ -722,16 +708,8 @@
               ><app-icon name="undo-2" [size]="18"
             /></span>
             <span
-              ><strong>{{
-                t.freeCancel
-                  ? 'Besplatno otkazivanje ' + t.freeCancel
-                  : 'Rok za besplatno otkazivanje je prošao'
-              }}</strong
-              ><br />{{
-                t.freeCancel
-                  ? 'posle toga kapara se ne vraća.'
-                  : 'ako otkažete, kapara se ne vraća.'
-              }}</span
+              ><strong>Kapara se ne vraća</strong><br />ako otkažete proslavu; ostatak ne
+              plaćate.</span
             >
           </span>
           <span class="flex gap-3">

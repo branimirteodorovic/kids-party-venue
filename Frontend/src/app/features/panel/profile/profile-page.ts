@@ -281,7 +281,7 @@ export class ProfilePage {
         step: 6,
         title: 'Kapara i otkazivanje',
         summary: p.deposit.amount
-          ? `Kapara ${formatDin(p.deposit.amount)} za ${p.deposit.dueDays} dana · besplatno otkazivanje ${p.deposit.freeCancelDays} dana ranije`
+          ? `Kapara ${formatDin(p.deposit.amount)} za ${p.deposit.dueDays} dana`
           : p.depositMode === 'none'
             ? 'Bez kapare'
             : 'Nije popunjeno',

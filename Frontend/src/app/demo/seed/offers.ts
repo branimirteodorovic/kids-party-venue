@@ -42,8 +42,7 @@ function firstOpen(
 }
 
 /**
- * Loompa Land: a last-minute offer on a weekday slot, a running weekday offer and an ended one
- * an inquiry was sent with.
+ * Loompa Land: one last-minute slot this week and an ended offer an inquiry was sent with.
  * Three other Novi Sad venues have offers too, so search has results.
  */
 export function buildOffers(
@@ -89,18 +88,6 @@ export function buildOffers(
       'percent',
       5,
     ),
-    {
-      id: 'of-ll-weekdays',
-      providerId: PITCH_VENUE,
-      kind: 'special',
-      title: 'Radnim danima posle podne',
-      benefit: { type: 'percent', value: 15 },
-      weekdays: [0, 1, 2, 3],
-      times: ['16:30', '19:00'],
-      from: addDays(today, -3),
-      to: addDays(today, 42),
-      createdAt: timestampAt(addDays(today, -3), 9, 10),
-    },
     {
       id: 'of-ll-autumn',
       providerId: PITCH_VENUE,
@@ -165,7 +152,6 @@ export function applySeedSnapshots(inquiries: Inquiry[], providers: Provider[], 
     provider,
     q.packageId,
     q.kids,
-    q.adults,
     q.extraIds,
     [autumn],
     q.date,

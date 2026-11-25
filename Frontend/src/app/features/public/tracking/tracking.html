@@ -99,8 +99,8 @@
               }
               @case ('CancelledRefunded') {
                 <h2 id="tr-status" class="text-[22px] leading-[29px]">
-                  Proslava je otkazana. Kapara od {{ din(q.deposit) }} vraća vam se u roku od 7
-                  dana.
+                  Rođendaonica je otkazala proslavu. Kapara od {{ din(q.deposit) }} vraća vam se u
+                  roku od 7 dana.
                 </h2>
                 <p class="text-text-secondary">
                   Ako novac ne stigne do tada, pozovite rođendaonicu — broj je ispod.
@@ -108,11 +108,10 @@
               }
               @case ('CancelledForfeited') {
                 <h2 id="tr-status" class="text-[22px] leading-[29px]">
-                  Proslava je otkazana posle roka, pa se kapara od {{ din(q.deposit) }} ne vraća.
+                  Proslava je otkazana, a kapara od {{ din(q.deposit) }} se ne vraća.
                 </h2>
                 <p class="text-text-secondary">
-                  Rok za besplatno otkazivanje bio je {{ dayMonth(freeCancelUntil()) }} Za dogovor
-                  oko novog termina javite se rođendaonici.
+                  Za dogovor oko novog termina javite se rođendaonici.
                 </p>
               }
               @case ('Declined') {
@@ -439,29 +438,11 @@
         @if (cancellable()) {
           <section aria-labelledby="tr-dates" class="flex flex-col gap-3">
             <h2 id="tr-dates" class="text-xl">Važni datumi</h2>
-            <div class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
-              <div
-                class="flex gap-3 px-4 py-3.5"
-                [class.bg-warning-bg]="canCancelFree() && daysToParty() - 14 <= 2"
-              >
-                <app-icon
-                  [name]="canCancelFree() ? 'undo-2' : 'triangle-alert'"
-                  [size]="22"
-                  class="mt-0.5"
-                  [class]="canCancelFree() ? 'text-success-fg' : 'text-warning-icon'"
-                />
-                <span class="flex-1 leading-[22px]">
-                  <strong>{{
-                    canCancelFree()
-                      ? 'Besplatno otkazivanje ' + until(freeCancelUntil())
-                      : 'Rok za besplatno otkazivanje je prošao'
-                  }}</strong
-                  ><br />
-                  {{ weekdayDate(freeCancelUntil()) }} · posle toga kapara se ne vraća
-                </span>
-              </div>
+            <div
+              class="flex flex-col divide-y divide-surface-sunken overflow-hidden rounded-lg border border-border bg-surface"
+            >
               @if (q.depositDueAt && !q.depositPaidAt) {
-                <div class="flex gap-3 border-t border-surface-sunken px-4 py-3.5">
+                <div class="flex gap-3 px-4 py-3.5">
                   <app-icon name="banknote" [size]="22" class="mt-0.5 text-warning-fg" />
                   <span class="flex-1 leading-[22px]"
                     ><strong>Kapara {{ until(dayOf(q.depositDueAt)) }}</strong
@@ -469,7 +450,7 @@
                   >
                 </div>
               }
-              <div class="flex gap-3 border-t border-surface-sunken px-4 py-3.5">
+              <div class="flex gap-3 px-4 py-3.5">
                 <app-icon name="users" [size]="22" class="mt-0.5 text-info-fg" />
                 <span class="flex-1 leading-[22px]"
                   ><strong>{{
@@ -506,9 +487,7 @@
             <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Paket</dt>
             <dd class="border-t border-surface-sunken px-4 py-3 text-right">{{ packageName() }}</dd>
             <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Gosti</dt>
-            <dd class="border-t border-surface-sunken px-4 py-3 text-right">
-              {{ q.kids }} dece · {{ q.adults }} odraslih
-            </dd>
+            <dd class="border-t border-surface-sunken px-4 py-3 text-right">{{ q.kids }} dece</dd>
             @if (q.offer; as o) {
               <dt class="border-t border-surface-sunken px-4 py-3 text-text-muted">Ponuda</dt>
               <dd
@@ -595,9 +574,9 @@
             </button>
             <span class="text-caption text-text-muted">
               {{
-                canCancelFree()
-                  ? 'Do ' + dayMonth(freeCancelUntil()) + ' otkazivanje je besplatno.'
-                  : 'Rok za besplatno otkazivanje je prošao.'
+                q.depositPaidAt
+                  ? 'Kapara se ne vraća ako otkažete.'
+                  : 'Pre uplate kapare otkazivanje je besplatno.'
               }}
             </span>
           </section>
@@ -639,22 +618,12 @@
         >{{ p.name }} · {{ range(q.start, q.end) }} · {{ q.kids }} dece</span
       >
       @if (q.depositPaidAt || q.status === 'AwaitingDeposit') {
-        @if (canCancelFree()) {
-          <div class="flex gap-3 rounded-md border border-success-border bg-success-bg p-3.5">
-            <app-icon name="undo-2" [size]="20" class="mt-0.5 text-success-fg" />
-            <span
-              >Otkazujete pre {{ dayMonth(freeCancelUntil()) }} — kapara od {{ din(q.deposit) }} vam
-              se vraća. Rođendaonica je vraća u roku od 7 dana, na isti način kako ste
-              platili.</span
-            >
-          </div>
-        } @else {
+        @if (q.depositPaidAt) {
           <div class="flex gap-3 rounded-md border border-danger-border bg-danger-bg p-3.5">
             <app-icon name="triangle-alert" [size]="20" class="mt-0.5 text-danger-fg" />
             <span
-              >Rok za besplatno otkazivanje je prošao {{ dayMonth(freeCancelUntil()) }} Kapara od
-              {{ din(q.deposit) }} se ne vraća. Ostatak od {{ din(q.total - q.deposit) }} ne
-              plaćate.</span
+              >Kapara od {{ din(q.deposit) }} se ne vraća. Ostatak od
+              {{ din(q.total - q.deposit) }} ne plaćate.</span
             >
           </div>
           <span class="text-text-secondary"
@@ -662,6 +631,8 @@
             <a [href]="'tel:' + p.phone" class="font-bold">Pozovite {{ p.name }}</a> pre nego što
             otkažete.</span
           >
+        } @else {
+          <span class="text-text-secondary">Kaparu još niste uplatili, pa ne plaćate ništa.</span>
         }
       } @else {
         <span class="text-text-secondary"
@@ -693,11 +664,7 @@
           class="h-14 rounded-md bg-danger-fg text-button font-bold text-white hover:bg-danger-hover"
           (click)="cancel()"
         >
-          {{
-            canCancelFree() || !q.depositPaidAt
-              ? 'Da, otkaži proslavu'
-              : 'Otkaži — kapara se ne vraća'
-          }}
+          {{ !q.depositPaidAt ? 'Da, otkaži proslavu' : 'Otkaži — kapara se ne vraća' }}
         </button>
         <button
           type="button"

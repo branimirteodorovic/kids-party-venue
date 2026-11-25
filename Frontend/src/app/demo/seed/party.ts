@@ -18,7 +18,7 @@ export function buildVukParty(
   const date = addDays(today, 3);
   const slot = venue.schedule[weekday(date)][2] ?? { start: '16:00', end: '18:00' };
   const kids = 15;
-  const adults = 20;
+  const adultPortions = 20;
   const createdAt = timestampAt(addDays(today, -20), 20, 15);
   const acceptedAt = timestampAt(addDays(today, -20), 21, 40);
   const paidAt = timestampAt(addDays(today, -18), 11, 5);
@@ -29,7 +29,7 @@ export function buildVukParty(
       providerId: 'ketering-kod-bake',
       packageId: 'deciji',
       kidsPortions: kids,
-      adultPortions: adults,
+      adultPortions,
       deposit: -1,
     },
     { providerId: 'secerko', packageId: 'tematska', kg: 3, deposit: 0 },
@@ -39,7 +39,7 @@ export function buildVukParty(
   const planId = 'plan-vuk';
   const inquiries = items.map((item): Inquiry => {
     const provider = p(item.providerId);
-    const q = itemQuote(provider, item, kids, adults, provider.id === venue.id, date);
+    const q = itemQuote(provider, item, kids, provider.id === venue.id, date);
     const id = `q-vuk7-${provider.id}`;
     const deposit = item.deposit < 0 ? Math.round(q.total / 2) : item.deposit;
     return {
@@ -52,7 +52,6 @@ export function buildVukParty(
       start: slot.start,
       end: slot.end,
       kids,
-      adults,
       childName: 'Vuk',
       childAge: 7,
       parentName: 'Jovana Marić',
@@ -90,7 +89,6 @@ export function buildVukParty(
     start: slot.start,
     end: slot.end,
     kids,
-    adults,
     childName: 'Vuk',
     childAge: 7,
     items: items.map((item, i) => ({
@@ -112,22 +110,23 @@ export function buildVukParty(
 /** Vuk's invitation, already shared in the kindergarten group: most families have answered. */
 export function buildVukInvitation(today: string, venue: Inquiry): Invitation {
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-  const rsvps: [string, RsvpAnswer, number, number, number, string?][] = [
-    ['Mila i mama Ana', 'yes', 1, 1, 10, 'Alergična na orašaste plodove'],
-    ['Luka P.', 'yes', 2, 2, 140],
-    ['Teodora', 'yes', 1, 2, 60 * 22],
-    ['Stefan i tata Marko', 'yes', 1, 1, 60 * 26, 'Dolazimo malo kasnije, oko 15:30'],
-    ['Nina', 'maybe', 1, 1, 60 * 27, 'Javiću do srede'],
-    ['Petar K.', 'no', 0, 0, 60 * 50, 'Srećan rođendan, Vuče!'],
-    ['Sara i tata Igor', 'yes', 1, 2, 60 * 52],
-    ['Ognjen', 'yes', 1, 2, 60 * 55],
-    ['Lena i Lea', 'yes', 2, 2, 60 * 70],
-    ['Pavle', 'yes', 1, 1, 60 * 72],
-    ['Iva', 'yes', 1, 2, 60 * 75],
-    ['Đorđe', 'yes', 1, 1, 60 * 76],
-    ['Tara i brat', 'maybe', 2, 1, 60 * 80, 'Brat ima trening, javljamo'],
-    ['Ema', 'no', 0, 0, 60 * 90, 'Na putu smo, puno sreće!'],
-    ['Lazar', 'no', 0, 0, 60 * 95],
+  const rsvps: [string, RsvpAnswer, number, string?][] = [
+    ['Mila', 'yes', 10, 'Alergična na orašaste plodove'],
+    ['Luka P.', 'yes', 140],
+    ['Teodora', 'yes', 60 * 22],
+    ['Stefan', 'yes', 60 * 26, 'Dolazimo malo kasnije, oko 15:30'],
+    ['Nina', 'yes', 60 * 27],
+    ['Petar K.', 'no', 60 * 50, 'Srećan rođendan, Vuče!'],
+    ['Sara', 'yes', 60 * 52],
+    ['Ognjen', 'yes', 60 * 55],
+    ['Lena', 'yes', 60 * 70],
+    ['Lea', 'yes', 60 * 70],
+    ['Pavle', 'yes', 60 * 72],
+    ['Iva', 'yes', 60 * 75],
+    ['Đorđe', 'yes', 60 * 76],
+    ['Tara', 'no', 60 * 80, 'Imamo trening, puno sreće!'],
+    ['Ema', 'no', 60 * 90, 'Na putu smo, puno sreće!'],
+    ['Lazar', 'no', 60 * 95],
   ];
   return {
     id: 'inv-vuk',
@@ -142,12 +141,10 @@ export function buildVukInvitation(today: string, venue: Inquiry): Invitation {
     families: 20,
     createdAt: ago(60 * 100),
     sentAt: ago(60 * 99),
-    rsvps: rsvps.map(([name, answer, kids, adults, minutes, note], i) => ({
+    rsvps: rsvps.map(([name, answer, minutes, note], i) => ({
       id: `rsvp-${i}`,
       name,
       answer,
-      kids,
-      adults,
       note,
       at: ago(minutes),
     })),

@@ -17,7 +17,7 @@ export class ChangeApi {
     return this.store.inquiries().filter((x) => x.planId === q.planId && LIVE.includes(x.status));
   }
 
-  async submit(rows: ChangeRow[], kids: number, adults: number) {
+  async submit(rows: ChangeRow[], kids: number) {
     await delay(null, 600);
     const at = new Date().toISOString();
     this.store.update((s) => {
@@ -27,8 +27,6 @@ export class ChangeApi {
         q.changeRequest = {
           kidsFrom: q.kids,
           kidsTo: kids,
-          adultsFrom: q.adults,
-          adultsTo: adults,
           kidsPortionsTo: row.kidsPortions,
           adultPortionsTo: row.adultPortions,
           kgTo: row.kg,
@@ -40,7 +38,6 @@ export class ChangeApi {
         };
         if (row.mode === 'notice') {
           q.kids = kids;
-          q.adults = adults;
           q.history.push({
             at,
             text: `Obavešten o novom broju gostiju: ${kids} dece`,
@@ -67,7 +64,6 @@ export class ChangeApi {
         if (!cr) continue;
         if (cr.noticeOnly) {
           q.kids = cr.kidsFrom;
-          q.adults = cr.adultsFrom ?? q.adults;
         }
         if (cr.status === 'pending' || cr.noticeOnly) {
           q.changeRequest = undefined;
@@ -87,7 +83,6 @@ export class ChangeApi {
       q.kidsPortions = p.kidsPortions ?? q.kidsPortions;
       q.adultPortions = p.adultPortions ?? q.adultPortions;
       if (p.kids) q.kids = p.kids;
-      q.adults = cr.adultsTo ?? q.adults;
       cr.priceDelta = p.total - q.total;
       q.total = p.total;
       cr.closed = true;
@@ -146,7 +141,6 @@ export class ChangeApi {
     const cr = q.changeRequest!;
     cr.status = 'accepted';
     q.kids = cr.kidsTo;
-    q.adults = cr.adultsTo ?? q.adults;
     if (cr.kidsPortionsTo !== undefined) q.kidsPortions = cr.kidsPortionsTo;
     if (cr.adultPortionsTo !== undefined) q.adultPortions = cr.adultPortionsTo;
     if (cr.kgTo !== undefined) q.kg = cr.kgTo;

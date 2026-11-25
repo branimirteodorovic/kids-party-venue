@@ -101,7 +101,6 @@ function deposit(amount: number, overrides: Partial<DepositPolicy> = {}): Deposi
   return {
     amount,
     dueDays: 3,
-    freeCancelDays: 14,
     changeKidsDays: 3,
     payOnDay: 'gotovinom ili karticom',
     ...overrides,
@@ -349,7 +348,7 @@ function service(s: ServiceInput, today: string): Provider {
     packages: s.packages,
     extras: [],
     faq: {},
-    deposit: deposit(3000, { freeCancelDays: 7, changeKidsDays: 2, payOnDay: 'pri preuzimanju' }),
+    deposit: deposit(3000, { changeKidsDays: 2, payOnDay: 'pri preuzimanju' }),
     schedule: schedule(WEEKDAY, WEEKEND),
     responseHours: 4,
     occupancy: 0.2,

@@ -33,8 +33,7 @@ import { OfferBadge } from '../../../shared/ui/badge/badge';
         @if (!compact()) {
           <span class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[15px] text-ink-soft">
             <span class="flex items-center gap-1.5"
-              ><app-icon name="users" [size]="18" class="text-text-muted" />{{ q.kids }} dece ·
-              {{ q.adults }} odr.</span
+              ><app-icon name="users" [size]="18" class="text-text-muted" />{{ q.kids }} dece</span
             >
             <span class="flex items-center gap-1.5"
               ><app-icon name="cake" [size]="18" class="text-text-muted" />{{ child() }}</span

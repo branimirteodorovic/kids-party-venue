@@ -68,12 +68,6 @@
               }}
               dece</span
             >
-            <span class="inline-flex items-center gap-1.5"
-              ><app-icon name="user" [size]="18" class="text-primary-600" />{{
-                pl.adults
-              }}
-              odraslih</span
-            >
             @if (pl.childName) {
               <span class="inline-flex items-center gap-1.5"
                 ><app-icon name="cake" [size]="18" class="text-primary-600" />{{
@@ -492,16 +486,6 @@
         increaseLabel="Više dece"
       />
     </div>
-    <div class="flex items-center justify-between gap-3">
-      <strong>Odraslih</strong>
-      <app-counter
-        [(value)]="bAdults"
-        [min]="0"
-        [max]="80"
-        decreaseLabel="Manje odraslih"
-        increaseLabel="Više odraslih"
-      />
-    </div>
     <div class="flex flex-col gap-1.5">
       <label for="plan-child" class="font-bold">Slavljenik</label>
       <div class="flex items-center gap-3">
@@ -542,7 +526,7 @@
 <app-sheet [open]="pickOpen()" (openChange)="closePicker($event)" [heading]="pickTitle()">
   @if (plan(); as pl) {
     <p class="mb-3 text-sm text-text-secondary">
-      {{ pl.date ? short(pl.date) : '' }} · {{ pl.kids }} dece · {{ pl.adults }} odraslih
+      {{ pl.date ? short(pl.date) : '' }} · {{ pl.kids }} dece
     </p>
   }
   <div class="flex flex-col gap-2.5">

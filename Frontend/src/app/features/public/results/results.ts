@@ -12,6 +12,7 @@ import {
   SearchState,
   SortOrder,
   EMPTY_FILTERS,
+  kidsRangeLabel,
 } from '../search/search-state';
 import { SearchForm } from '../search/search-form';
 import { searchVenues, SearchResult } from '../../../core/domain/search';
@@ -95,6 +96,7 @@ export class Results {
   ];
 
   protected readonly criteria = this.state.criteria;
+  protected readonly kidsLabel = computed(() => kidsRangeLabel(this.criteria().kids));
   protected readonly filters = this.state.filters;
 
   protected readonly results = computed(() =>
@@ -139,7 +141,7 @@ export class Results {
   });
   protected readonly summary = computed(() => {
     const c = this.criteria();
-    return `${this.state.city().name} · ${this.state.whenLabel()} · ${c.kids} dece · ${this.state.whereLabel()}`;
+    return `${this.state.city().name} · ${this.state.whenLabel()} · ${kidsRangeLabel(c.kids)} · ${this.state.whereLabel()}`;
   });
 
   protected readonly activeFilters = computed(() => {

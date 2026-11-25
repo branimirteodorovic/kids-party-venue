@@ -2,7 +2,6 @@ import { computed, inject, Injectable } from '@angular/core';
 import { DemoStore, delay, newId } from '../../demo/demo-store';
 import { Inquiry, Provider } from '../models';
 import {
-  adultsMenu,
   itemQuote,
   newItem,
   PartyPlan,
@@ -16,7 +15,7 @@ import { addDays, nextWeekday, todayIso } from '../../shared/util/dates';
 
 export type PlanBasics = Pick<
   PartyPlan,
-  'date' | 'start' | 'end' | 'kids' | 'adults' | 'childName' | 'childAge'
+  'date' | 'start' | 'end' | 'kids' | 'childName' | 'childAge'
 >;
 
 export interface AddResult {
@@ -55,7 +54,7 @@ export class PlanApi {
   }
 
   /** Starts a plan from the parent's search when there isn't one. */
-  ensureDraft(from: { date?: string; kids: number; adults: number }): PartyPlan {
+  ensureDraft(from: { date?: string; kids: number }): PartyPlan {
     const existing = this.draft();
     if (existing) return existing;
     const id = newId('plan');
@@ -66,7 +65,6 @@ export class PlanApi {
       start: '15:00',
       end: '17:00',
       kids: from.kids,
-      adults: from.adults,
       childName: '',
       items: [],
       createdAt: new Date().toISOString(),
@@ -96,7 +94,7 @@ export class PlanApi {
     return plan;
   }
 
-  add(providerId: string, from: { date?: string; kids: number; adults: number }): AddResult {
+  add(providerId: string, from: { date?: string; kids: number }): AddResult {
     const plan = this.ensureDraft(from);
     const p = this.provider(providerId);
     if (plan.items.some((i) => i.providerId === providerId)) return { added: false };
@@ -107,7 +105,7 @@ export class PlanApi {
     this.store.update((s) => {
       const draft = s.plans.find((x) => x.id === plan.id)!;
       draft.items = draft.items.filter((i) => i.providerId !== replaced);
-      draft.items.push(newItem(p, draft.kids, draft.adults));
+      draft.items.push(newItem(p, draft.kids));
     });
     return { added: true, replaced };
   }
@@ -124,7 +122,7 @@ export class PlanApi {
   replace(oldId: string, newId: string) {
     this.patchDraft((d) => {
       const i = d.items.findIndex((x) => x.providerId === oldId);
-      if (i >= 0) d.items[i] = newItem(this.provider(newId), d.kids, d.adults);
+      if (i >= 0) d.items[i] = newItem(this.provider(newId), d.kids);
     });
   }
 
@@ -135,7 +133,7 @@ export class PlanApi {
     });
   }
 
-  /** Date and guests are shared by every item; portions and cake size follow the guests. */
+  /** Date and children are shared by every item; kids' portions and cake size follow the children. */
   updateBasics(basics: PlanBasics) {
     this.patchDraft((d) => {
       Object.assign(d, basics);
@@ -143,9 +141,8 @@ export class PlanApi {
         const p = this.provider(item.providerId);
         if (p.category === 'catering') {
           item.kidsPortions = d.kids;
-          item.adultPortions = adultsMenu(p) ? d.adults : 0;
         }
-        if (p.category === 'cake') item.kg = recommendedKg(d.kids, d.adults);
+        if (p.category === 'cake') item.kg = recommendedKg(d.kids);
       }
     });
   }
@@ -174,7 +171,7 @@ export class PlanApi {
           continue;
         }
       }
-      const q = itemQuote(p, item, plan.kids, plan.adults, hasCake, plan.date);
+      const q = itemQuote(p, item, plan.kids, hasCake, plan.date);
       const id = newId('q');
       created.push({
         id,
@@ -186,7 +183,6 @@ export class PlanApi {
         start: plan.start!,
         end: plan.end!,
         kids: plan.kids,
-        adults: plan.adults,
         childName,
         childAge: plan.childAge ?? 0,
         parentName,

@@ -6,7 +6,6 @@ import { slotsFor } from '../domain/availability';
 import { OffersApi } from './offers-api';
 import { token as makeToken } from '../../demo/seed/random';
 import { ACTIVE_STATUSES } from '../../shared/domain/inquiry-status';
-import { addDays } from '../../shared/util/dates';
 
 export interface NewInquiry {
   providerId: string;
@@ -17,7 +16,6 @@ export interface NewInquiry {
   activity?: string;
   extraIds: string[];
   kids: number;
-  adults: number;
   childName: string;
   childAge: number;
   birthday?: string;
@@ -54,7 +52,6 @@ export class InquiriesApi {
       provider,
       input.packageId,
       input.kids,
-      input.adults,
       input.extraIds,
       this.offers.liveFor(provider.id),
       input.date,
@@ -76,7 +73,6 @@ export class InquiriesApi {
       start: slot.start,
       end: slot.end,
       kids: input.kids,
-      adults: input.adults,
       childName: input.childName,
       childAge: input.childAge,
       birthday: input.birthday,
@@ -120,16 +116,13 @@ export class InquiriesApi {
     return this.store.inquiries().filter((i) => i.parentPhone.replace(/\D/g, '') === digits);
   }
 
-  /** Parent cancels. Refunded before the free-cancel date, forfeited after. */
-  cancel(inquiryId: string, today: string) {
+  /** Parent cancels. A paid deposit stays with the venue. */
+  cancel(inquiryId: string) {
     this.store.update((s) => {
       const q = s.inquiries.find((i) => i.id === inquiryId);
       if (!q) return;
-      const provider = s.providers.find((p) => p.id === q.providerId)!;
-      const freeUntil = addDays(q.date, -provider.deposit.freeCancelDays);
       const paid = q.status === 'DepositPaid' || q.status === 'PaidInFull';
-      q.status =
-        paid && today > freeUntil ? 'CancelledForfeited' : paid ? 'CancelledRefunded' : 'Archived';
+      q.status = paid ? 'CancelledForfeited' : 'Archived';
       q.cancelledAt = new Date().toISOString();
       q.history.push({ at: q.cancelledAt, text: 'Roditelj je otkazao proslavu', actor: 'parent' });
     });
