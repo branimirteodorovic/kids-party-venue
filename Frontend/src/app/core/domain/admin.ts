@@ -260,8 +260,10 @@ export function subscriptionStatus(s: Subscription, today = todayIso()): SubStat
 }
 
 /** The new "paid until" after a payment: a month (or a year) after the old date. */
-export function nextUntil(s: Subscription): string {
-  return addDays(s.until, s.plan === 'pro-yearly' ? 365 : 30);
+/** Paid until, after paying for `plan`: a free profile starts today, others continue their period. */
+export function nextUntil(s: Subscription, plan = s.plan, today = todayIso()): string {
+  const from = s.plan === 'free' ? today : s.until;
+  return addDays(from, plan === 'pro-yearly' ? 365 : 30);
 }
 
 // ── Activity and cities ────────────────────────────────────────────────────

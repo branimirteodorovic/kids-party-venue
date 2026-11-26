@@ -184,7 +184,6 @@ export class DemoSwitcher {
           { label: 'Predlozi', link: '/panel/predlozi' },
           { label: 'Kalendar za vaš sajt', link: '/panel/kalendar-za-sajt' },
           { label: 'Pretplata', link: '/panel/pretplata' },
-          { label: 'Plaćanje karticom', link: '/panel/pretplata/kartica' },
           {
             label: 'Grad još nije otvoren (Niš)',
             link: '/panel',

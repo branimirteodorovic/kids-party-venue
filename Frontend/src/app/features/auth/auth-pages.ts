@@ -41,7 +41,7 @@ export class ProviderHeader {}
         [class]="
           invalid()
             ? 'border-2 border-danger-fg'
-            : 'border-[1.5px] border-border-input focus-within:border-2 focus-within:border-primary-600'
+            : 'border-[1.5px] border-border-input focus-within:border-primary-600 focus-within:shadow-[0_0_0_0.5px_var(--color-primary-600)]'
         "
       >
         <input

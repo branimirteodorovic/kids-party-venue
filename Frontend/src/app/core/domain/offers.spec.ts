@@ -34,7 +34,7 @@ function venue(): Provider {
 }
 
 const PRO: Subscription[] = [
-  { ownerId: 'dragan', plan: 'pro-monthly', until: '2030-02-01', autoRenew: true, invoices: [] },
+  { ownerId: 'dragan', plan: 'pro-monthly', until: '2030-02-01', invoices: [] },
 ];
 
 function ctx(provider: Provider, over: Partial<OfferContext> = {}): OfferContext {

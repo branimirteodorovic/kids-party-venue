@@ -45,7 +45,7 @@ export class OtpInput {
       case 'success':
         return 'border-2 border-success-fg bg-success-bg!';
       default:
-        return 'border-[1.5px] border-border-input focus:border-2 focus:border-primary-600 focus:shadow-[0_0_0_4px_var(--color-primary-100)]';
+        return 'border-[1.5px] border-border-input focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600),0_0_0_4px_var(--color-primary-100)]';
     }
   }
 

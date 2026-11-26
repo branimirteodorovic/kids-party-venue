@@ -1,4 +1,16 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { DemoStore } from '../../../demo/demo-store';
@@ -31,9 +43,6 @@ import { OfferBadge } from '../../../shared/ui/badge/badge';
 import { LastMinuteSheet, PickedSlot } from '../offers/last-minute-sheet';
 import { OfferLock } from '../offers/offer-lock';
 
-type View = 'day' | 'week';
-
-const FREE_FORMS = { one: 'slobodan', few: 'slobodna', other: 'slobodnih' };
 const SLOT_FORMS = { one: 'termin', few: 'termina', other: 'termina' };
 const PERIOD_REASONS = ['Praznici', 'Godišnji odmor', 'Renoviranje', 'Drugo'];
 
@@ -65,13 +74,16 @@ export class CalendarPage {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly offers = inject(OffersApi);
+  private readonly injector = inject(Injector);
+  private readonly slotList = viewChild<ElementRef<HTMLElement>>('slotList');
 
   protected readonly provider = this.session.activeProvider;
   protected readonly today = todayIso();
-  protected readonly view = signal<View>('day');
+  /** The picked day; the arrows move the week without picking one. */
   protected readonly date = signal(todayIso());
+  /** Monday of the week shown in the strip and list. */
+  private readonly weekStart = signal(startOfWeek(todayIso()));
   protected readonly looks = SLOT_LOOK;
-  protected readonly legend = Object.entries(SLOT_LOOK).map(([kind, look]) => ({ kind, ...look }));
 
   // Slot sheet
   protected readonly slotOpen = signal(false);
@@ -90,7 +102,7 @@ export class CalendarPage {
   protected readonly declinePending = signal(true);
 
   protected readonly week = computed(() => {
-    const start = startOfWeek(this.date());
+    const start = this.weekStart();
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   });
   protected readonly weekLabel = computed(() => {
@@ -102,23 +114,30 @@ export class CalendarPage {
 
   private data = computed(() => this.store.availability());
 
-  protected readonly days = computed(() =>
-    this.week().map((d) => {
-      const slots = ownerSlots(this.provider(), d, this.data());
-      return {
-        date: d,
-        slots,
-        free: slots.filter((s) => s.kind === 'free').length,
-        closed: !slots.length || slots.every((s) => s.kind === 'closed'),
-      };
-    }),
-  );
-  protected readonly daySlots = computed(() =>
-    ownerSlots(this.provider(), this.date(), this.data()),
-  );
-  protected readonly dayFree = computed(
-    () => this.daySlots().filter((s) => s.kind === 'free').length,
-  );
+  protected readonly days = computed(() => this.week().map((d) => this.dayOf(d)));
+
+  /**
+   * The slots of the picked day's week, from today on. The arrows only move the strip; the list
+   * follows once a day is picked. Past days stay in the strip, greyed out.
+   */
+  protected readonly upcoming = computed(() => {
+    const start = startOfWeek(this.date());
+    return Array.from({ length: 7 }, (_, i) => addDays(start, i))
+      .filter((d) => d >= this.today)
+      .map((d) => this.dayOf(d));
+  });
+
+  private dayOf(date: string) {
+    const slots = ownerSlots(this.provider(), date, this.data());
+    return {
+      date,
+      past: date < this.today,
+      slots,
+      free: slots.filter((s) => s.kind === 'free').length,
+      closed: !slots.length || slots.every((s) => s.kind === 'closed'),
+    };
+  }
+  protected readonly canGoBack = computed(() => this.week()[0] > this.today);
 
   protected readonly monthAvailability = computed<Record<string, DayAvailability>>(() =>
     availabilityMap(this.provider(), addDays(this.today, -40), 160, this.data()),
@@ -206,8 +225,24 @@ export class CalendarPage {
   protected long = formatDayLong;
   protected dm = formatDayMonth;
   protected wd = weekdayShort;
-  protected freeLabel(n: number) {
-    return pluralSr(n, FREE_FORMS);
+  /** A tap on the week strip jumps to that day's slots below. */
+  protected showDay(date: string) {
+    this.date.set(date);
+    // After another week's list has rendered.
+    afterNextRender(
+      () => {
+        const list = this.slotList()?.nativeElement;
+        const day = document.getElementById('dan-' + date);
+        if (!list || !day) return;
+        // Desktop: the list scrolls. Phone: the page scrolls under the pinned week strip.
+        if (getComputedStyle(list).overflowY === 'auto') {
+          list.scrollTo({ top: day.offsetTop, behavior: 'smooth' });
+        } else {
+          day.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      },
+      { injector: this.injector },
+    );
   }
   protected slotLabel(n: number) {
     return pluralSr(n, SLOT_FORMS);
@@ -289,7 +324,14 @@ export class CalendarPage {
   }
 
   protected step(dir: number) {
-    this.date.set(addDays(this.date(), dir * 7));
+    const next = addDays(this.weekStart(), dir * 7);
+    this.weekStart.set(next < startOfWeek(this.today) ? startOfWeek(this.today) : next);
+  }
+
+  /** Picks a day and shows its week (the month calendar, "Danas"). */
+  protected pickDay(date: string) {
+    this.date.set(date);
+    this.weekStart.set(startOfWeek(date));
   }
 
   protected tap(s: OwnerSlot) {

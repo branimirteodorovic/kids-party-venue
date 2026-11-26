@@ -10,7 +10,7 @@ import { ConfirmDialog } from '../../../shared/ui/feedback/sheet';
 import { ToastService } from '../../../shared/ui/feedback/toast';
 import { packageOf, packagePrice } from '../../../core/domain/pricing';
 import { slotsFor } from '../../../core/domain/availability';
-import { formatDin, formatTimeRange } from '../../../shared/util/format';
+import { formatDin, formatTimeRange, viberChat } from '../../../shared/util/format';
 import {
   addDays,
   dateOf,
@@ -245,7 +245,7 @@ interface QuickReply {
           ><app-icon name="phone" [size]="20" />Pozovi</a
         >
         <a
-          href="#iq-messages"
+          [href]="viber()"
           class="flex h-14 items-center justify-center gap-1.5 rounded-[14px] border-2 border-primary-200 font-bold text-primary-700 no-underline hover:bg-primary-50"
           ><app-icon name="message-circle" [size]="20" />Viber</a
         >
@@ -440,7 +440,7 @@ interface QuickReply {
           <textarea
             id="iq-reply"
             rows="3"
-            class="rounded-[14px] border-[1.5px] border-border-input px-3.5 py-3 leading-[23px] focus:border-2 focus:border-primary-600 focus:outline-none"
+            class="rounded-[14px] border-[1.5px] border-border-input px-3.5 py-3 leading-[23px] focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
             [placeholder]="'Poruka ' + dat(q.parentName) + '…'"
             [value]="draft()"
             (input)="draft.set($any($event.target).value)"
@@ -538,6 +538,7 @@ export class InquiryDetail {
   protected readonly tel = computed(
     () => 'tel:+381' + this.inquiry().parentPhone.replace(/\s/g, ''),
   );
+  protected readonly viber = computed(() => viberChat('+381' + this.inquiry().parentPhone));
   protected readonly refunded = computed(() =>
     this.inquiry().history.some((h) => h.text.startsWith('Kapara je vraćena')),
   );

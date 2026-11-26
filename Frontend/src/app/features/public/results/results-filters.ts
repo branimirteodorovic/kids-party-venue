@@ -185,7 +185,7 @@ export class ResultsFilters {
     ...FAQ_FILTERS,
   ]);
   protected readonly small =
-    'h-12 min-w-0 rounded-md border-[1.5px] border-border-input bg-surface px-3 text-body text-text focus:border-2 focus:border-primary-600 focus:outline-none';
+    'h-12 min-w-0 rounded-md border-[1.5px] border-border-input bg-surface px-3 text-body text-text focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none';
 
   protected setNumber(key: 'priceMin' | 'priceMax' | 'budget', event: Event) {
     const raw = (event.target as HTMLInputElement).value.replace(/\D/g, '');

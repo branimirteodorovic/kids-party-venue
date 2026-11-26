@@ -274,7 +274,6 @@ export class OwnerApi {
         ownerId,
         plan: 'trial',
         until: addDays(todayIso(), 30),
-        autoRenew: false,
         invoices: [],
       });
       s.session.ownerId = ownerId;

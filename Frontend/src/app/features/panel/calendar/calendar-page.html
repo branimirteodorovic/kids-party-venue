@@ -48,30 +48,30 @@
       >
         <app-month-calendar
           [value]="date()"
-          (valueChange)="date.set($event ?? date())"
+          (valueChange)="pickDay($event ?? date())"
           [availability]="monthAvailability()"
-          [minDate]="'2000-01-01'"
           [showLegend]="false"
           allowFull
         />
-        <button
-          type="button"
-          class="flex h-12 items-center justify-center gap-2 rounded-md bg-ink font-bold text-white hover:bg-ink-soft"
-          (click)="bookDate.set(date()); bookOpen.set(true)"
-        >
-          <app-icon name="plus" [size]="20" />Zauzmi termin
-        </button>
-        <div class="grid grid-cols-2 gap-x-3 gap-y-2 pt-1">
-          @for (l of legend; track l.kind) {
-            <span class="flex items-center gap-2 text-caption">
-              <span class="size-[22px] shrink-0 rounded-[6px]" [class]="l.box"></span>
-              <span class="inline-flex items-center gap-1 font-bold" [class]="l.tone"
-                ><app-icon [name]="l.icon" [size]="14" />{{
-                  l.kind === 'held' ? 'Zadržano' : l.kind === 'manual' ? 'Ručno' : l.label
-                }}</span
-              >
-            </span>
-          }
+        <!-- Days, as the month above draws them -->
+        <div class="flex flex-col gap-2 border-t border-surface-sunken pt-3 text-caption">
+          <span class="flex items-center gap-2.5">
+            <span class="flex w-[26px] flex-col items-center leading-4 font-semibold"
+              >12<span class="size-[5px] rounded-full bg-success-fg"></span
+            ></span>
+            Ima slobodnih termina
+          </span>
+          <span class="flex items-center gap-2.5">
+            <span class="w-[26px] text-center text-text-disabled line-through">12</span>
+            Sve popunjeno
+          </span>
+          <span class="flex items-center gap-2.5">
+            <span
+              class="flex h-[26px] w-[26px] items-center justify-center rounded-[6px] border-[1.5px] border-dashed border-border-input bg-[#ECE6DF] text-text-secondary"
+              >12</span
+            >
+            Zatvoreno
+          </span>
         </div>
       </div>
     }
@@ -168,153 +168,109 @@
           </button>
         </div>
       } @else {
+        <!-- Week navigation; stays at the top on phones while the slots scroll under it -->
         <div
-          role="tablist"
-          aria-label="Prikaz"
-          class="grid grid-cols-2 rounded-[14px] bg-surface-sunken p-1 desktop:max-w-[320px]"
+          class="sticky top-16 z-10 -mx-4 flex flex-col gap-3.5 bg-page px-4 py-2 tablet:-mx-6 tablet:px-6 desktop:static desktop:mx-0 desktop:p-0"
         >
-          @for (
-            v of [
-              { id: 'day', label: 'Dan' },
-              { id: 'week', label: 'Nedelja' },
-            ];
-            track v.id
-          ) {
+          <div class="flex items-center gap-2">
             <button
               type="button"
-              role="tab"
-              [attr.aria-selected]="view() === v.id"
-              class="h-11 rounded-[10px]"
-              [class]="
-                view() === v.id
-                  ? 'bg-surface font-bold text-text shadow-[0_1px_3px_rgb(31_27_24/0.12)]'
-                  : 'font-semibold text-text-secondary'
-              "
-              (click)="view.set($any(v.id))"
+              aria-label="Ranije"
+              class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-surface hover:bg-surface-muted disabled:border-border disabled:text-disabled-fg disabled:hover:bg-surface"
+              [disabled]="!canGoBack()"
+              (click)="step(-1)"
             >
-              {{ v.label }}
+              <app-icon name="chevron-left" [size]="20" />
             </button>
-          }
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Ranije"
-            class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-surface hover:bg-surface-muted"
-            (click)="step(-1)"
-          >
-            <app-icon name="chevron-left" [size]="20" />
-          </button>
-          <strong class="flex-1 text-center tabular-nums">{{ weekLabel() }}</strong>
-          <button
-            type="button"
-            aria-label="Kasnije"
-            class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-surface hover:bg-surface-muted"
-            (click)="step(1)"
-          >
-            <app-icon name="chevron-right" [size]="20" />
-          </button>
-          <button
-            type="button"
-            class="h-11 rounded-md border-[1.5px] border-border-strong bg-surface px-3 font-bold hover:bg-surface-muted"
-            (click)="date.set(today)"
-          >
-            Danas
-          </button>
-        </div>
-
-        <!-- Week strip -->
-        <div class="grid grid-cols-7 gap-1">
-          @for (d of days(); track d.date) {
-            @let on = d.date === date();
+            <strong class="flex-1 text-center tabular-nums">{{ weekLabel() }}</strong>
             <button
               type="button"
-              class="flex h-[76px] min-w-0 flex-col items-center justify-center gap-px rounded-[14px] p-0"
-              [class]="
-                on
-                  ? 'border-2 border-primary-600 bg-primary-600 text-white'
-                  : d.closed
-                    ? 'border-[1.5px] border-border bg-surface-muted text-disabled-fg'
-                    : 'border-[1.5px] border-border bg-surface hover:border-primary-600'
-              "
-              [attr.aria-current]="d.date === today ? 'date' : null"
-              [attr.aria-label]="long(d.date) + ', ' + d.free + ' slobodno'"
-              (click)="date.set(d.date); view.set('day')"
+              aria-label="Kasnije"
+              class="flex size-11 items-center justify-center rounded-full border-[1.5px] border-border-strong bg-surface hover:bg-surface-muted"
+              (click)="step(1)"
             >
-              <span class="text-[13px] font-semibold">{{ wd(d.date) }}</span>
-              <strong class="text-xl leading-6 tabular-nums" [class.underline]="d.date === today">{{
-                dm(d.date).split('.')[0]
-              }}</strong>
-              @if (d.closed) {
-                <span class="text-xs font-bold">zatv.</span>
-              } @else {
-                <span
-                  class="inline-flex items-center gap-0.5 text-xs font-bold"
-                  [class]="on ? 'text-white' : d.free ? 'text-success-fg' : 'text-text-muted'"
-                >
-                  @if (d.free) {
-                    <app-icon name="circle-check" [size]="12" />
-                  }
-                  {{ d.free || 'puno' }}
-                </span>
-              }
+              <app-icon name="chevron-right" [size]="20" />
             </button>
-          }
-        </div>
-
-        @if (view() === 'day') {
-          <div class="flex items-baseline justify-between pt-1">
-            <h2 class="font-sans text-xl font-bold">{{ long(date()) }}</h2>
-            <span
-              class="text-caption font-bold"
-              [class]="dayFree() ? 'text-success-fg' : 'text-text-muted'"
-              >{{ dayFree() ? freeLabel(dayFree()) : 'Sve zauzeto' }}</span
+            <button
+              type="button"
+              class="h-11 rounded-md border-[1.5px] border-border-strong bg-surface px-3 font-bold hover:bg-surface-muted"
+              (click)="pickDay(today)"
             >
+              Danas
+            </button>
           </div>
-          <div class="flex flex-col gap-2.5">
-            @for (s of daySlots(); track s.id) {
-              <ng-container *ngTemplateOutlet="slotRow; context: { $implicit: s }" />
-            } @empty {
-              <p class="rounded-lg bg-surface-muted px-4 py-6 text-center text-text-secondary">
-                Tog dana ne radite po rasporedu.
-              </p>
-            }
-          </div>
-        } @else {
-          <div class="flex flex-col gap-4">
+
+          <!-- Week strip -->
+          <div class="grid grid-cols-7 gap-1">
             @for (d of days(); track d.date) {
-              <section class="flex flex-col gap-2" [attr.aria-label]="long(d.date)">
-                <h2 class="font-sans text-label font-bold">{{ short(d.date) }}</h2>
-                @for (s of d.slots; track s.id) {
-                  <ng-container
-                    *ngTemplateOutlet="slotRow; context: { $implicit: s, compact: true }"
-                  />
-                } @empty {
-                  <span class="text-caption text-text-muted">Ne radite.</span>
-                }
-              </section>
-            }
-          </div>
-        }
-
-        <details class="rounded-[14px] bg-surface-muted px-3.5 py-3 desktop:hidden">
-          <summary class="flex min-h-11 cursor-pointer items-center font-bold">
-            Šta znače boje?
-          </summary>
-          <div class="grid grid-cols-2 gap-x-3 gap-y-2 pt-2">
-            @for (l of legend; track l.kind) {
-              <span class="flex items-center gap-2 text-caption">
-                <span class="size-[22px] shrink-0 rounded-[6px]" [class]="l.box"></span>
-                <span class="inline-flex items-center gap-1 font-bold" [class]="l.tone"
-                  ><app-icon [name]="l.icon" [size]="14" />{{
-                    l.kind === 'held' ? 'Zadržano' : l.kind === 'manual' ? 'Ručno' : l.label
-                  }}</span
+              @let on = d.date === date();
+              <button
+                type="button"
+                class="flex h-[76px] min-w-0 flex-col items-center justify-center gap-px rounded-[14px] p-0"
+                [class]="
+                  on
+                    ? 'border-2 border-primary-600 bg-primary-600 text-white'
+                    : d.past
+                      ? 'border-[1.5px] border-transparent text-disabled-fg'
+                      : d.closed
+                        ? 'border-[1.5px] border-border bg-surface-muted text-disabled-fg'
+                        : 'border-[1.5px] border-border bg-surface hover:border-primary-600'
+                "
+                [attr.aria-current]="d.date === today ? 'date' : null"
+                [attr.aria-label]="
+                  long(d.date) + (d.past ? ', prošlo' : ', ' + d.free + ' slobodno')
+                "
+                [disabled]="d.past"
+                (click)="showDay(d.date)"
+              >
+                <span class="text-[13px] font-semibold">{{ wd(d.date) }}</span>
+                <strong
+                  class="text-xl leading-6 tabular-nums"
+                  [class.underline]="d.date === today"
+                  >{{ dm(d.date).split('.')[0] }}</strong
                 >
-              </span>
+                @if (d.past) {
+                  <span class="text-xs">&nbsp;</span>
+                } @else if (d.closed) {
+                  <span class="text-xs font-bold">zatv.</span>
+                } @else {
+                  <span
+                    class="inline-flex items-center gap-0.5 text-xs font-bold"
+                    [class]="on ? 'text-white' : d.free ? 'text-success-fg' : 'text-text-muted'"
+                  >
+                    @if (d.free) {
+                      <app-icon name="circle-check" [size]="12" />
+                    }
+                    {{ d.free || 'puno' }}
+                  </span>
+                }
+              </button>
             }
           </div>
-        </details>
+        </div>
+
+        <!-- On desktop the list scrolls on its own, so picking a day moves only the slots -->
+        <div
+          #slotList
+          class="relative flex flex-col gap-4 desktop:-mx-1 desktop:max-h-[calc(100dvh-310px)] desktop:overflow-y-auto desktop:overscroll-contain desktop:px-1 desktop:pb-1"
+        >
+          @for (d of upcoming(); track d.date) {
+            <section
+              [id]="'dan-' + d.date"
+              class="flex scroll-mt-[226px] flex-col gap-2 tablet:scroll-mt-[220px] desktop:scroll-mt-0"
+              [attr.aria-label]="long(d.date)"
+            >
+              <h2 class="font-sans text-label font-bold">{{ short(d.date) }}</h2>
+              @for (s of d.slots; track s.id) {
+                <ng-container
+                  *ngTemplateOutlet="slotRow; context: { $implicit: s, compact: true }"
+                />
+              } @empty {
+                <span class="text-caption text-text-muted">Ne radite.</span>
+              }
+            </section>
+          }
+        </div>
       }
     </div>
   </div>
@@ -374,7 +330,7 @@
             <span class="font-normal text-text-muted">nije obavezno — vidite je samo vi</span></span
           >
           <input
-            class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-2 focus:border-primary-600 focus:outline-none"
+            class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
             placeholder="npr. Kristina, 20 dece"
             [value]="note()"
             (input)="note.set($any($event.target).value)"
@@ -509,7 +465,7 @@
             >Beleška <span class="font-normal text-text-muted">(nije obavezno)</span></span
           >
           <input
-            class="h-14 rounded-md border-[1.5px] border-border-input px-4 focus:border-2 focus:border-primary-600 focus:outline-none"
+            class="h-14 rounded-md border-[1.5px] border-border-input px-4 focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
             placeholder="npr. Kristina, 20 dece"
             [value]="note()"
             (input)="note.set($any($event.target).value)"

@@ -10,6 +10,7 @@ import { Photo, PhotoData } from '../shared/ui/media/photo';
 import { daysBetween, todayIso } from '../shared/util/dates';
 import { pluralSr } from '../shared/util/format';
 import { CATEGORY_META } from '../core/models';
+import { getsSuggestions } from '../core/api/subscription-api';
 
 /** The owner's panel: sidebar on desktop, top bar + bottom tabs on phone and tablet. */
 @Component({
@@ -153,6 +154,11 @@ export class PanelShell {
     () => this.session.newInquiryCount()[this.provider().id] ?? 0,
   );
 
+  private readonly suggestionsNote = computed(() => {
+    const sub = this.store.subscriptions().find((s) => s.ownerId === this.session.owner().id);
+    return getsSuggestions(sub?.plan) ? '2 nova' : undefined;
+  });
+
   private readonly subscriptionNote = computed(() => {
     const sub = this.store.subscriptions().find((s) => s.ownerId === this.session.owner().id);
     if (!sub) return undefined;
@@ -172,7 +178,7 @@ export class PanelShell {
       icon: 'lightbulb',
       link: '/panel/predlozi',
       secondary: true,
-      note: '2 nova',
+      note: this.suggestionsNote(),
     },
     {
       label: 'Pretplata',

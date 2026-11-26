@@ -31,7 +31,7 @@ import {
   SEARCH_MISSES,
 } from './admin';
 
-export const SEED_VERSION = 26;
+export const SEED_VERSION = 29;
 
 export interface DemoState {
   version: number;
@@ -117,17 +117,8 @@ export function buildSeed(today = todayIso()): DemoState {
         plan: 'pro-monthly',
         // Far enough out that the panel home opens without an expiry warning.
         until: addDays(today, 25),
-        autoRenew: false,
+        // The next invoice is issued a week before the period ends.
         invoices: [
-          {
-            id: 'inv-open',
-            number: 'R-2026-1342',
-            date: addDays(today, -1),
-            amount: 1500,
-            status: 'open' as const,
-            plan: 'pro-monthly' as const,
-            period: 'sledeći mesec',
-          },
           ...[0, 1, 2].map((i) => ({
             id: `inv-${i}`,
             number: `R-2026-${String(1187 - i * 231).padStart(4, '0')}`,
@@ -146,7 +137,6 @@ export function buildSeed(today = todayIso()): DemoState {
         providerId: 'lunapark-detelinara',
         plan: 'pro-yearly',
         until: addDays(today, 140),
-        autoRenew: true,
         invoices: [],
       },
       {
@@ -154,7 +144,6 @@ export function buildSeed(today = todayIso()): DemoState {
         providerId: 'igraonica-baloncic',
         plan: 'trial',
         until: addDays(today, 18),
-        autoRenew: false,
         invoices: [],
       },
       ...adminSubscriptions(today),

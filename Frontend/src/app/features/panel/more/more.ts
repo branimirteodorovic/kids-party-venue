@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { SessionService } from '../../../core/session';
 import { DemoStore } from '../../../demo/demo-store';
+import { getsSuggestions } from '../../../core/api/subscription-api';
 import { daysBetween, todayIso } from '../../../shared/util/dates';
 
 /** /panel/vise — everything that doesn't fit in the bottom tabs. */
@@ -63,7 +64,12 @@ export class PanelMore {
     const days = sub ? daysBetween(todayIso(), sub.until) : 99;
     return [
       { label: 'Statistika', icon: 'chart-column', link: '/panel/statistika' },
-      { label: 'Predlozi', icon: 'lightbulb', link: '/panel/predlozi', note: '2 nova' },
+      {
+        label: 'Predlozi',
+        icon: 'lightbulb',
+        link: '/panel/predlozi',
+        note: getsSuggestions(sub?.plan) ? '2 nova' : undefined,
+      },
       {
         label: 'Pretplata',
         icon: 'credit-card',

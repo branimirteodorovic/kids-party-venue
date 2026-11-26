@@ -372,7 +372,6 @@ export function adminSubscriptions(today: string): Subscription[] {
       providerId,
       plan,
       until,
-      autoRenew: false,
       invoices:
         plan === 'trial'
           ? []

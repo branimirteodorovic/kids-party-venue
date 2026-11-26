@@ -585,7 +585,7 @@
                     pk.pricing === 'perChild' ? 'Cena po detetu' : 'Cena paketa'
                   }}</span>
                   <span
-                    class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-2 focus-within:border-primary-600"
+                    class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-primary-600 focus-within:shadow-[0_0_0_0.5px_var(--color-primary-600)]"
                   >
                     <input
                       type="text"
@@ -605,7 +605,7 @@
                     <span class="font-normal text-text-muted">(ako je drugačija)</span></span
                   >
                   <span
-                    class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-2 focus-within:border-primary-600"
+                    class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-primary-600 focus-within:shadow-[0_0_0_0.5px_var(--color-primary-600)]"
                   >
                     <input
                       type="text"
@@ -647,7 +647,7 @@
                       <input
                         type="text"
                         inputmode="numeric"
-                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                         placeholder="bez ograničenja"
                         [value]="pk.includedKids ?? ''"
                         (change)="pkRule(pk, 'includedKids', numberFrom($event))"
@@ -658,7 +658,7 @@
                       <input
                         type="text"
                         inputmode="numeric"
-                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                         placeholder="npr. 700"
                         [value]="pk.extraKidPrice ?? ''"
                         (change)="pkRule(pk, 'extraKidPrice', numberFrom($event))"
@@ -675,7 +675,7 @@
                       <input
                         type="text"
                         inputmode="numeric"
-                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                         placeholder="npr. 30 dece"
                         [value]="pk.groupDiscount?.fromKids ?? ''"
                         (change)="pkDiscount(pk, 'fromKids', numberFrom($event))"
@@ -686,7 +686,7 @@
                       <input
                         type="text"
                         inputmode="numeric"
-                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg tabular-nums focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                         placeholder="npr. 10"
                         [value]="pk.groupDiscount?.percent ?? ''"
                         (change)="pkDiscount(pk, 'percent', numberFrom($event))"
@@ -704,7 +704,7 @@
                   >
                   <input
                     type="text"
-                    class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-2 focus:border-primary-600 focus:outline-none"
+                    class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                     placeholder="npr. Diskoteka, Svetleća krila, Facepainting"
                     [value]="(pk.activities ?? []).join(', ')"
                     (change)="pkActivities(pk, $event)"
@@ -721,7 +721,7 @@
                     <div class="flex gap-2">
                       <input
                         type="text"
-                        class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-2 focus:border-primary-600 focus:outline-none"
+                        class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                         [value]="v.name"
                         aria-label="Naziv varijante"
                         (change)="pkVariant(pk, v.id, 'name', $event)"
@@ -729,7 +729,7 @@
                       <input
                         type="text"
                         inputmode="numeric"
-                        class="h-12 w-28 rounded-md border-[1.5px] border-border-input px-3 tabular-nums focus:border-2 focus:border-primary-600 focus:outline-none"
+                        class="h-12 w-28 rounded-md border-[1.5px] border-border-input px-3 tabular-nums focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                         [value]="v.surcharge"
                         aria-label="Doplata u dinarima"
                         (change)="pkVariant(pk, v.id, 'surcharge', $event)"
@@ -790,7 +790,7 @@
                   </div>
                   <span class="flex gap-2">
                     <input
-                      class="h-11 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-2 focus:border-primary-600 focus:outline-none"
+                      class="h-11 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                       placeholder="Dodaj svoje"
                       [value]="customInclude()"
                       (input)="customInclude.set($any($event.target).value)"
@@ -951,7 +951,7 @@
               <span class="font-semibold">{{ q.question }}</span>
               <textarea
                 rows="2"
-                class="rounded-md border-[1.5px] border-border-input px-3 py-2.5 focus:border-2 focus:border-primary-600 focus:outline-none"
+                class="rounded-md border-[1.5px] border-border-input px-3 py-2.5 focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                 [placeholder]="q.placeholder"
                 [value]="f[q.id] ?? ''"
                 (change)="setFaqText(q.id, $event)"
@@ -970,7 +970,7 @@
                 <div class="flex min-w-0 flex-1 flex-col gap-2">
                   <input
                     type="text"
-                    class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 font-semibold focus:border-2 focus:border-primary-600 focus:outline-none"
+                    class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 font-semibold focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                     placeholder="Pitanje"
                     aria-label="Pitanje"
                     [value]="x.q"
@@ -978,7 +978,7 @@
                   />
                   <input
                     type="text"
-                    class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-2 focus:border-primary-600 focus:outline-none"
+                    class="h-12 min-w-0 flex-1 rounded-md border-[1.5px] border-border-input px-3 focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
                     placeholder="Odgovor"
                     aria-label="Odgovor"
                     [value]="x.a"

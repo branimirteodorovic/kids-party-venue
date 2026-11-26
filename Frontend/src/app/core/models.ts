@@ -218,7 +218,7 @@ export interface Provider {
   schedule: WeeklySchedule;
   /** Usual reply time in hours. */
   responseHours: number;
-  /** 0–1, share of slots already taken offline in the seed. */
+  /** 0–1, share of slots already taken offline in the seed. Owned providers get it as named blocks. */
   occupancy: number;
   service?: ServiceInfo;
   profileCompletion: number;
@@ -634,7 +634,9 @@ export interface Invoice {
   plan: PlanId;
   period: string;
   paidOn?: string;
-  method?: 'card' | 'transfer';
+  method?: 'transfer';
+  /** Pay by; renewal invoices are due when the period ends (`until`). */
+  due?: string;
 }
 
 export interface Subscription {
@@ -646,8 +648,6 @@ export interface Subscription {
   overdue?: boolean;
   /** Paid until / trial ends. */
   until: string;
-  autoRenew: boolean;
-  card?: { brand: string; last4: string; expires: string };
   invoices: Invoice[];
 }
 

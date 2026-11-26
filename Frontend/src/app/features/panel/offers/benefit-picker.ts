@@ -57,7 +57,7 @@ export function benefitValid(type: OfferBenefit['type'], value: number): boolean
         <input
           type="text"
           inputmode="numeric"
-          class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-2 focus:border-primary-600 focus:outline-none"
+          class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
           [class.border-danger-fg]="!valid()"
           [placeholder]="type() === 'percent' ? 'npr. 35' : 'npr. 2.500'"
           [value]="choices().includes(value()) ? '' : value() || ''"

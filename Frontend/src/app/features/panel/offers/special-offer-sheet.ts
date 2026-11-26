@@ -34,7 +34,7 @@ type Scope = 'package' | 'days';
             <span class="font-normal text-text-muted">roditelji ga vide na profilu</span></span
           >
           <input
-            class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-2 focus:border-primary-600 focus:outline-none"
+            class="h-14 rounded-md border-[1.5px] border-border-input px-4 text-body-lg focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
             maxlength="40"
             [placeholder]="'npr. ' + suggestedTitle()"
             [value]="title()"

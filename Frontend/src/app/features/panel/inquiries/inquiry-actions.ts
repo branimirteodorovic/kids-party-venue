@@ -73,13 +73,12 @@ import { genitive, slotLine, firstName, dative } from '../shared/panel-format';
         [heading]="'Odbiti upit ' + gen(q.parentName) + '?'"
       >
         <div class="flex flex-col gap-4">
-          <span class="text-text-secondary">{{ first(q.parentName) }} dobija vašu poruku.</span>
           <label class="flex flex-col gap-1.5">
             <span class="font-semibold">Poruka {{ dat(q.parentName) }}</span>
             <textarea
               rows="3"
               required
-              class="rounded-md border-[1.5px] border-border-input px-4 py-3 leading-[23px] focus:border-2 focus:border-primary-600 focus:outline-none"
+              class="rounded-md border-[1.5px] border-border-input px-4 py-3 leading-[23px] focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)] focus:outline-none"
               placeholder="npr. Žao nam je, taj termin je zauzet. Slobodni smo u nedelju u isto vreme."
               [value]="message()"
               (input)="message.set($any($event.target).value)"
@@ -118,7 +117,7 @@ import { genitive, slotLine, firstName, dative } from '../shared/panel-format';
           <label class="flex flex-col gap-1.5">
             <span class="font-semibold">Iznos koji ste primili</span>
             <span
-              class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-2 focus-within:border-primary-600"
+              class="flex h-14 overflow-hidden rounded-md border-[1.5px] border-border-input focus-within:border-primary-600 focus-within:shadow-[0_0_0_0.5px_var(--color-primary-600)]"
             >
               <input
                 type="text"

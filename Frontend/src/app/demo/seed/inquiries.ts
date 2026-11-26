@@ -446,27 +446,29 @@ const OFFLINE_NAMES = [
   'Tara, 7 god.',
 ];
 
-/** Parties booked by phone, so the calendar looks like a real one. */
+/**
+ * Parties booked by phone, so the calendar looks like a real one. Every provider an owner can open
+ * gets them as real blocks, with a name; random occupancy is only for providers no owner opens.
+ */
 export function buildBlocks(
   today: string,
   providers: Provider[],
   inquiries: Inquiry[],
 ): CalendarBlock[] {
   const blocks: CalendarBlock[] = [];
-  for (const provider of providers.filter(
-    (p) => (p.ownerId === 'loompa' || p.ownerId === 'marija') && p.category === 'venue',
-  )) {
+  for (const provider of providers.filter((p) => p.ownerId)) {
     for (let d = -14; d < 70; d++) {
       const date = addDays(today, d);
       const templates = provider.schedule[weekday(date)];
       const weekend = weekday(date) >= 5;
+      const rate = provider.occupancy || (weekend ? 0.32 : 0.12);
       for (const t of templates) {
         const key = `${provider.id}|${date}|${t.start}`;
         const taken = inquiries.some(
           (q) => q.providerId === provider.id && q.date === date && q.start === t.start,
         );
         const c = chance('blk|' + key);
-        if (!taken && c < (weekend ? 0.32 : 0.12)) {
+        if (!taken && c < rate) {
           blocks.push({
             id: 'b-' + key,
             providerId: provider.id,

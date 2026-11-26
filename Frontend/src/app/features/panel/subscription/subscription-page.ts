@@ -1,9 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
 import { PLAN_LABEL, PLAN_PRICE, SubscriptionApi } from '../../../core/api/subscription-api';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Badge, BadgeTone } from '../../../shared/ui/badge/badge';
-import { Toggle } from '../../../shared/ui/form/toggle';
+import { Sheet } from '../../../shared/ui/feedback/sheet';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { ToastService } from '../../../shared/ui/feedback/toast';
 import { formatDin } from '../../../shared/util/format';
@@ -15,6 +14,7 @@ import {
   todayIso,
 } from '../../../shared/util/dates';
 import { chance } from '../../../demo/seed/random';
+import { Invoice, PlanId } from '../../../core/models';
 
 const FEATURES = [
   { label: 'Profil sa slikama, paketima i cenama', free: true },
@@ -23,14 +23,14 @@ const FEATURES = [
   { label: 'Last minute i posebne ponude', free: false },
   { label: 'Kalendar za vaš sajt', free: false },
   { label: 'Statistika: koliko vas gleda i šalje upite', free: false },
-  { label: 'Predlozi za poboljšanje profila', free: false },
+  { label: 'Predlozi za poboljšanje profila', free: false, paidOnly: true },
   { label: 'Bolja pozicija u pretrazi', free: false },
 ];
 
 /** /panel/pretplata — the plan, how to pay, invoices. The profile is never deleted. */
 @Component({
   selector: 'app-subscription-page',
-  imports: [RouterLink, Icon, Badge, Toggle, Chip],
+  imports: [Icon, Badge, Chip, Sheet],
   templateUrl: './subscription-page.html',
 })
 export class SubscriptionPage {
@@ -40,10 +40,34 @@ export class SubscriptionPage {
   protected readonly sub = this.api.current;
   protected readonly today = todayIso();
   protected readonly features = FEATURES;
-  protected readonly proFeatures = FEATURES.filter((f) => !f.free).map(
-    (f) => f.label.split(':')[0],
+  /** The trial has every Pro feature except profile suggestions. */
+  protected readonly proFeatures = computed(() =>
+    FEATURES.filter((f) => !f.free && !(f.paidOnly && this.sub().plan === 'trial')).map(
+      (f) => f.label.split(':')[0],
+    ),
   );
   protected readonly promo = signal('');
+  private readonly injector = inject(Injector);
+
+  // Plan choice
+  protected readonly plansOpen = signal(false);
+  protected readonly choice = signal<PlanId>('pro-monthly');
+  protected readonly plans: { id: PlanId; note: string }[] = [
+    { id: 'pro-monthly', note: 'Faktura stiže svakog meseca. Otkazujete kad hoćete.' },
+    { id: 'pro-yearly', note: 'Jedna faktura za 12 meseci — dva meseca gratis.' },
+  ];
+  /** When the chosen plan starts, said in the sheet. */
+  protected readonly startNote = computed(() => {
+    const s = this.sub();
+    if (s.plan === 'free') return 'Pro se uključuje čim uplata stigne.';
+    if (s.plan === 'trial')
+      return `Pro se nastavlja posle probe, od ${formatDayMonthGenitive(s.until)}.`;
+    return `Godišnji plan počinje ${formatDayMonthGenitive(s.until)}, kad istekne mesečni.`;
+  });
+  protected readonly primary =
+    'flex h-14 flex-1 items-center justify-center rounded-[14px] bg-primary-600 px-5 font-bold text-white hover:bg-primary-700';
+  protected readonly secondary =
+    'flex h-14 flex-1 items-center justify-center rounded-[14px] border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 hover:bg-primary-50';
 
   protected readonly isPro = computed(() => this.sub().plan !== 'free');
   protected readonly daysLeft = computed(() => daysBetween(this.today, this.sub().until));
@@ -88,7 +112,7 @@ export class SubscriptionPage {
             this.daysLeft() <= 7
               ? 'border-warning-border bg-warning-bg'
               : 'border-success-border bg-success-bg',
-          line: `Aktivan do ${formatDayMonthGenitive(s.until)}${s.plan === 'pro-yearly' ? ' ' + s.until.slice(0, 4) + '.' : ''}.`,
+          line: `Aktivan do ${formatDayMonthGenitive(s.until)}${s.plan === 'pro-yearly' ? ' ' + s.until.slice(0, 4) + '.' : '.'}`,
         };
     }
   });
@@ -131,13 +155,36 @@ export class SubscriptionPage {
     this.toast.show('Kopirano.');
   }
 
-  protected toggleAuto(on: boolean) {
-    this.api.setAutoRenew(on);
-    this.toast.show(
-      on ? 'Automatsko produženje je uključeno.' : 'Automatsko produženje je isključeno.',
-      {
-        undo: () => this.api.setAutoRenew(!on),
-      },
+  /** Renewal invoices are issued a week before the period ends. */
+  protected readonly nextInvoice = computed(() => addDays(this.sub().until, -7));
+
+  protected due(inv: Invoice) {
+    return inv.due ?? this.sub().until;
+  }
+
+  protected openPlans(plan: PlanId) {
+    this.choice.set(plan);
+    this.plansOpen.set(true);
+  }
+
+  protected issue() {
+    const inv = this.api.choosePlan(this.choice());
+    this.plansOpen.set(false);
+    this.toast.show(`Faktura ${inv.number} je izdata.`);
+    this.toPayment();
+  }
+
+  protected paid() {
+    this.api.demoPaid();
+    this.toast.show('Uplata je evidentirana.');
+  }
+
+  /** The payment details, once they are on the page. */
+  protected toPayment() {
+    afterNextRender(
+      () =>
+        document.getElementById('placanje')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      { injector: this.injector },
     );
   }
 

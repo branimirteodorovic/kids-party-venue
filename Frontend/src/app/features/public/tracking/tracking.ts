@@ -12,7 +12,7 @@ import { BadgeTone } from '../../../shared/ui/badge/badge';
 import { InquiryStatus } from '../../../shared/domain/inquiry-status';
 import { packageOf } from '../../../core/domain/pricing';
 import { freeSlots } from '../../../core/domain/availability';
-import { formatDin, formatTimeRange } from '../../../shared/util/format';
+import { formatDin, formatTimeRange, viberChat } from '../../../shared/util/format';
 import {
   addDays,
   daysBetween,
@@ -137,6 +137,7 @@ const BADGE_CLASSES: Record<string, string> = {
   templateUrl: './tracking.html',
 })
 export class Tracking {
+  protected readonly viber = viberChat;
   readonly token = input.required<string>();
 
   private readonly store = inject(DemoStore);

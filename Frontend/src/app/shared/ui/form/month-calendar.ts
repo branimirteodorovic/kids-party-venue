@@ -12,7 +12,7 @@ import {
   WEEKDAYS_SHORT,
 } from '../../util/dates';
 
-/** "free" shows a dot, "full" is struck through. */
+/** "free" shows a dot, "full" is struck through; owners see "closed" as the dashed Zatvoreno box. */
 export type DayAvailability = 'free' | 'full' | 'closed';
 
 interface Cell {
@@ -63,6 +63,7 @@ interface Cell {
           @let edge = cell.iso === value() || cell.iso === rangeEnd();
           @let inside = isInside(cell.iso);
           @let full = cell.availability === 'full' || cell.availability === 'closed';
+          @let closedBox = allowFull() && cell.availability === 'closed' && !edge && !cell.past;
           <span
             class="flex items-center justify-center"
             [class]="compact() ? 'h-10' : 'h-12'"
@@ -70,20 +71,23 @@ interface Cell {
           >
             <button
               type="button"
-              class="flex flex-col items-center justify-center rounded-full"
+              class="flex flex-col items-center justify-center"
               [class]="
                 (compact() ? 'size-[38px] ' : 'size-[46px] ') +
-                (edge
-                  ? 'bg-primary-600 font-bold text-white'
-                  : cell.past
-                    ? 'text-text-disabled'
-                    : full
-                      ? 'text-text-disabled line-through'
-                      : cell.availability === 'free'
-                        ? 'font-semibold hover:bg-primary-50'
-                        : inside
-                          ? 'hover:bg-primary-200'
-                          : 'hover:bg-surface-sunken')
+                (closedBox ? 'rounded-[10px] ' : 'rounded-full ') +
+                (closedBox
+                  ? 'border-[1.5px] border-dashed border-border-input bg-[#ECE6DF] text-text-secondary hover:brightness-95'
+                  : edge
+                    ? 'bg-primary-600 font-bold text-white'
+                    : cell.past
+                      ? 'text-text-disabled'
+                      : full
+                        ? 'text-text-disabled line-through'
+                        : cell.availability === 'free'
+                          ? 'font-semibold hover:bg-primary-50'
+                          : inside
+                            ? 'hover:bg-primary-200'
+                            : 'hover:bg-surface-sunken')
               "
               [disabled]="cell.past || (full && !allowFull() && mode() === 'single')"
               [attr.aria-pressed]="edge || inside"

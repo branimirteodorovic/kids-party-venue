@@ -66,3 +66,8 @@ export function pluralSr(count: number, forms: PluralForms): string {
   const form = category === 'one' ? forms.one : category === 'few' ? forms.few : forms.other;
   return `${count} ${form}`;
 }
+
+/** Opens a Viber chat with the number: "+381 64 123 4567" → "viber://chat?number=%2B381641234567". */
+export function viberChat(phone: string): string {
+  return 'viber://chat?number=' + encodeURIComponent(phone.replace(/\s/g, ''));
+}

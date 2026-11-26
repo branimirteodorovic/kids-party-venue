@@ -98,12 +98,6 @@ export const routes: Routes = [
           import('./features/panel/subscription/subscription-page').then((m) => m.SubscriptionPage),
         title: 'Pretplata · Panel',
       },
-      {
-        path: 'pretplata/kartica',
-        loadComponent: () =>
-          import('./features/panel/subscription/card-payment').then((m) => m.CardPayment),
-        title: 'Plaćanje karticom · Panel',
-      },
       soon('podesavanja', 'Podešavanja'),
       soon('pomoc', 'Pomoć'),
       {

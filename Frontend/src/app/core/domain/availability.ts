@@ -61,7 +61,8 @@ export function slotsFor(provider: Provider, date: string, data: AvailabilityDat
         note: block.note,
       };
     }
-    if (provider.occupancy > 0) {
+    // Owned providers get real blocks in the seed instead, so the owner sees who is in each slot.
+    if (provider.occupancy > 0 && !provider.ownerId) {
       const c = chance(id);
       if (c < provider.occupancy) return { ...base, status: 'booked' };
       if (c < provider.occupancy + 0.05) return { ...base, status: 'pending' };

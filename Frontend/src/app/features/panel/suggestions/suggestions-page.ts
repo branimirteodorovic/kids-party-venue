@@ -2,7 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SessionService } from '../../../core/session';
-import { SubscriptionApi } from '../../../core/api/subscription-api';
+import { getsSuggestions, SubscriptionApi } from '../../../core/api/subscription-api';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Badge } from '../../../shared/ui/badge/badge';
 import { Chip } from '../../../shared/ui/chip/chip';
@@ -150,18 +150,26 @@ export class SuggestionCard {
             <section
               class="flex flex-col gap-2 rounded-[18px] border-[1.5px] border-primary-200 bg-primary-50 p-4"
             >
-              <h2 class="text-lg">Predlozi su deo Pro plana</h2>
+              <h2 class="text-lg">
+                {{ trial() ? 'Predlozi stižu uz plaćeni Pro plan' : 'Predlozi su deo Pro plana' }}
+              </h2>
               <p class="text-ink-soft">
                 Jednom nedeljno: šta roditelji u vašem kvartu traže — termini, uzrast, koliko
                 unapred planiraju. Bez cena i bez poređenja sa drugima.
               </p>
+              @if (trial()) {
+                <p class="text-ink-soft">
+                  U probnom periodu imate sve ostale Pro mogućnosti. Prvi predlozi stižu u
+                  ponedeljak posle prve uplate.
+                </p>
+              }
               <span class="text-sm text-text-secondary"
                 >Pro: 1.500 din mesečno, otkazujete kad hoćete.</span
               >
               <a
                 routerLink="/panel/pretplata"
                 class="flex h-12 items-center justify-center rounded-[12px] bg-primary-600 font-bold text-white no-underline hover:text-white"
-                >Pogledaj Pro plan</a
+                >{{ trial() ? 'Izaberi plan' : 'Pogledaj Pro plan' }}</a
               >
             </section>
           } @else if (view() === 'no-data') {
@@ -293,7 +301,8 @@ export class SuggestionsPage {
 
   protected readonly topic = TOPIC;
   protected readonly view = signal<DemoView>('all');
-  protected readonly isPro = computed(() => this.subscription.current().plan !== 'free');
+  protected readonly isPro = computed(() => getsSuggestions(this.subscription.current().plan));
+  protected readonly trial = computed(() => this.subscription.current().plan === 'trial');
   private readonly thisMonday = startOfWeek(todayIso());
 
   private readonly all = computed<Suggestion[]>(() => {

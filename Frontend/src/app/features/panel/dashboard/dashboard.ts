@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { DemoStore } from '../../../demo/demo-store';
 import { SessionService } from '../../../core/session';
 import { OwnerApi } from '../../../core/api/owner-api';
+import { getsSuggestions } from '../../../core/api/subscription-api';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Banner } from '../../../shared/ui/feedback/banner';
 import { Illustration } from '../../../shared/ui/feedback/illustration';
@@ -340,18 +341,20 @@ const FREE_SLOT_FORMS = {
                 /></span>
               }
             </a>
-            <a
-              routerLink="/panel/predlozi"
-              class="flex items-center gap-3 rounded-lg bg-surface-muted px-3.5 py-3 text-text no-underline hover:bg-surface-sunken hover:text-text"
-            >
-              <app-icon name="lightbulb" [size]="22" class="text-text-muted" />
-              <span class="flex-1 text-[15px] leading-[21px]"
-                ><strong>2 nova predloga</strong><br /><span class="text-text-secondary"
-                  >Roditelji traže nedelju pre podne</span
-                ></span
+            @if (suggestions()) {
+              <a
+                routerLink="/panel/predlozi"
+                class="flex items-center gap-3 rounded-lg bg-surface-muted px-3.5 py-3 text-text no-underline hover:bg-surface-sunken hover:text-text"
               >
-              <app-icon name="chevron-right" [size]="20" class="text-text-muted" />
-            </a>
+                <app-icon name="lightbulb" [size]="22" class="text-text-muted" />
+                <span class="flex-1 text-[15px] leading-[21px]"
+                  ><strong>2 nova predloga</strong><br /><span class="text-text-secondary"
+                    >Roditelji traže nedelju pre podne</span
+                  ></span
+                >
+                <app-icon name="chevron-right" [size]="20" class="text-text-muted" />
+              </a>
+            }
           </aside>
         </div>
       </div>
@@ -451,6 +454,7 @@ export class Dashboard {
   private readonly subscription = computed(() =>
     this.store.subscriptions().find((s) => s.ownerId === this.owner().id),
   );
+  protected readonly suggestions = computed(() => getsSuggestions(this.subscription()?.plan));
   protected readonly subscriptionDays = computed(() => {
     const s = this.subscription();
     return s ? daysBetween(this.today, s.until) : undefined;

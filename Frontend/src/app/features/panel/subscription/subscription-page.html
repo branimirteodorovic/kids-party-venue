@@ -31,8 +31,8 @@
           >
         } @else if (s.plan === 'trial') {
           <span class="text-text-secondary"
-            >Imate sve Pro mogućnosti. Pre isteka vas podsećamo SMS-om; ništa se ne naplaćuje samo
-            od sebe.</span
+            >Imate sve Pro mogućnosti osim predloga za poboljšanje profila — oni stižu uz plaćeni
+            plan. Pre isteka vas podsećamo SMS-om; ništa se ne naplaćuje samo od sebe.</span
           >
         } @else if (s.plan === 'free') {
           <span class="text-text-secondary"
@@ -40,8 +40,19 @@
           >
         } @else if (openInvoice(); as inv) {
           <span class="text-text-secondary"
-            >Faktura za {{ inv.period }} je izdata — platite je do {{ genitive(s.until) }} i sve
+            >Faktura za {{ inv.period }} je izdata — platite je do {{ genitive(due(inv)) }} i sve
             ostaje isto.</span
+          >
+        } @else {
+          <span class="text-text-secondary"
+            >Sledeću fakturu dobijate {{ genitive(nextInvoice()) }}, nedelju dana pre isteka. Ništa
+            se ne naplaćuje samo od sebe.</span
+          >
+        }
+        @if ((s.plan === 'free' || s.plan === 'trial') && openInvoice(); as inv) {
+          <span class="text-text-secondary"
+            >Faktura za {{ label[inv.plan] }} je izdata. Pro se uključuje čim uplata stigne, za 1–2
+            radna dana.</span
           >
         }
         <ul class="flex flex-col gap-1.5">
@@ -52,7 +63,7 @@
                   'Upiti od roditelja',
                   'Profil se nikad ne briše',
                 ]
-              : proFeatures;
+              : proFeatures();
             track f
           ) {
             <li class="flex items-center gap-2">
@@ -61,28 +72,19 @@
           }
         </ul>
         <div class="flex flex-col gap-2 pt-1 tablet:flex-row">
-          @if (s.plan === 'free' || s.plan === 'trial') {
-            <a
-              routerLink="/panel/pretplata/kartica"
-              class="flex h-14 flex-1 items-center justify-center rounded-[14px] bg-primary-600 px-5 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
-            >
-              {{
-                s.plan === 'free' ? 'Pređi na Pro — 1.500 din mesečno' : 'Izaberi plan posle probe'
-              }}
-            </a>
-          } @else if (s.plan === 'pro-monthly') {
-            <a
-              routerLink="/panel/pretplata/kartica"
-              class="flex h-14 flex-1 items-center justify-center rounded-[14px] bg-primary-600 px-5 font-bold text-white no-underline hover:bg-primary-700 hover:text-white"
-            >
-              {{ s.overdue ? 'Plati 1.500 din' : 'Plati sledeći mesec' }}
-            </a>
-            <a
-              routerLink="/panel/pretplata/kartica"
-              [queryParams]="{ plan: 'pro-yearly' }"
-              class="flex h-14 flex-1 items-center justify-center rounded-[14px] border-2 border-primary-200 bg-surface px-5 font-bold text-primary-700 no-underline hover:bg-primary-50"
-              >Pređi na godišnji plan</a
-            >
+          @if (openInvoice(); as inv) {
+            <button type="button" [class]="primary" (click)="toPayment()">
+              Plati fakturu · {{ din(inv.amount) }}
+            </button>
+          } @else if (s.plan === 'free' || s.plan === 'trial') {
+            <button type="button" [class]="primary" (click)="openPlans('pro-monthly')">
+              {{ s.plan === 'free' ? 'Pređi na Pro' : 'Izaberi plan posle probe' }}
+            </button>
+          }
+          @if (s.plan === 'pro-monthly') {
+            <button type="button" [class]="secondary" (click)="openPlans('pro-yearly')">
+              Pređi na godišnji plan
+            </button>
           }
         </div>
       </section>
@@ -101,7 +103,12 @@
           <tbody>
             @for (f of features; track f.label) {
               <tr class="border-t border-surface-sunken">
-                <td class="px-4 py-2.5">{{ f.label }}</td>
+                <td class="px-4 py-2.5">
+                  {{ f.label }}
+                  @if (f.paidOnly) {
+                    <span class="block text-caption text-text-muted">Ne u probnom periodu</span>
+                  }
+                </td>
                 <td class="px-2 text-center">
                   @if (f.free) {
                     <app-icon name="check" [size]="20" class="text-success-fg" label="Da" />
@@ -146,7 +153,7 @@
                 >
               } @else {
                 <span class="text-caption font-bold text-warning-fg"
-                  >Izdata · rok {{ short(s.until) }}</span
+                  >Izdata · rok {{ short(due(inv)) }}</span
                 >
               }
               <button
@@ -183,15 +190,16 @@
 
     <aside class="flex flex-col gap-6">
       <!-- How to pay -->
-      @if (s.plan !== 'free' && openInvoice(); as inv) {
+      @if (openInvoice(); as inv) {
         <section
+          id="placanje"
           aria-labelledby="sub-pay"
           class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
         >
           <h2 id="sub-pay" class="text-xl">Kako da platite</h2>
           <strong
             >Uplata na račun
-            <span class="font-normal text-text-muted">· rok {{ short(s.until) }}</span></strong
+            <span class="font-normal text-text-muted">· rok {{ short(due(inv)) }}</span></strong
           >
           <div class="flex gap-4">
             <svg
@@ -227,7 +235,7 @@
             <dd class="font-heading text-lg font-extrabold">{{ din(inv.amount) }}</dd>
             <span></span>
             <dt class="text-text-muted">Svrha</dt>
-            <dd>Pretplata Pro, {{ inv.period }}</dd>
+            <dd>{{ label[inv.plan] }}, {{ inv.period }}</dd>
             <span></span>
             <dt class="text-text-muted">Poziv na broj</dt>
             <dd class="tabular-nums">97 · {{ inv.number.replace('R-', '') }}</dd>
@@ -244,60 +252,6 @@
           >
         </section>
       }
-
-      <!-- Card -->
-      <section
-        aria-labelledby="sub-card"
-        class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
-      >
-        <h2 id="sub-card" class="text-xl">Kartica i automatsko produženje</h2>
-        @if (s.card; as card) {
-          <div class="flex items-center gap-3 rounded-md bg-surface-muted p-3">
-            <span class="rounded-[6px] bg-info-fg px-2 py-0.5 text-[13px] font-extrabold text-white"
-              >VISA</span
-            >
-            <span class="flex flex-col leading-5"
-              ><strong>{{ card.brand }} •••• {{ card.last4 }}</strong
-              ><span class="text-caption text-text-muted">ističe {{ card.expires }}</span></span
-            >
-          </div>
-          <app-toggle
-            [checked]="s.autoRenew"
-            (checkedChange)="toggleAuto($event)"
-            onText="Uključeno — sledeće plaćanje stiže samo"
-            [offText]="'Isključeno. Pro važi do ' + short(s.until) + ' i neće se samo produžiti.'"
-          >
-            <strong>Automatsko produženje</strong>
-          </app-toggle>
-          <div class="flex gap-2">
-            <a
-              routerLink="/panel/pretplata/kartica"
-              class="flex h-12 flex-1 items-center justify-center rounded-md border-2 border-primary-200 font-bold text-primary-700 no-underline hover:bg-primary-50"
-              >Zameni karticu</a
-            >
-            <button
-              type="button"
-              class="h-12 rounded-md px-4 font-semibold text-danger-fg hover:bg-danger-bg"
-              (click)="api.removeCard()"
-            >
-              Ukloni
-            </button>
-          </div>
-          <span class="text-caption text-text-muted"
-            >Broj kartice čuva procesor plaćanja, ne Slavljenik.rs.</span
-          >
-        } @else {
-          <span class="text-text-secondary"
-            >Platite karticom jednom, pa se pretplata sama obnavlja. Isključujete jednim
-            dodirom.</span
-          >
-          <a
-            routerLink="/panel/pretplata/kartica"
-            class="flex h-12 items-center justify-center gap-2 rounded-md bg-primary-600 font-bold text-white no-underline hover:text-white"
-            ><app-icon name="credit-card" [size]="20" />Plati karticom</a
-          >
-        }
-      </section>
 
       <div class="flex flex-col gap-2 rounded-lg border border-dashed border-border-input p-4">
         <span class="flex items-center gap-1.5 text-caption font-bold text-text-muted"
@@ -316,8 +270,62 @@
           ) {
             <button appChip size="sm" (click)="api.demoState($any(st.id))">{{ st.l }}</button>
           }
+          @if (openInvoice()) {
+            <button appChip size="sm" (click)="paid()">Uplata je stigla</button>
+          }
         </div>
       </div>
     </aside>
   </div>
 </div>
+
+<!-- Choose a plan: issues the invoice, paid by transfer or IPS QR -->
+<app-sheet [(open)]="plansOpen" variant="bottom" heading="Izaberite plan">
+  <div class="flex flex-col gap-3">
+    <div role="radiogroup" aria-label="Plan" class="flex flex-col gap-2">
+      @for (pl of plans; track pl.id) {
+        @let on = choice() === pl.id;
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="on"
+          class="flex items-start gap-3 rounded-lg border-[1.5px] p-4 text-left"
+          [class]="
+            on
+              ? 'border-primary-600 bg-primary-50 shadow-[0_0_0_1px_var(--color-primary-600)]'
+              : 'border-border-strong bg-surface'
+          "
+          (click)="choice.set(pl.id)"
+        >
+          <span
+            class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2"
+            [class]="on ? 'border-primary-600' : 'border-border-input'"
+          >
+            @if (on) {
+              <span class="size-3 rounded-full bg-primary-600"></span>
+            }
+          </span>
+          <span class="flex flex-col"
+            ><strong>{{ label[pl.id] }} — {{ din(price[pl.id]) }}</strong
+            ><span class="text-caption text-text-muted">{{ pl.note }}</span></span
+          >
+        </button>
+      }
+    </div>
+    <span class="flex gap-2 rounded-md bg-surface-muted p-3.5 text-[15px] text-text-secondary">
+      <app-icon name="receipt" [size]="20" class="mt-0.5 shrink-0" />
+      <span
+        >Dobijate fakturu i plaćate je uplatom na račun ili IPS QR kodom. {{ startNote() }} Ništa se
+        ne naplaćuje samo od sebe.</span
+      >
+    </span>
+  </div>
+  <button
+    sheetFooter
+    type="button"
+    class="h-14 w-full rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
+    (click)="issue()"
+  >
+    Izdaj fakturu · {{ din(price[choice()]) }}
+  </button>
+</app-sheet>

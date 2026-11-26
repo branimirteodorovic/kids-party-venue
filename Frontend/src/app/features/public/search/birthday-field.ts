@@ -93,7 +93,7 @@ export class BirthdayField {
   protected readonly days = Array.from({ length: 31 }, (_, i) => i + 1);
   protected readonly months = MONTHS;
   protected readonly selectClass =
-    'h-14 w-full appearance-none rounded-md border-[1.5px] border-border-input bg-surface pr-10 pl-4 text-body-lg focus:border-2 focus:border-primary-600';
+    'h-14 w-full appearance-none rounded-md border-[1.5px] border-border-input bg-surface pr-10 pl-4 text-body-lg focus:border-primary-600 focus:shadow-[0_0_0_0.5px_var(--color-primary-600)]';
 
   protected readonly day = linkedSignal<number | undefined>(() => {
     const v = this.value();

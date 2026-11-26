@@ -283,12 +283,14 @@ export class AdminApi {
       const sub = s.subscriptions.find((x) => x.ownerId === ownerId);
       if (!sub) return;
       const open = sub.invoices.find((i) => i.status !== 'paid');
-      const until = nextUntil(sub);
+      const until = nextUntil(sub, open?.plan);
       if (open) {
         open.status = 'paid';
         open.paidOn = pay.date;
         open.amount = pay.amount;
         open.method = pay.method === 'transfer' ? 'transfer' : undefined;
+        // An upgrade or a switch to the yearly plan starts with its first paid invoice.
+        sub.plan = open.plan;
       } else {
         sub.invoices.unshift({
           id: newId('inv'),
