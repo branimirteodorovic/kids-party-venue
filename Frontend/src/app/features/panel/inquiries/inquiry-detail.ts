@@ -5,7 +5,6 @@ import { Inquiry } from '../../../core/models';
 import { DemoStore } from '../../../demo/demo-store';
 import { depositDueDate, OwnerApi } from '../../../core/api/owner-api';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { Chip } from '../../../shared/ui/chip/chip';
 import { ConfirmDialog } from '../../../shared/ui/feedback/sheet';
 import { ToastService } from '../../../shared/ui/feedback/toast';
 import { packageOf, packagePrice } from '../../../core/domain/pricing';
@@ -23,19 +22,14 @@ import {
   todayIso,
 } from '../../../shared/util/dates';
 import { dueText, firstName, genitive, slotLine, dative } from '../shared/panel-format';
-import { bankAccount } from '../../public/tracking/party-text';
 import { ChangeRequestBox } from './change-request-box';
 import { OfferBadge } from '../../../shared/ui/badge/badge';
-
-interface QuickReply {
-  label: string;
-  text: string;
-}
+import { bankAccount } from '../../public/tracking/party-text';
 
 /** One inquiry, everything the owner needs to decide and act. Money is only recorded, never moved. */
 @Component({
   selector: 'app-inquiry-detail',
-  imports: [RouterLink, NgTemplateOutlet, Icon, Chip, ConfirmDialog, ChangeRequestBox, OfferBadge],
+  imports: [RouterLink, NgTemplateOutlet, Icon, ConfirmDialog, ChangeRequestBox, OfferBadge],
   template: `
     @let q = inquiry();
     <header
@@ -426,16 +420,6 @@ interface QuickReply {
           } @empty {
             <span class="text-caption text-text-muted">Još nema poruka.</span>
           }
-          <span class="pt-1 text-caption font-semibold text-text-secondary"
-            >Brzi odgovori — jedan dodir ubacuje tekst, pre slanja ga možete izmeniti</span
-          >
-          <div class="flex flex-wrap gap-2">
-            @for (r of quickReplies(); track r.label) {
-              <button appChip size="sm" [selected]="picked() === r.label" (click)="useReply(r)">
-                {{ r.label }}
-              </button>
-            }
-          </div>
           <label for="iq-reply" class="sr-only">Poruka {{ dat(q.parentName) }}</label>
           <textarea
             id="iq-reply"
@@ -445,11 +429,6 @@ interface QuickReply {
             [value]="draft()"
             (input)="draft.set($any($event.target).value)"
           ></textarea>
-          @if (picked()) {
-            <span class="-mt-1 text-[13px] text-text-muted"
-              >Šablon je ubačen — izmenite ga po želji pre slanja.</span
-            >
-          }
           <span class="flex items-center justify-between gap-3">
             <span class="text-caption text-text-muted"
               >{{ first(q.parentName) }} dobija poruku SMS-om i na stranici svoje proslave.</span
@@ -508,7 +487,6 @@ export class InquiryDetail {
   private readonly toast = inject(ToastService);
 
   protected readonly draft = signal('');
-  protected readonly picked = signal<string | undefined>(undefined);
   protected readonly cancelOpen = signal(false);
   private readonly today = todayIso();
 
@@ -642,26 +620,6 @@ export class InquiryDetail {
   protected readonly statusIcon = computed(() => this.statusView().icon);
   protected readonly statusLabel = computed(() => this.statusView().label);
 
-  protected readonly quickReplies = computed<QuickReply[]>(() => {
-    const p = this.provider();
-    const q = this.inquiry();
-    return [
-      {
-        label: 'Spoljna torta',
-        text: 'Može, naravno! Spoljna torta je dozvoljena, naplaćujemo 500 din za serviranje (tanjiri, nož, svećice).',
-      },
-      {
-        label: 'Podaci za uplatu',
-        text: `Kaparu od ${formatDin(q.deposit)} možete uplatiti na račun ${bankAccount(p.id)} (primalac: ${p.name}), ili gotovinom kod nas.`,
-      },
-      {
-        label: 'Parking',
-        text: p.parking ? `${p.parking}.` : 'Parking je ispred prostora, besplatan.',
-      },
-      { label: 'Ulaz ranije', text: 'Možete doći 30 minuta ranije da postavite dekoraciju.' },
-    ];
-  });
-
   protected din = formatDin;
   protected range = formatTimeRange;
   protected short = formatShort;
@@ -681,15 +639,9 @@ export class InquiryDetail {
     return d === 0 ? 'danas' : d === 1 ? 'sutra' : d < 0 ? 'prošla' : `za ${d} dana`;
   }
 
-  protected useReply(r: QuickReply) {
-    this.picked.set(r.label);
-    this.draft.set(r.text);
-  }
-
   protected send(q: Inquiry) {
     this.api.sendMessage(q.id, this.draft().trim());
     this.draft.set('');
-    this.picked.set(undefined);
     this.toast.show('Poruka je poslata.');
   }
 
