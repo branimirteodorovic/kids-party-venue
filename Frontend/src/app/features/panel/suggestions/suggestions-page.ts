@@ -9,7 +9,6 @@ import { Chip } from '../../../shared/ui/chip/chip';
 import {
   addDays,
   formatDayMonth,
-  formatDayMonthGenitive,
   formatShort,
   startOfWeek,
   todayIso,
@@ -195,29 +194,6 @@ export class SuggestionCard {
                   Ove nedelje nema novih predloga. Sledeći pregled: ponedeljak, {{ nextMonday() }}
                 </p>
               }
-              @if (group.result) {
-                <article
-                  class="flex items-start gap-3 rounded-[18px] border-[1.5px] border-success-border bg-success-bg px-4 py-3.5"
-                >
-                  <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-success-fg"
-                    ><app-icon name="check" [size]="22"
-                  /></span>
-                  <span class="flex flex-1 flex-col gap-1">
-                    <span class="flex items-center justify-between gap-2"
-                      ><span class="text-sm font-bold text-success-fg">Kako je prošlo</span
-                      ><span class="new">Novo</span></span
-                    >
-                    <strong class="text-[17px] leading-6"
-                      >Novi termin nedeljom 10–12: 3 rezervacije u poslednjih 6 nedelja.</strong
-                    >
-                    <span class="text-[15px] text-ink-soft"
-                      >Termin ste dodali posle predloga od {{ resultFrom() }}.</span
-                    >
-                    <span class="text-sm text-text-secondary tabular-nums">{{ monday(0) }}</span>
-                  </span>
-                </article>
-              }
               @for (s of group.items; track s.title) {
                 <article
                   class="flex flex-col gap-2 rounded-[18px] border border-border bg-surface p-4"
@@ -384,21 +360,18 @@ export class SuggestionsPage {
       {
         title: `Ova nedelja · ${formatDayMonth(this.thisMonday)}`,
         isNew: true,
-        result: !noneNew,
         empty: noneNew,
         items: noneNew ? [] : all.filter((s) => s.weeksAgo === 0),
       },
       {
         title: `Prošla nedelja · ${formatDayMonth(addDays(this.thisMonday, -7))}`,
         isNew: false,
-        result: false,
         empty: false,
         items: all.filter((s) => s.weeksAgo === 1),
       },
       {
         title: 'Ranije',
         isNew: false,
-        result: false,
         empty: false,
         items: all.filter((s) => s.weeksAgo > 1),
       },
@@ -410,7 +383,4 @@ export class SuggestionsPage {
   }
 
   protected readonly nextMonday = computed(() => formatDayMonth(addDays(this.thisMonday, 7)));
-  protected readonly resultFrom = computed(() =>
-    formatDayMonthGenitive(addDays(this.thisMonday, -56)),
-  );
 }
