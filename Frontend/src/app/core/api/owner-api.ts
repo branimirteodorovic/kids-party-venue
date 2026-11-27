@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { DemoStore, newId } from '../../demo/demo-store';
+import { DemoStore, dropUnsaved, newId } from '../../demo/demo-store';
 import {
   BlockKind,
   CalendarBlock,
@@ -284,8 +284,11 @@ export class OwnerApi {
     return ownerId;
   }
 
-  /** "Dodaj još jedan prostor": a new draft venue for this owner. */
-  createDraft(ownerId: string): string {
+  /**
+   * A new draft venue for this owner. From "Dodaj još jedan prostor" it stays unsaved until the
+   * first step is saved, so leaving the wizard earlier leaves nothing behind.
+   */
+  createDraft(ownerId: string, unsaved = false): string {
     const id = newId('prostor');
     this.store.update((s) => {
       const owner = s.owners.find((o) => o.id === ownerId)!;
@@ -349,11 +352,23 @@ export class OwnerApi {
           history: [],
         },
       };
+      if (unsaved) draft.unsaved = { previousId: s.session.activeProviderId };
       s.providers.push(draft);
       owner.providerIds.push(id);
       s.session.activeProviderId = id;
     });
     return id;
+  }
+
+  /** The owner saved the first step: the new venue is kept. */
+  keepDraft(providerId: string) {
+    this.updateProvider(providerId, (p) => {
+      delete p.unsaved;
+    });
+  }
+
+  discardUnsaved(providerId: string) {
+    this.store.update((s) => dropUnsaved(s, providerId));
   }
 
   submitForReview(providerId: string) {

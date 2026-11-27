@@ -223,6 +223,8 @@ export interface Provider {
   service?: ServiceInfo;
   profileCompletion: number;
   createdAt: string;
+  /** A new venue whose first step is not saved yet; it is dropped if the owner leaves. */
+  unsaved?: { previousId: string };
   /** Admin: number of changes waiting for review. */
   pendingChanges?: number;
   transit?: string;

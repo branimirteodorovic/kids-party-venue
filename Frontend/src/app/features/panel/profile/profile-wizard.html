@@ -1279,18 +1279,29 @@
             Nazad
           </button>
         }
-        @if (n() < 8) {
+        @if (p().unsaved) {
           <button
             type="button"
-            class="hidden h-14 rounded-[14px] px-4 font-semibold text-text-secondary hover:bg-surface-sunken tablet:block"
-            (click)="go(n() + 1)"
+            class="h-14 rounded-[14px] px-4 font-semibold text-text-secondary hover:bg-surface-sunken"
+            (click)="cancelNew()"
           >
-            Preskoči za sada
+            Odustani
           </button>
+        }
+        @if (n() < 8) {
+          @if (!p().unsaved) {
+            <button
+              type="button"
+              class="hidden h-14 rounded-[14px] px-4 font-semibold text-text-secondary hover:bg-surface-sunken tablet:block"
+              (click)="go(n() + 1)"
+            >
+              Preskoči za sada
+            </button>
+          }
           <button
             type="button"
             class="h-14 flex-1 rounded-[14px] bg-primary-600 text-button font-bold text-white hover:bg-primary-700"
-            (click)="go(n() + 1)"
+            (click)="saveAndNext()"
           >
             Sačuvaj i dalje
           </button>

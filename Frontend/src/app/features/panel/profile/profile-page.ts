@@ -341,7 +341,7 @@ export class ProfilePage {
   protected readonly storeRef = this.store;
 }
 
-/** /panel/novi-prostor — creates a draft venue and opens the wizard. */
+/** /panel/novi-prostor — opens the wizard on a new venue that is kept once its first step is saved. */
 @Component({
   selector: 'app-new-provider',
   template: ``,
@@ -351,7 +351,7 @@ export class NewProvider {
     const api = inject(OwnerApi);
     const session = inject(SessionService);
     const router = inject(Router);
-    api.createDraft(session.owner().id);
+    api.createDraft(session.owner().id, true);
     router.navigate(['/panel/profil/korak', 1], { replaceUrl: true });
   }
 }

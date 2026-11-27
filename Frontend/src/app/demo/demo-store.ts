@@ -4,6 +4,16 @@ import { todayIso } from '../shared/util/dates';
 
 const STORAGE_KEY = 'slavljenik-demo';
 
+/** Drops new venues the owner never saved and goes back to the venue they came from. */
+export function dropUnsaved(state: DemoState, id?: string) {
+  for (const p of state.providers.filter((x) => x.unsaved && (!id || x.id === id))) {
+    state.providers = state.providers.filter((x) => x.id !== p.id);
+    for (const o of state.owners) o.providerIds = o.providerIds.filter((x) => x !== p.id);
+    if (state.session.activeProviderId === p.id)
+      state.session.activeProviderId = p.unsaved!.previousId;
+  }
+}
+
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -11,6 +21,7 @@ function load(): DemoState {
       const saved = JSON.parse(raw) as DemoState;
       // A seed from another day would show stale "today" and "pre 20 min", so start fresh.
       if (saved.version === SEED_VERSION && saved.seedDate === todayIso()) {
+        dropUnsaved(saved);
         return saved;
       }
     }

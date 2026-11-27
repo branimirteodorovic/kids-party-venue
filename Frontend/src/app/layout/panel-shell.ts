@@ -141,9 +141,13 @@ export class PanelShell {
   protected readonly pickerOpen = signal(false);
   protected readonly provider = this.session.activeProvider;
   protected readonly noPhoto: PhotoData = { label: '', tone: 'sunken' };
-  protected readonly providers = this.session.ownerProviders;
+  /** A new venue counts only once its first step is saved. */
+  protected readonly providers = computed(() =>
+    this.session.ownerProviders().filter((p) => !p.unsaved),
+  );
 
   protected readonly providerCountLabel = computed(() => {
+    if (this.provider().unsaved) return 'Nije sačuvan';
     const n = this.providers().length;
     return n > 1
       ? pluralSr(n, { one: 'prostor', few: 'prostora', other: 'prostora' })

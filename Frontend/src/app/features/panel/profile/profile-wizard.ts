@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DemoStore, newId } from '../../../demo/demo-store';
 import { withPhoto } from '../../../demo/seed/photos';
@@ -150,6 +150,14 @@ export class ProfileWizard {
   protected readonly faqTexts = FAQ_TEXTS;
 
   protected readonly p = this.session.activeProvider;
+
+  constructor() {
+    // A new venue left before its first save is not created.
+    inject(DestroyRef).onDestroy(() => {
+      const p = this.p();
+      if (p.unsaved) this.api.discardUnsaved(p.id);
+    });
+  }
   protected readonly n = computed(() => Math.min(Math.max(Number(this.step()) || 1, 1), 8));
   protected readonly published = computed(() => this.p().status === 'published');
 
@@ -643,6 +651,17 @@ export class ProfileWizard {
   }
 
   // Navigation
+  protected saveAndNext() {
+    if (this.p().unsaved) this.api.keepDraft(this.p().id);
+    this.go(this.n() + 1);
+  }
+
+  /** Leaving the wizard drops the unsaved venue. */
+  protected cancelNew() {
+    this.router.navigate(['/panel']);
+    this.toast.show('Novi prostor nije napravljen.');
+  }
+
   protected go(n: number) {
     this.router.navigate(['/panel/profil/korak', n]);
     window.scrollTo({ top: 0 });
