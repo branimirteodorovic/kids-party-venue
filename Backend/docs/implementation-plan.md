@@ -220,9 +220,9 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 3.6 Full-text search
 - A generated `tsvector` column with a diacritics-insensitive normalization function (`unaccent` and đ→dj; Cyrillic letters are transliterated to Latin first), a GIN index and `websearch_to_tsquery`.
 
-### 3.7 Ranking, sponsored results, caching and search log
+### 3.7 Ranking, caching and search log
 - Ranking by relevance, paid plan, profile completeness, recent activity and rating.
-- Sponsored results flagged `IsSponsored`: at most one, shown second, and only when it has a free slot for the search.
+- No sponsored results in the MVP; they come later (P2.18).
 - Short-lived cached result pages, keyed by the request language too, and invalidated when a category opens or closes in a city.
 - An asynchronous, anonymous search log: city, category, requested date and part of day, days ahead, districts, guest counts, child age, filters, interface language and result count, with zero-result searches flagged.
 - Searches are logged only when a parent runs a search, not on every filter change or page.
@@ -288,7 +288,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Rate limits per IP and per phone number, a honeypot field, and an allow-list of country codes.
 
 ### 5.2 Price quote and booking terms
-- Pure calculators for price (pricing models, minimum quantity, included quantity and the price of each one more, quantity discount, weekend price, variant and extras; adults are never priced) and booking terms: the deposit amount (never more than the total), the deposit due date (a number of days after acceptance, at 20:00, and never later than the day before the party) and the deadline for the final number of children. The quoted price is an estimate; the final price is agreed at the party (5.6).
+- Pure calculators for price (pricing models, minimum quantity, included quantity and the price of each one more, quantity discount, weekend price, variant and extras; adults are never priced) and booking terms: the deposit amount (never more than the total), the deposit due date (a number of days after acceptance, at 20:00, and never later than the day before the party) and the deadline for the final number of children. An inquiry accepted on the day before the party or later needs no deposit, and acceptance confirms the booking. The quoted price is an estimate; the final price is agreed at the party (5.6).
 - A public quote endpoint.
 
 ### 5.3 Create inquiry
@@ -301,7 +301,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - "Moje proslave": every inquiry for a phone verified with a one-time code (5.1), kept in a session cookie.
 
 ### 5.5 Accept and decline
-- Acceptance computes the terms and keeps the slot held until the deposit deadline, in one transaction, protected against concurrent changes.
+- Acceptance computes the terms and keeps the slot held until the deposit deadline, or books it when no deposit is due, in one transaction, protected against concurrent changes.
 - Declining needs a message for the parent, and releases the slot or closes it.
 
 ### 5.6 Booking payments
@@ -328,7 +328,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ## Milestone 6 — Billing
 
 ### 6.1 Plans and subscriptions
-- Plans with features: Free, with no end, and Pro monthly and yearly. A new provider starts on a Pro trial.
+- Plans with features: Free, with no end, and Pro monthly and yearly. A new provider starts on a Pro trial when its profile is first published, so drafts and profiles waiting for review don't use it up. One trial per provider.
 - The subscription lifecycle `Trial → Active → PastDue → Expired` with a 7-day grace period. An expired subscription leaves the provider on Free, and the profile stays public. Cancellation means no renewal.
 - Promo codes, and at most one current subscription per provider.
 
@@ -417,6 +417,7 @@ Phase 1 (Milestones 0–8) is the MVP. Everything below comes after it.
 | P2.15 | Provider offers (Pro only, the trial included, through 6.2): an `Offer` with a scope, a benefit and a validity window, set by the provider. **Last-minute** offers cover chosen Open slots in the next 7 days (meant for the weekday slots that stay empty) and end when the slot starts or is no longer Open. **Special offers** cover an offering, or weekdays and local times within a date range. The benefit is a percentage or a fixed RSD amount off, or a free extra (1.16); one offer applies per quote, the best for the parent. The quote (5.2) applies it, the inquiry (5.3) snapshots it next to the policy snapshot, and acceptance (5.5) honours the snapshot, so later changes never affect a sent inquiry. Search (3.5) gets an offers-only filter and an offer flag on each result, the free-slot query (4.7) and the public profile (1.11) return active offers, and engagement events (3.8) record offer impressions and clicks. At most 3 running or upcoming special offers per venue; offer prices are rounded to 10 din; a percentage offer keeps its discount when the number of children changes (5.10). An admin can remove an offer with a reason the provider sees. A crossed-out reference price is shown only if it meets Serbian consumer-protection rules on price reductions, checked when the step is specced. Platform suggestions (P3.7) never propose discounts. Last-minute offers ship first; special offers and free extras can follow. |
 | P2.16 | Staff members: a `Staff` role next to `Owner` (a new string-enum value, no table change), an owner-only policy for member management, inviting staff by email (reusing the 2.7 invitation tokens), listing members, changing a role and removing a member or leaving. Each employee gets their own login, so notifications, the audit log (1.14) and removing a former employee work per person. Until then a venue can share one account. |
 | P2.17 | Party photos: after the party the provider shares photos with the parent on the tracking page (5.4). They are deleted 7 days after they're shared. |
+| P2.18 | Sponsored results, once there are enough venues to rank: at most one per search, flagged `IsSponsored`, shown second, and only when it has a free slot for the search. How a venue becomes sponsored (a paid add-on or an admin setting with dates) is decided then |
 
 ## Phase 3
 
