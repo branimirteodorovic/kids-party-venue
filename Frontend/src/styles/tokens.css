@@ -121,3 +121,8 @@
   --shadow-sticky: 0 -2px 16px rgb(31 27 24 / 0.1);
   --shadow-window: 0 16px 40px rgb(31 27 24 / 0.18);
 }
+
+/* Atkinson Hyperlegible Next has no Cyrillic, so Russian pages use Nunito Sans for body text. */
+:root:lang(ru) {
+  --font-sans: 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
+}

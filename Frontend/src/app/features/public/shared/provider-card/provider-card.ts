@@ -1,8 +1,9 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, LOCALE_ID, output } from '@angular/core';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { Badge } from '../../../../shared/ui/badge/badge';
 import { formatShortDate, formatTimeRange } from '../../../../shared/util/format';
 import { DinPipe } from '../../../../shared/util/din-pipe';
+import { toAppLocale } from '../../../../shared/util/locale';
 
 export interface ProviderCardData {
   slug: string;
@@ -22,6 +23,8 @@ export interface ProviderCardData {
   templateUrl: './provider-card.html',
 })
 export class ProviderCard {
+  private readonly locale = toAppLocale(inject(LOCALE_ID));
+
   readonly data = input.required<ProviderCardData>();
   readonly isFavorite = input<boolean>(false);
   readonly favoriteToggle = output<string>();
@@ -42,6 +45,6 @@ export class ProviderCard {
   });
 
   protected getFormattedTimeRange(data: { date: string; start: string; end: string }) {
-    return `${formatShortDate(data.date)} · ${formatTimeRange(data.start, data.end)}`;
+    return `${formatShortDate(data.date, this.locale)} · ${formatTimeRange(data.start, data.end)}`;
   }
 }

@@ -31,6 +31,7 @@ import {
   provideLucideIcons,
   LucideStore,
   LucideEllipsis,
+  LucideLanguages,
 } from '@lucide/angular';
 
 /** Every icon the app uses, registered by name ('calendar-days', 'map-pin', …). */
@@ -67,5 +68,6 @@ export function provideAppIcons() {
     LucideBanknote,
     LucideStore,
     LucideEllipsis,
+    LucideLanguages,
   );
 }

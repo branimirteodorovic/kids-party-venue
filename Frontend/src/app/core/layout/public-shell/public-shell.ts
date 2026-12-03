@@ -4,9 +4,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { ButtonLink } from '../../../shared/ui/button/button-link';
 import { BRAND_NAME } from '../../brand';
+import { LanguageSwitcher } from '../../i18n/language-switcher/language-switcher';
 
 @Component({
-  imports: [Logo, RouterLink, RouterOutlet, ButtonLink, Icon, RouterLinkActive],
+  imports: [Logo, RouterLink, RouterOutlet, ButtonLink, Icon, RouterLinkActive, LanguageSwitcher],
   selector: 'app-public-shell',
   templateUrl: './public-shell.html',
 })

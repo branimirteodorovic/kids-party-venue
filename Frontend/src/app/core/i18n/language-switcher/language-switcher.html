@@ -1,0 +1,46 @@
+<nav i18n-aria-label="@@shell.languages" aria-label="Jezik">
+  @if (compact()) {
+    <details class="group relative">
+      <summary
+        class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-md [&::-webkit-details-marker]:hidden"
+      >
+        <app-icon name="languages" />
+        <span>{{ currentLanguageName }}</span>
+        <app-icon name="chevron-down" class="group-open:rotate-180" />
+      </summary>
+      <ul
+        class="absolute top-full right-0 z-30 mt-2 flex flex-col rounded-md border border-border bg-surface p-2 shadow-window"
+      >
+        @for (language of languages; track language.locale) {
+          <li>
+            <a
+              [href]="language.prefix + url()"
+              [attr.lang]="language.locale"
+              [attr.hreflang]="language.locale"
+              [attr.aria-current]="language.locale === current ? 'true' : null"
+              [class.font-semibold]="language.locale === current"
+              class="inline-flex min-h-12 items-center"
+              >{{ language.name }}</a
+            >
+          </li>
+        }
+      </ul>
+    </details>
+  } @else {
+    <ul class="flex flex-wrap gap-x-4">
+      @for (language of languages; track language.locale) {
+        <li>
+          <a
+            [href]="language.prefix + url()"
+            [attr.lang]="language.locale"
+            [attr.hreflang]="language.locale"
+            [attr.aria-current]="language.locale === current ? 'true' : null"
+            [class.font-semibold]="language.locale === current"
+            class="inline-flex min-h-12 items-center"
+            >{{ language.name }}</a
+          >
+        </li>
+      }
+    </ul>
+  }
+</nav>

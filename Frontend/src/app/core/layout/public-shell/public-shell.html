@@ -40,6 +40,7 @@
         i18n="@@shell.forProviders"
         >Za ponuđače</a
       >
+      <app-language-switcher compact class="hidden desktop:block" />
       <button
         type="button"
         class="inline-flex size-12 items-center justify-center rounded-md desktop:hidden"
@@ -79,6 +80,9 @@
               i18n="@@shell.forProviders"
               >Za ponuđače</a
             >
+          </li>
+          <li>
+            <app-language-switcher />
           </li>
         </ul>
       </nav>
@@ -129,6 +133,9 @@
           </li>
         </ul>
       </nav>
+    </div>
+    <div class="flex justify-center">
+      <app-language-switcher />
     </div>
     <p class="border-t border-white/10 px-4 py-4 text-center text-caption">© 2026 Slavljenik.rs</p>
   </footer>

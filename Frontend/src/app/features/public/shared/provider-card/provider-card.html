@@ -33,7 +33,9 @@
       </div>
       <div class="flex space-x-1">
         <app-icon name="banknote" />
-        <span class="text-h6" i18n="@@providerCard.pricePerChild">od {{ data().fromPrice | din }} po detetu</span>
+        <span class="text-h6" i18n="@@providerCard.pricePerChild"
+          >od {{ data().fromPrice | din }} po detetu</span
+        >
       </div>
       <div>
         @if (freeSlots().length > 0) {

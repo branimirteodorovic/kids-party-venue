@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { Logo } from '../../../shared/ui/logo/logo';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Button, ButtonSize, ButtonVariant } from '../../../shared/ui/button/button';
-import { formatLongDate, formatShortDate, pluralSr } from '../../../shared/util/format';
+import { formatLongDate, formatShortDate, plural } from '../../../shared/util/format';
 import { DinPipe } from '../../../shared/util/din-pipe';
 import { Badge } from '../../../shared/ui/badge/badge';
 import { INQUIRY_STATUS_META, InquiryStatus } from '../../../shared/domain/inquiry-status';
@@ -13,7 +13,7 @@ import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 interface Swatch {
   name: string;
   hex: string;
-  className: string; // 💬 a COMPLETE class string, so Tailwind finds it (0.2)
+  className: string;
 }
 
 @Component({
@@ -100,7 +100,7 @@ export class Styleguide {
 
   protected readonly statuses = Object.keys(INQUIRY_STATUS_META) as InquiryStatus[];
 
-  // 💬 The template can't call imported functions, so each result is stored in a field.
+  // The template can't call imported functions, so each result is stored in a field.
   protected readonly longDate = formatLongDate('2026-11-14'); // "subota, 14. novembar 2026."
   protected readonly shortDate = formatShortDate('2026-11-14'); // "sub, 14.11."
 
@@ -109,8 +109,8 @@ export class Styleguide {
     few: 'slobodna termina',
     other: 'slobodnih termina',
   };
-  // 💬 Serbian has 3 forms: 1 → one, 2 → few, 5 → other
-  protected readonly plurals = [1, 2, 5].map((count) => pluralSr(count, this.slotForms));
+  // Serbian has 3 forms: 1 → one, 2 → few, 5 → other
+  protected readonly plurals = [1, 2, 5].map((count) => plural(count, this.slotForms));
 
   protected readonly providerCardsData: ProviderCardData[] = [
     {
