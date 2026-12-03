@@ -3,7 +3,7 @@ using KidsPartyVenue.Domain.Slugs;
 
 namespace KidsPartyVenue.Domain.Amenities;
 
-/// <summary>Something a venue has, that parents can filter by ("Parking", "Ball pit").</summary>
+/// <summary>Something a venue has, shown on its page ("Parking", "Ball pit"); some are also search filters.</summary>
 public sealed class Amenity : Entity
 {
     private Amenity()
@@ -19,7 +19,10 @@ public sealed class Amenity : Entity
     /// <summary>Position in lists; lower comes first.</summary>
     public int SortOrder { get; private set; }
 
-    public static Result<Amenity> Create(string slug, LocalizedText name, int sortOrder)
+    /// <summary>Whether search offers it as a filter; the others are only shown on the page.</summary>
+    public bool IsSearchFilter { get; private set; }
+
+    public static Result<Amenity> Create(string slug, LocalizedText name, int sortOrder, bool isSearchFilter)
     {
         if (!UrlSlug.IsValid(slug))
         {
@@ -31,7 +34,8 @@ public sealed class Amenity : Entity
             Id = Guid.CreateVersion7(),
             Slug = slug,
             Name = name,
-            SortOrder = sortOrder
+            SortOrder = sortOrder,
+            IsSearchFilter = isSearchFilter
         };
     }
 }

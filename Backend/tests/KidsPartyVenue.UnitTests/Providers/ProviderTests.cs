@@ -743,7 +743,7 @@ public sealed class ProviderTests
     }
 
     private static Amenity CreateAmenity(string slug) =>
-        Amenity.Create(slug, LocalizedText.Create(slug).Value, 1).Value;
+        Amenity.Create(slug, LocalizedText.Create(slug).Value, 1, isSearchFilter: false).Value;
 
     private static VenueDetails CreateVenueDetails() =>
         VenueDetails.Create(30, null, 3, 10).Value;

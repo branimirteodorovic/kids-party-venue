@@ -1,15 +1,21 @@
-# Venue amenities, in display order. IDs are fixed: never change them once released.
-id,slug,sort_order,name_sr,name_en,name_ru
-01a19263-5b30-722c-9614-c585e4588a18,parking,1,Parking,Parking,Парковка
-01a19263-5b30-722c-9614-c5865d500eb1,klima-uredjaj,2,Klima uređaj,Air conditioning,Кондиционер
-01a19263-5b30-722c-9614-c58760a30118,wi-fi,3,Wi-Fi,Wi-Fi,Wi-Fi
-01a19263-5b30-722c-9614-c58804ab5580,dvoriste,4,Dvorište,Outdoor area,Открытая площадка
-01a19263-5b30-722c-9614-c589ec244a62,kafic-za-roditelje,5,Kafić za roditelje,Café for parents,Кафе для родителей
-01a19263-5b30-722c-9614-c58afd9c21d4,prilaz-za-kolica,6,Prilaz za kolica,Stroller access,Доступ для колясок
-01a19263-5b30-722c-9614-c58bfd4b59c2,sto-za-presvlacenje-beba,7,Sto za presvlačenje beba,Baby changing table,Пеленальный столик
-01a19263-5b31-7634-a272-560179ad2912,kutak-za-bebe,8,Kutak za bebe,Baby corner,Уголок для малышей
-01a19263-5b31-7634-a272-5602e6767e12,trampolina,9,Trampolina,Trampoline,Батут
-01a19263-5b31-7634-a272-5603cd0d8972,lavirint,10,Lavirint,Play maze,Лабиринт
-01a19263-5b31-7634-a272-5604c3f275c6,bazen-sa-lopticama,11,Bazen sa lopticama,Ball pit,Сухой бассейн
-01a19263-5b31-7634-a272-56053d1817c0,ozvucenje,12,Ozvučenje,Sound system,Звуковая система
-01a19263-5b31-7634-a272-56062fde9c2e,projektor,13,Projektor,Projector,Проектор
+# Venue amenities, in display order with the search filters first. IDs are fixed: never change them once released.
+id,slug,sort_order,is_search_filter,name_sr,name_en,name_ru
+01a19263-5b30-722c-9614-c58804ab5580,dvoriste,1,true,Dvorište,Outdoor area,Открытая площадка
+01a19263-5b30-722c-9614-c585e4588a18,parking,2,true,Parking,Parking,Парковка
+01a19263-5b30-722c-9614-c5865d500eb1,klima-uredjaj,3,true,Klima uređaj,Air conditioning,Кондиционер
+01a23bdd-28a8-78aa-a4b0-d996c91428fc,nepusacki-prostor,4,true,Nepušački prostor,Non-smoking,Для некурящих
+01a23bdd-28b5-7d72-8e35-057253eb32be,odvojena-pusacka-zona,5,true,Odvojena pušačka zona,Separate smoking area,Отдельная зона для курения
+01a23bdd-28b6-7bae-aff4-9eea22f88c31,poseban-prostor-za-roditelje,6,true,Poseban prostor za roditelje,Separate room for parents,Отдельное помещение для родителей
+01a19263-5b30-722c-9614-c58bfd4b59c2,sto-za-presvlacenje-beba,7,true,Sto za presvlačenje beba,Baby changing table,Пеленальный столик
+01a23bdd-28b6-7a4c-978f-82579e054bf8,prostor-za-dojenje,8,true,Prostor za dojenje,Nursing room,Комната для кормления
+01a19263-5b30-722c-9614-c589ec244a62,kafic-za-roditelje,9,false,Kafić za roditelje,Café for parents,Кафе для родителей
+01a19263-5b31-7634-a272-5602e6767e12,trampolina,10,false,Trampolina,Trampoline,Батут
+01a19263-5b31-7634-a272-5603cd0d8972,lavirint,11,false,Lavirint,Play maze,Лабиринт
+01a23bdd-28b7-75b9-9499-1ed009cf1bb9,animator-u-ceni,12,false,Animator u ceni,Animator included,Аниматор включён в стоимость
+01a23bdd-28b6-7d9d-a069-4d993f2f57fc,hrana-ukljucena,13,false,Hrana uključena,Food included,Еда включена
+01a19263-5b30-722c-9614-c58760a30118,wi-fi,14,false,Wi-Fi,Wi-Fi,Wi-Fi
+01a19263-5b30-722c-9614-c58afd9c21d4,prilaz-za-kolica,15,false,Prilaz za kolica,Stroller access,Доступ для колясок
+01a19263-5b31-7634-a272-560179ad2912,kutak-za-bebe,16,false,Kutak za bebe,Baby corner,Уголок для малышей
+01a19263-5b31-7634-a272-5604c3f275c6,bazen-sa-lopticama,17,false,Bazen sa lopticama,Ball pit,Сухой бассейн
+01a19263-5b31-7634-a272-56053d1817c0,ozvucenje,18,false,Ozvučenje,Sound system,Звуковая система
+01a19263-5b31-7634-a272-56062fde9c2e,projektor,19,false,Projektor,Projector,Проектор

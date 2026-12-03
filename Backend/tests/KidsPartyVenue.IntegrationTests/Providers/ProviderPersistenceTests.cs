@@ -591,7 +591,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     public async Task Amenities_ShouldBeRejected_WhenAmenityDoesNotExist()
     {
         // Arrange
-        Amenity unknown = Amenity.Create("nepostojeca", LocalizedText.Create("Nepostojeća").Value, 99).Value;
+        Amenity unknown = Amenity.Create("nepostojeca", LocalizedText.Create("Nepostojeća").Value, 99, isSearchFilter: false).Value;
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
         provider.ChangeAmenities([unknown], DateTime.UtcNow);
 

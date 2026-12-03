@@ -43,7 +43,8 @@ internal sealed class GetCatalogsQueryHandler(
         {LookupSql.OrderByName};
 
         SELECT id AS {nameof(CatalogAmenityResponse.Id)}, slug AS {nameof(CatalogAmenityResponse.Slug)},
-               {LookupSql.Name} AS {nameof(CatalogAmenityResponse.Name)}
+               {LookupSql.Name} AS {nameof(CatalogAmenityResponse.Name)},
+               is_search_filter AS {nameof(CatalogAmenityResponse.IsSearchFilter)}
         FROM amenities
         ORDER BY sort_order, slug;
         """;

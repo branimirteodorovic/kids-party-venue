@@ -30,6 +30,12 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("IsSearchFilter")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_search_filter");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -52,81 +58,136 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("01a19263-5b30-722c-9614-c585e4588a18"),
-                            Slug = "parking",
+                            Id = new Guid("01a19263-5b30-722c-9614-c58804ab5580"),
+                            IsSearchFilter = true,
+                            Slug = "dvoriste",
                             SortOrder = 1
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b30-722c-9614-c5865d500eb1"),
-                            Slug = "klima-uredjaj",
+                            Id = new Guid("01a19263-5b30-722c-9614-c585e4588a18"),
+                            IsSearchFilter = true,
+                            Slug = "parking",
                             SortOrder = 2
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b30-722c-9614-c58760a30118"),
-                            Slug = "wi-fi",
+                            Id = new Guid("01a19263-5b30-722c-9614-c5865d500eb1"),
+                            IsSearchFilter = true,
+                            Slug = "klima-uredjaj",
                             SortOrder = 3
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b30-722c-9614-c58804ab5580"),
-                            Slug = "dvoriste",
+                            Id = new Guid("01a23bdd-28a8-78aa-a4b0-d996c91428fc"),
+                            IsSearchFilter = true,
+                            Slug = "nepusacki-prostor",
                             SortOrder = 4
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b30-722c-9614-c589ec244a62"),
-                            Slug = "kafic-za-roditelje",
+                            Id = new Guid("01a23bdd-28b5-7d72-8e35-057253eb32be"),
+                            IsSearchFilter = true,
+                            Slug = "odvojena-pusacka-zona",
                             SortOrder = 5
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b30-722c-9614-c58afd9c21d4"),
-                            Slug = "prilaz-za-kolica",
+                            Id = new Guid("01a23bdd-28b6-7bae-aff4-9eea22f88c31"),
+                            IsSearchFilter = true,
+                            Slug = "poseban-prostor-za-roditelje",
                             SortOrder = 6
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b30-722c-9614-c58bfd4b59c2"),
+                            IsSearchFilter = true,
                             Slug = "sto-za-presvlacenje-beba",
                             SortOrder = 7
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b31-7634-a272-560179ad2912"),
-                            Slug = "kutak-za-bebe",
+                            Id = new Guid("01a23bdd-28b6-7a4c-978f-82579e054bf8"),
+                            IsSearchFilter = true,
+                            Slug = "prostor-za-dojenje",
                             SortOrder = 8
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b31-7634-a272-5602e6767e12"),
-                            Slug = "trampolina",
+                            Id = new Guid("01a19263-5b30-722c-9614-c589ec244a62"),
+                            IsSearchFilter = false,
+                            Slug = "kafic-za-roditelje",
                             SortOrder = 9
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b31-7634-a272-5603cd0d8972"),
-                            Slug = "lavirint",
+                            Id = new Guid("01a19263-5b31-7634-a272-5602e6767e12"),
+                            IsSearchFilter = false,
+                            Slug = "trampolina",
                             SortOrder = 10
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b31-7634-a272-5604c3f275c6"),
-                            Slug = "bazen-sa-lopticama",
+                            Id = new Guid("01a19263-5b31-7634-a272-5603cd0d8972"),
+                            IsSearchFilter = false,
+                            Slug = "lavirint",
                             SortOrder = 11
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b31-7634-a272-56053d1817c0"),
-                            Slug = "ozvucenje",
+                            Id = new Guid("01a23bdd-28b7-75b9-9499-1ed009cf1bb9"),
+                            IsSearchFilter = false,
+                            Slug = "animator-u-ceni",
                             SortOrder = 12
                         },
                         new
                         {
-                            Id = new Guid("01a19263-5b31-7634-a272-56062fde9c2e"),
-                            Slug = "projektor",
+                            Id = new Guid("01a23bdd-28b6-7d9d-a069-4d993f2f57fc"),
+                            IsSearchFilter = false,
+                            Slug = "hrana-ukljucena",
                             SortOrder = 13
+                        },
+                        new
+                        {
+                            Id = new Guid("01a19263-5b30-722c-9614-c58760a30118"),
+                            IsSearchFilter = false,
+                            Slug = "wi-fi",
+                            SortOrder = 14
+                        },
+                        new
+                        {
+                            Id = new Guid("01a19263-5b30-722c-9614-c58afd9c21d4"),
+                            IsSearchFilter = false,
+                            Slug = "prilaz-za-kolica",
+                            SortOrder = 15
+                        },
+                        new
+                        {
+                            Id = new Guid("01a19263-5b31-7634-a272-560179ad2912"),
+                            IsSearchFilter = false,
+                            Slug = "kutak-za-bebe",
+                            SortOrder = 16
+                        },
+                        new
+                        {
+                            Id = new Guid("01a19263-5b31-7634-a272-5604c3f275c6"),
+                            IsSearchFilter = false,
+                            Slug = "bazen-sa-lopticama",
+                            SortOrder = 17
+                        },
+                        new
+                        {
+                            Id = new Guid("01a19263-5b31-7634-a272-56053d1817c0"),
+                            IsSearchFilter = false,
+                            Slug = "ozvucenje",
+                            SortOrder = 18
+                        },
+                        new
+                        {
+                            Id = new Guid("01a19263-5b31-7634-a272-56062fde9c2e"),
+                            IsSearchFilter = false,
+                            Slug = "projektor",
+                            SortOrder = 19
                         });
                 });
 
@@ -2092,6 +2153,13 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                             b1.HasData(
                                 new
                                 {
+                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c58804ab5580"),
+                                    En = "Outdoor area",
+                                    Ru = "Открытая площадка",
+                                    Sr = "Dvorište"
+                                },
+                                new
+                                {
                                     AmenityId = new Guid("01a19263-5b30-722c-9614-c585e4588a18"),
                                     En = "Parking",
                                     Ru = "Парковка",
@@ -2106,31 +2174,24 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                                 },
                                 new
                                 {
-                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c58760a30118"),
-                                    En = "Wi-Fi",
-                                    Ru = "Wi-Fi",
-                                    Sr = "Wi-Fi"
+                                    AmenityId = new Guid("01a23bdd-28a8-78aa-a4b0-d996c91428fc"),
+                                    En = "Non-smoking",
+                                    Ru = "Для некурящих",
+                                    Sr = "Nepušački prostor"
                                 },
                                 new
                                 {
-                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c58804ab5580"),
-                                    En = "Outdoor area",
-                                    Ru = "Открытая площадка",
-                                    Sr = "Dvorište"
+                                    AmenityId = new Guid("01a23bdd-28b5-7d72-8e35-057253eb32be"),
+                                    En = "Separate smoking area",
+                                    Ru = "Отдельная зона для курения",
+                                    Sr = "Odvojena pušačka zona"
                                 },
                                 new
                                 {
-                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c589ec244a62"),
-                                    En = "Café for parents",
-                                    Ru = "Кафе для родителей",
-                                    Sr = "Kafić za roditelje"
-                                },
-                                new
-                                {
-                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c58afd9c21d4"),
-                                    En = "Stroller access",
-                                    Ru = "Доступ для колясок",
-                                    Sr = "Prilaz za kolica"
+                                    AmenityId = new Guid("01a23bdd-28b6-7bae-aff4-9eea22f88c31"),
+                                    En = "Separate room for parents",
+                                    Ru = "Отдельное помещение для родителей",
+                                    Sr = "Poseban prostor za roditelje"
                                 },
                                 new
                                 {
@@ -2141,10 +2202,17 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                                 },
                                 new
                                 {
-                                    AmenityId = new Guid("01a19263-5b31-7634-a272-560179ad2912"),
-                                    En = "Baby corner",
-                                    Ru = "Уголок для малышей",
-                                    Sr = "Kutak za bebe"
+                                    AmenityId = new Guid("01a23bdd-28b6-7a4c-978f-82579e054bf8"),
+                                    En = "Nursing room",
+                                    Ru = "Комната для кормления",
+                                    Sr = "Prostor za dojenje"
+                                },
+                                new
+                                {
+                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c589ec244a62"),
+                                    En = "Café for parents",
+                                    Ru = "Кафе для родителей",
+                                    Sr = "Kafić za roditelje"
                                 },
                                 new
                                 {
@@ -2159,6 +2227,41 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                                     En = "Play maze",
                                     Ru = "Лабиринт",
                                     Sr = "Lavirint"
+                                },
+                                new
+                                {
+                                    AmenityId = new Guid("01a23bdd-28b7-75b9-9499-1ed009cf1bb9"),
+                                    En = "Animator included",
+                                    Ru = "Аниматор включён в стоимость",
+                                    Sr = "Animator u ceni"
+                                },
+                                new
+                                {
+                                    AmenityId = new Guid("01a23bdd-28b6-7d9d-a069-4d993f2f57fc"),
+                                    En = "Food included",
+                                    Ru = "Еда включена",
+                                    Sr = "Hrana uključena"
+                                },
+                                new
+                                {
+                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c58760a30118"),
+                                    En = "Wi-Fi",
+                                    Ru = "Wi-Fi",
+                                    Sr = "Wi-Fi"
+                                },
+                                new
+                                {
+                                    AmenityId = new Guid("01a19263-5b30-722c-9614-c58afd9c21d4"),
+                                    En = "Stroller access",
+                                    Ru = "Доступ для колясок",
+                                    Sr = "Prilaz za kolica"
+                                },
+                                new
+                                {
+                                    AmenityId = new Guid("01a19263-5b31-7634-a272-560179ad2912"),
+                                    En = "Baby corner",
+                                    Ru = "Уголок для малышей",
+                                    Sr = "Kutak za bebe"
                                 },
                                 new
                                 {

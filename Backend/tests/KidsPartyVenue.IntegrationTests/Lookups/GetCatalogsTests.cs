@@ -26,7 +26,9 @@ public sealed class GetCatalogsTests(IntegrationTestWebAppFactory factory) : Bas
         noviSad.Center.Latitude.Should().BeApproximately(45.26, 0.01);
         noviSad.Center.Longitude.Should().BeApproximately(19.83, 0.01);
         noviSad.Districts.Should().HaveCount(28);
-        catalogs.Amenities.Should().HaveCount(13);
+        catalogs.Amenities.Should().HaveCount(19);
+        catalogs.Amenities.Where(a => a.IsSearchFilter).Select(a => a.Slug).Should().Equal(
+            ["dvoriste", "parking", "klima-uredjaj", "nepusacki-prostor", "odvojena-pusacka-zona", "poseban-prostor-za-roditelje", "sto-za-presvlacenje-beba", "prostor-za-dojenje"]);
     }
 
     [Theory]
@@ -58,7 +60,7 @@ public sealed class GetCatalogsTests(IntegrationTestWebAppFactory factory) : Bas
         List<string> districts = [.. catalogs.Cities.Single().Districts.Select(d => d.Name)];
         districts[0].Should().Be("Adice");
         districts.IndexOf("Centar").Should().BeLessThan(districts.IndexOf("Čenej"));
-        catalogs.Amenities.Select(a => a.Slug).Should().StartWith(["parking", "klima-uredjaj", "wi-fi"]);
+        catalogs.Amenities.Select(a => a.Slug).Should().StartWith(["dvoriste", "parking", "klima-uredjaj"]);
     }
 
     [Fact]

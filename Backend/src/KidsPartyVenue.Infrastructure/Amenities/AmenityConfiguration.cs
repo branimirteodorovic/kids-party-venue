@@ -20,6 +20,8 @@ internal sealed class AmenityConfiguration : IEntityTypeConfiguration<Amenity>
         builder.Property(a => a.Slug).HasMaxLength(UrlSlug.MaxLength);
         builder.HasIndex(a => a.Slug).IsUnique();
 
+        builder.Property(a => a.IsSearchFilter).HasDefaultValue(false);
+
         builder.OwnsOne(a => a.Name, name =>
         {
             name.MapLocalizedText("name", LocalizedTextMapping.LookupNameMaxLength);
@@ -37,7 +39,8 @@ internal sealed class AmenityConfiguration : IEntityTypeConfiguration<Amenity>
         {
             Id = row.Guid("id"),
             Slug = row.Text("slug"),
-            SortOrder = row.Int("sort_order")
+            SortOrder = row.Int("sort_order"),
+            IsSearchFilter = row.Bool("is_search_filter")
         }));
     }
 }

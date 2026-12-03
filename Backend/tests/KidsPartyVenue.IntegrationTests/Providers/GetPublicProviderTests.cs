@@ -63,7 +63,7 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
             BringOwnRule.WithFee, 500, null, null, PartyPrivacy.Private, "Javite pri rezervaciji", null, null, null));
         page.VenueAnswers.Should().Be(editable.VenueAnswers);
         page.Questions.Should().Equal(new QuestionResponse("Ima li lifta?", "Da."), new QuestionResponse("Ima li WiFi?", "Ima."));
-        page.Amenities.Select(a => a.Slug).Should().Equal("parking", "klima-uredjaj", "wi-fi");
+        page.Amenities.Select(a => a.Slug).Should().Equal("dvoriste", "parking", "klima-uredjaj");
     }
 
     [Theory]
@@ -133,6 +133,30 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         hiddenProblem.Status.Should().Be(unknownProblem.Status);
         hiddenProblem.Detail.Should().Be(unknownProblem.Detail);
         hiddenProblem.Type.Should().Be(unknownProblem.Type);
+    }
+
+    [Theory]
+    [InlineData("sr", "Nepušački prostor", "Hrana uključena")]
+    [InlineData("en", "Non-smoking", "Food included")]
+    [InlineData("ru", "Для некурящих", "Еда включена")]
+    public async Task GetPublicProvider_ShouldShowTheNewAmenities_InTheRequestLanguage(
+        string acceptLanguage, string nonSmoking, string foodIncluded)
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        List<Guid> amenityIds = await DbContext.Amenities.AsNoTracking()
+            .Where(a => a.Slug == "nepusacki-prostor" || a.Slug == "hrana-ukljucena")
+            .Select(a => a.Id)
+            .ToListAsync();
+        await FillInAsync(providerId, amenityIds);
+        await SetStatusAsync(providerId, ProviderStatus.Published);
+
+        // Act
+        PublicProviderResponse page = await GetPageAsync(await GetSlugAsync(providerId), acceptLanguage);
+
+        // Assert: in sort order, the filter first
+        page.Amenities.Select(a => a.Slug).Should().Equal("nepusacki-prostor", "hrana-ukljucena");
+        page.Amenities.Select(a => a.Name).Should().Equal(nonSmoking, foodIncluded);
     }
 
     [Theory]

@@ -63,8 +63,39 @@ public sealed class LookupSeedTests(IntegrationTestWebAppFactory factory) : Base
         // Assert
         districts.Should().HaveCount(28).And.OnlyContain(d => d.CityId == noviSad.Id);
         districts.Select(d => d.Slug).Should().Contain(["liman", "petrovaradin", "avijaticarsko-naselje"]);
-        amenities.Should().HaveCount(13);
-        amenities.Select(a => a.Slug).Should().StartWith(["parking", "klima-uredjaj", "wi-fi"]);
+        amenities.Should().HaveCount(19);
+        amenities.Select(a => a.Slug).Should().StartWith(["dvoriste", "parking", "klima-uredjaj"]);
+    }
+
+    [Fact]
+    public async Task Amenities_ShouldFlagExactlyTheSearchFilters_AndPutThemFirst()
+    {
+        // Act
+        List<Amenity> amenities = await DbContext.Amenities.AsNoTracking().OrderBy(a => a.SortOrder).ToListAsync();
+
+        // Assert
+        amenities.Where(a => a.IsSearchFilter).Select(a => a.Slug).Should().Equal(
+            ["dvoriste", "parking", "klima-uredjaj", "nepusacki-prostor", "odvojena-pusacka-zona", "poseban-prostor-za-roditelje", "sto-za-presvlacenje-beba", "prostor-za-dojenje"]);
+        amenities.Take(8).Should().OnlyContain(a => a.IsSearchFilter);
+        amenities.Select(a => a.SortOrder).Should().OnlyHaveUniqueItems();
+    }
+
+    [Theory]
+    [InlineData("nepusacki-prostor", "Nepušački prostor", "Non-smoking", "Для некурящих")]
+    [InlineData("odvojena-pusacka-zona", "Odvojena pušačka zona", "Separate smoking area", "Отдельная зона для курения")]
+    [InlineData("poseban-prostor-za-roditelje", "Poseban prostor za roditelje", "Separate room for parents", "Отдельное помещение для родителей")]
+    [InlineData("prostor-za-dojenje", "Prostor za dojenje", "Nursing room", "Комната для кормления")]
+    [InlineData("hrana-ukljucena", "Hrana uključena", "Food included", "Еда включена")]
+    [InlineData("animator-u-ceni", "Animator u ceni", "Animator included", "Аниматор включён в стоимость")]
+    public async Task Amenities_ShouldIncludeTheNewOnes_InThreeLanguages(string slug, string sr, string en, string ru)
+    {
+        // Act
+        Amenity amenity = await DbContext.Amenities.AsNoTracking().SingleAsync(a => a.Slug == slug);
+
+        // Assert
+        amenity.Name.Sr.Should().Be(sr);
+        amenity.Name.En.Should().Be(en);
+        amenity.Name.Ru.Should().Be(ru);
     }
 
     [Fact]

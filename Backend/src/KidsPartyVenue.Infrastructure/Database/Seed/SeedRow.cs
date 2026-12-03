@@ -13,5 +13,7 @@ internal sealed class SeedRow(IReadOnlyDictionary<string, string> values)
 
     public int Int(string column) => int.Parse(values[column], CultureInfo.InvariantCulture);
 
+    public bool Bool(string column) => bool.Parse(values[column]);
+
     public double Double(string column) => double.Parse(values[column], CultureInfo.InvariantCulture);
 }

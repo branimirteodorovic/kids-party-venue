@@ -9,11 +9,13 @@ public sealed class AmenityTests
 {
     private static readonly LocalizedText Name = LocalizedText.Create("Parking", "Parking", "Парковка").Value;
 
-    [Fact]
-    public void Create_ShouldReturnAmenity_WhenInputIsValid()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Create_ShouldReturnAmenity_WhenInputIsValid(bool isSearchFilter)
     {
         // Act
-        Result<Amenity> result = Amenity.Create("parking", Name, 3);
+        Result<Amenity> result = Amenity.Create("parking", Name, 3, isSearchFilter);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -21,6 +23,7 @@ public sealed class AmenityTests
         result.Value.Slug.Should().Be("parking");
         result.Value.Name.Should().Be(Name);
         result.Value.SortOrder.Should().Be(3);
+        result.Value.IsSearchFilter.Should().Be(isSearchFilter);
     }
 
     [Theory]
@@ -31,7 +34,7 @@ public sealed class AmenityTests
     public void Create_ShouldFail_WhenSlugIsInvalid(string? slug)
     {
         // Act
-        Result<Amenity> result = Amenity.Create(slug!, Name, 1);
+        Result<Amenity> result = Amenity.Create(slug!, Name, 1, isSearchFilter: false);
 
         // Assert
         result.Error.Should().Be(AmenityErrors.InvalidSlug);
