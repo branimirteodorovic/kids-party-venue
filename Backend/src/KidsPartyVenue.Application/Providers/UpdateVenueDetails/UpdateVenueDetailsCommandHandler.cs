@@ -32,13 +32,7 @@ internal sealed class UpdateVenueDetailsCommandHandler(
             command.MaxChildren,
             command.MaxAdults,
             command.MinAge,
-            command.MaxAge,
-            command.OutsideCatering,
-            command.OutsideCake,
-            command.FoodService,
-            command.HasOwnAnimator,
-            command.HasOwnPhotographer,
-            command.HasSmokingArea);
+            command.MaxAge);
 
         if (detailsResult.IsFailure)
         {

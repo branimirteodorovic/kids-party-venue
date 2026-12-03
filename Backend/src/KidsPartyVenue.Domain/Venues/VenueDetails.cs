@@ -1,36 +1,20 @@
 namespace KidsPartyVenue.Domain.Venues;
 
 /// <summary>
-/// The facts about a venue that parents filter and decide by: capacity, age range, food rules and what the venue
-/// offers itself. Prices of food, animators and photographers belong to offerings, not here.
+/// How many guests a venue takes and for which ages it is meant, the facts search filters by. The answers to parents'
+/// questions are <see cref="VenueAnswers"/>.
 /// </summary>
 public sealed record VenueDetails
 {
     public const int GuestLimit = 500;
     public const int AgeLimit = 18;
 
-    private VenueDetails(
-        int maxChildren,
-        int? maxAdults,
-        int minAge,
-        int maxAge,
-        OutsideFoodRule outsideCatering,
-        OutsideFoodRule outsideCake,
-        FoodService foodService,
-        bool hasOwnAnimator,
-        bool hasOwnPhotographer,
-        bool hasSmokingArea)
+    private VenueDetails(int maxChildren, int? maxAdults, int minAge, int maxAge)
     {
         MaxChildren = maxChildren;
         MaxAdults = maxAdults;
         MinAge = minAge;
         MaxAge = maxAge;
-        OutsideCatering = outsideCatering;
-        OutsideCake = outsideCake;
-        FoodService = foodService;
-        HasOwnAnimator = hasOwnAnimator;
-        HasOwnPhotographer = hasOwnPhotographer;
-        HasSmokingArea = hasSmokingArea;
     }
 
     public int MaxChildren { get; }
@@ -44,29 +28,7 @@ public sealed record VenueDetails
     /// <summary>In whole years, inclusive; 18 means no upper limit.</summary>
     public int MaxAge { get; }
 
-    public OutsideFoodRule OutsideCatering { get; }
-
-    public OutsideFoodRule OutsideCake { get; }
-
-    public FoodService FoodService { get; }
-
-    public bool HasOwnAnimator { get; }
-
-    public bool HasOwnPhotographer { get; }
-
-    public bool HasSmokingArea { get; }
-
-    public static Result<VenueDetails> Create(
-        int maxChildren,
-        int? maxAdults,
-        int minAge,
-        int maxAge,
-        OutsideFoodRule outsideCatering,
-        OutsideFoodRule outsideCake,
-        FoodService foodService,
-        bool hasOwnAnimator,
-        bool hasOwnPhotographer,
-        bool hasSmokingArea)
+    public static Result<VenueDetails> Create(int maxChildren, int? maxAdults, int minAge, int maxAge)
     {
         if (maxChildren is < 1 or > GuestLimit)
         {
@@ -88,26 +50,6 @@ public sealed record VenueDetails
             return Result.Failure<VenueDetails>(VenueDetailsErrors.InvalidAgeRange);
         }
 
-        if (!Enum.IsDefined(outsideCatering) || !Enum.IsDefined(outsideCake))
-        {
-            return Result.Failure<VenueDetails>(VenueDetailsErrors.UnknownOutsideFoodRule);
-        }
-
-        if (!Enum.IsDefined(foodService))
-        {
-            return Result.Failure<VenueDetails>(VenueDetailsErrors.UnknownFoodService);
-        }
-
-        return new VenueDetails(
-            maxChildren,
-            maxAdults,
-            minAge,
-            maxAge,
-            outsideCatering,
-            outsideCake,
-            foodService,
-            hasOwnAnimator,
-            hasOwnPhotographer,
-            hasSmokingArea);
+        return new VenueDetails(maxChildren, maxAdults, minAge, maxAge);
     }
 }

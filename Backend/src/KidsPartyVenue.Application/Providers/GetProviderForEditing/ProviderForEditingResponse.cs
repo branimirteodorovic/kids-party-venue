@@ -38,6 +38,12 @@ public sealed record ProviderForEditingResponse
     /// <summary>Null until the venue sets them.</summary>
     public VenueDetailsResponse? VenueDetails { get; init; }
 
+    /// <summary>Null while the venue has answered none of parents' questions.</summary>
+    public VenueAnswersResponse? VenueAnswers { get; init; }
+
+    /// <summary>The owner's own questions, in order.</summary>
+    public List<QuestionResponse> Questions { get; init; } = [];
+
     public List<Guid> AmenityIds { get; init; } = [];
 
     public uint Version { get; init; }

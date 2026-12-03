@@ -10,9 +10,7 @@ public sealed class VenueDetailsTests
     public void Create_ShouldReturnDetails_WhenInputIsValid()
     {
         // Act
-        Result<VenueDetails> result = VenueDetails.Create(
-            30, 20, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.AllowedWithFee, FoodService.Included,
-            hasOwnAnimator: true, hasOwnPhotographer: false, hasSmokingArea: true);
+        Result<VenueDetails> result = VenueDetails.Create(30, 20, 3, 10);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -20,12 +18,6 @@ public sealed class VenueDetailsTests
         result.Value.MaxAdults.Should().Be(20);
         result.Value.MinAge.Should().Be(3);
         result.Value.MaxAge.Should().Be(10);
-        result.Value.OutsideCatering.Should().Be(OutsideFoodRule.NotAllowed);
-        result.Value.OutsideCake.Should().Be(OutsideFoodRule.AllowedWithFee);
-        result.Value.FoodService.Should().Be(FoodService.Included);
-        result.Value.HasOwnAnimator.Should().BeTrue();
-        result.Value.HasOwnPhotographer.Should().BeFalse();
-        result.Value.HasSmokingArea.Should().BeTrue();
     }
 
     [Fact]
@@ -124,58 +116,18 @@ public sealed class VenueDetailsTests
     }
 
     [Fact]
-    public void Create_ShouldFail_WhenOutsideCateringRuleIsUnknown()
-    {
-        // Act
-        Result<VenueDetails> result = Create(outsideCatering: (OutsideFoodRule)99);
-
-        // Assert
-        result.Error.Should().Be(VenueDetailsErrors.UnknownOutsideFoodRule);
-    }
-
-    [Fact]
-    public void Create_ShouldFail_WhenOutsideCakeRuleIsUnknown()
-    {
-        // Act
-        Result<VenueDetails> result = Create(outsideCake: (OutsideFoodRule)99);
-
-        // Assert
-        result.Error.Should().Be(VenueDetailsErrors.UnknownOutsideFoodRule);
-    }
-
-    [Fact]
-    public void Create_ShouldFail_WhenFoodServiceIsUnknown()
-    {
-        // Act
-        Result<VenueDetails> result = Create(foodService: (FoodService)99);
-
-        // Assert
-        result.Error.Should().Be(VenueDetailsErrors.UnknownFoodService);
-    }
-
-    [Fact]
     public void Details_ShouldBeEqual_WhenValuesAreEqual()
     {
         // Act
         VenueDetails first = Create().Value;
         VenueDetails second = Create().Value;
-        VenueDetails other = Create(hasSmokingArea: true).Value;
+        VenueDetails other = Create(maxAdults: null).Value;
 
         // Assert
         first.Should().Be(second);
         other.Should().NotBe(first);
     }
 
-    private static Result<VenueDetails> Create(
-        int maxChildren = 30,
-        int? maxAdults = 20,
-        int minAge = 3,
-        int maxAge = 10,
-        OutsideFoodRule outsideCatering = OutsideFoodRule.NotAllowed,
-        OutsideFoodRule outsideCake = OutsideFoodRule.Allowed,
-        FoodService foodService = FoodService.ForPurchase,
-        bool hasSmokingArea = false) =>
-        VenueDetails.Create(
-            maxChildren, maxAdults, minAge, maxAge, outsideCatering, outsideCake, foodService,
-            hasOwnAnimator: false, hasOwnPhotographer: false, hasSmokingArea);
+    private static Result<VenueDetails> Create(int maxChildren = 30, int? maxAdults = 20, int minAge = 3, int maxAge = 10) =>
+        VenueDetails.Create(maxChildren, maxAdults, minAge, maxAge);
 }

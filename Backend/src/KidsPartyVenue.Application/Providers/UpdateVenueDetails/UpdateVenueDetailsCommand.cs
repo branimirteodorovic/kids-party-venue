@@ -1,5 +1,4 @@
 using KidsPartyVenue.Application.Messaging;
-using KidsPartyVenue.Domain.Venues;
 
 namespace KidsPartyVenue.Application.Providers.UpdateVenueDetails;
 
@@ -10,10 +9,4 @@ public sealed record UpdateVenueDetailsCommand(
     int? MaxAdults,
     int MinAge,
     int MaxAge,
-    OutsideFoodRule OutsideCatering,
-    OutsideFoodRule OutsideCake,
-    FoodService FoodService,
-    bool HasOwnAnimator,
-    bool HasOwnPhotographer,
-    bool HasSmokingArea,
     uint Version) : ICommand<ProviderVersionResponse>;

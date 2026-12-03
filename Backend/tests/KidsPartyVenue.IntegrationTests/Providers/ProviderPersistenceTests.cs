@@ -311,8 +311,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         // Arrange
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
         VenueDetails details = VenueDetails.Create(
-            30, maxAdults, 3, 10, OutsideFoodRule.AllowedWithFee, OutsideFoodRule.Allowed, FoodService.Included,
-            hasOwnAnimator: true, hasOwnPhotographer: true, hasSmokingArea: false).Value;
+            30, maxAdults, 3, 10).Value;
         provider.ChangeVenueDetails(details, DateTime.UtcNow);
 
         // Act
@@ -348,15 +347,13 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         {
             provider.ChangeVenueDetails(
                 VenueDetails.Create(
-                    20, null, 2, 8, OutsideFoodRule.Allowed, OutsideFoodRule.Allowed, FoodService.None,
-                    hasOwnAnimator: false, hasOwnPhotographer: false, hasSmokingArea: true).Value,
+                    20, null, 2, 8).Value,
                 DateTime.UtcNow);
         }
 
         await SaveAsync(provider);
         VenueDetails details = VenueDetails.Create(
-            40, 30, 4, 12, OutsideFoodRule.NotAllowed, OutsideFoodRule.AllowedWithFee, FoodService.ForPurchase,
-            hasOwnAnimator: true, hasOwnPhotographer: false, hasSmokingArea: false).Value;
+            40, 30, 4, 12).Value;
 
         // Act: load tracked in a new scope and replace the details, as the 1.9 command will
         using (IServiceScope scope = _factory.Services.CreateScope())
@@ -373,12 +370,10 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     }
 
     [Theory]
-    [InlineData(null, 3, "Included", true)]
-    [InlineData(30, null, "Included", true)]
-    [InlineData(30, 3, null, true)]
-    [InlineData(30, 3, "Included", null)]
-    public async Task VenueDetails_ShouldBeRejected_WhenTheyAreIncomplete(
-        int? maxChildren, int? minAge, string? foodService, bool? hasSmokingArea)
+    [InlineData(null, 3, 10)]
+    [InlineData(30, null, 10)]
+    [InlineData(30, 3, null)]
+    public async Task VenueDetails_ShouldBeRejected_WhenTheyAreIncomplete(int? maxChildren, int? minAge, int? maxAge)
     {
         // Arrange
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
@@ -386,7 +381,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
 
         // Act
         Func<Task> act = () => UpdateVenueDetailsAsync(
-            provider.Id, maxChildren: maxChildren, minAge: minAge, foodService: foodService, hasSmokingArea: hasSmokingArea);
+            provider.Id, maxChildren: maxChildren, minAge: minAge, maxAge: maxAge);
 
         // Assert
         PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
@@ -423,6 +418,122 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         // Assert
         PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
         error.ConstraintName.Should().Be("ck_providers_venue_details_category");
+    }
+
+    [Fact]
+    public async Task VenueAnswers_ShouldBeStored_WhenTheyAreSet()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        VenueAnswers answers = VenueAnswers.Create(
+            BringOwnRule.WithFee, 500, BringOwnRule.WithFee, null, PartyPrivacy.Private, "Javite pri rezervaciji",
+            cardPayment: true, "Doplata 700 din po detetu", BringOwnRule.NotAllowed).Value;
+        provider.ChangeVenueAnswers(answers, [new QuestionAndAnswer("Ima li lifta?", "Da.")], DateTime.UtcNow);
+
+        // Act
+        await SaveAsync(provider);
+
+        // Assert
+        Provider saved = await DbContext.Providers.AsNoTracking().SingleAsync(p => p.Id == provider.Id);
+        saved.VenueAnswers.Should().Be(answers);
+        saved.Questions.Select(q => (q.Position, q.Question, q.Answer)).Should().Equal((0, "Ima li lifta?", "Da."));
+    }
+
+    [Fact]
+    public async Task VenueAnswers_ShouldBeNull_WhenNoneAreSet()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+
+        // Act
+        await SaveAsync(provider);
+
+        // Assert
+        Provider saved = await DbContext.Providers.AsNoTracking().SingleAsync(p => p.Id == provider.Id);
+        saved.VenueAnswers.Should().BeNull();
+        saved.Questions.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(0)]
+    public async Task ChangeVenueAnswers_ShouldReplaceQuestions_WhenProviderIsLoadedFromDatabase(int count)
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        provider.ChangeVenueAnswers(
+            VenueAnswers.Create(BringOwnRule.Free, null, null, null, null, null, true, null, null).Value,
+            [new QuestionAndAnswer("Prvo?", "Da."), new QuestionAndAnswer("Drugo?", "Ne.")],
+            DateTime.UtcNow);
+        await SaveAsync(provider);
+        List<QuestionAndAnswer> questions = Enumerable.Range(0, count)
+            .Select(i => new QuestionAndAnswer($"Pitanje {i}?", $"Odgovor {i}."))
+            .ToList();
+        VenueAnswers empty = VenueAnswers.Create(null, null, null, null, null, null, null, null, null).Value;
+
+        // Act: load tracked in a new scope and replace everything, as the command does
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            IProviderRepository repository = scope.ServiceProvider.GetRequiredService<IProviderRepository>();
+            Provider loaded = (await repository.GetByIdAsync(provider.Id, CancellationToken.None))!;
+            loaded.ChangeVenueAnswers(empty, questions, DateTime.UtcNow).IsSuccess.Should().BeTrue();
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        // Assert
+        Provider saved = await DbContext.Providers.AsNoTracking().SingleAsync(p => p.Id == provider.Id);
+        saved.VenueAnswers.Should().BeNull();
+        saved.Questions.OrderBy(q => q.Position).Select(q => (q.Question, q.Answer))
+            .Should().Equal(questions.Select(q => (q.Question, q.Answer)));
+    }
+
+    [Theory]
+    [InlineData("WithFee", null)]
+    [InlineData("Free", 500)]
+    [InlineData(null, 500)]
+    public async Task VenueAnswers_ShouldBeRejected_WhenCakeFeeDoesNotMatchTheAnswer(string? ownCake, int? ownCakeFee)
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        await SaveAsync(provider);
+
+        // Act
+        Func<Task> act = () => UpdateVenueAnswersAsync(provider.Id, ownCake, ownCakeFee);
+
+        // Assert
+        PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
+        error.ConstraintName.Should().Be("ck_providers_venue_cake_fee");
+    }
+
+    [Fact]
+    public async Task VenueAnswers_ShouldBeRejected_WhenFoodFeeIsSetWithoutWithFee()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        await SaveAsync(provider);
+
+        // Act
+        Func<Task> act = () => UpdateVenueAnswersAsync(provider.Id, null, null, "Free", 300);
+
+        // Assert
+        PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
+        error.ConstraintName.Should().Be("ck_providers_venue_food_fee");
+    }
+
+    [Fact]
+    public async Task VenueAnswers_ShouldBeRejected_WhenProviderIsNotAVenue()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug(), category: ProviderCategory.Catering);
+        await SaveAsync(provider);
+
+        // Act
+        Func<Task> act = () => UpdateVenueAnswersAsync(provider.Id, "Free", null);
+
+        // Assert
+        PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
+        error.ConstraintName.Should().Be("ck_providers_venue_answers_category");
     }
 
     [Fact]
@@ -712,8 +823,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
             PhoneNumber.Create("063 123 4567").Value, requiresModeration: false, utcNow).IsSuccess.Should().BeTrue();
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, utcNow);
         provider.ChangeVenueDetails(
-            VenueDetails.Create(30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.Allowed, FoodService.Included,
-                hasOwnAnimator: false, hasOwnPhotographer: false, hasSmokingArea: false).Value, utcNow);
+            VenueDetails.Create(30, null, 3, 10).Value, utcNow);
         provider.SubmitForReview(utcNow).IsSuccess.Should().BeTrue();
         provider.RequestChanges("Dodajte opis", utcNow).IsSuccess.Should().BeTrue();
         provider.Suspend("Provera", utcNow).IsSuccess.Should().BeTrue();
@@ -802,9 +912,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         Guid id,
         int? maxChildren = 30,
         int? minAge = 3,
-        int? maxAge = 10,
-        string? foodService = "Included",
-        bool? hasSmokingArea = false)
+        int? maxAge = 10)
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         KidsPartyVenueDbContext context = scope.ServiceProvider.GetRequiredService<KidsPartyVenueDbContext>();
@@ -814,13 +922,24 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
             SET venue_max_children = {maxChildren},
                 venue_max_adults = {(int?)null},
                 venue_min_age = {minAge},
-                venue_max_age = {maxAge},
-                venue_outside_catering = {"Allowed"},
-                venue_outside_cake = {"NotAllowed"},
-                venue_food_service = {foodService},
-                venue_has_own_animator = {false},
-                venue_has_own_photographer = {false},
-                venue_has_smoking_area = {hasSmokingArea}
+                venue_max_age = {maxAge}
+            WHERE id = {id}
+            """);
+    }
+
+    // Written past the domain rules, so only the check constraints can stop it
+    private async Task UpdateVenueAnswersAsync(
+        Guid id, string? ownCake, int? ownCakeFee, string? ownFoodAndDrinks = null, int? ownFoodAndDrinksFee = null)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        KidsPartyVenueDbContext context = scope.ServiceProvider.GetRequiredService<KidsPartyVenueDbContext>();
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE providers
+            SET venue_own_cake = {ownCake},
+                venue_own_cake_fee = {ownCakeFee},
+                venue_own_food_and_drinks = {ownFoodAndDrinks},
+                venue_own_food_and_drinks_fee = {ownFoodAndDrinksFee}
             WHERE id = {id}
             """);
     }

@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using FluentValidation.Results;
 using KidsPartyVenue.Application.Providers.UpdateVenueDetails;
-using KidsPartyVenue.Domain.Venues;
 
 namespace KidsPartyVenue.UnitTests.Providers;
 
@@ -30,6 +29,5 @@ public sealed class UpdateVenueDetailsCommandValidatorTests
     }
 
     private static UpdateVenueDetailsCommand Command(Guid providerId) =>
-        new(providerId, 30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.Allowed, FoodService.ForPurchase,
-            HasOwnAnimator: true, HasOwnPhotographer: false, HasSmokingArea: false, Version: 1);
+        new(providerId, 30, null, 3, 10, Version: 1);
 }

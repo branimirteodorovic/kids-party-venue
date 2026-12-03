@@ -180,8 +180,44 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         JsonObject changes = Parse((await GetEntriesAsync(providerId)).Last());
         changes["venueDetails.maxChildren"]!["old"].Should().BeNull();
         changes["venueDetails.maxChildren"]!["new"]!.GetValue<int>().Should().Be(30);
-        New(changes, "venueDetails.foodService").Should().Be("Included");
-        changes["venueDetails.hasOwnAnimator"]!["new"]!.GetValue<bool>().Should().BeTrue();
+        changes["venueDetails.maxAge"]!["new"]!.GetValue<int>().Should().Be(10);
+    }
+
+    [Fact]
+    public async Task UpdateVenueAnswers_ShouldRecordAnswersAndQuestions()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        var first = new { question = "Prvo?", answer = "Da." };
+        var second = new { question = "Drugo?", answer = "Ne." };
+
+        // Act
+        uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "venue-answers", new
+        {
+            ownCake = "WithFee",
+            ownCakeFee = 500,
+            questions = new[] { first, second },
+            (await GetAsAdminAsync(providerId)).Version
+        }));
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "venue-answers", new
+        {
+            ownCake = "Free",
+            questions = new[] { second },
+            version
+        }));
+
+        // Assert
+        List<AuditEntry> entries = await GetEntriesAsync(providerId);
+        JsonObject set = Parse(entries[^2]);
+        New(set, "venueAnswers.ownCake").Should().Be("WithFee");
+        set["venueAnswers.ownCakeFee"]!["new"]!.GetValue<int>().Should().Be(500);
+        set["questions"]!["added"]!.AsArray().Select(n => n!["question"]!.GetValue<string>()).Should().Equal("Prvo?", "Drugo?");
+        JsonObject replaced = Parse(entries[^1]);
+        New(replaced, "venueAnswers.ownCake").Should().Be("Free");
+        replaced["venueAnswers.ownCakeFee"]!["old"]!.GetValue<int>().Should().Be(500);
+        replaced["questions"]!["removed"]!.AsArray().Select(n => n!["question"]!.GetValue<string>())
+            .Should().BeEquivalentTo("Prvo?", "Drugo?");
+        replaced["questions"]!["added"]!.AsArray().Select(n => n!["question"]!.GetValue<string>()).Should().Equal("Drugo?");
     }
 
     [Fact]
@@ -473,12 +509,6 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         maxChildren = 30,
         minAge = 3,
         maxAge = 10,
-        outsideCatering = OutsideFoodRule.NotAllowed,
-        outsideCake = OutsideFoodRule.Allowed,
-        foodService = FoodService.Included,
-        hasOwnAnimator = true,
-        hasOwnPhotographer = false,
-        hasSmokingArea = false,
         version
     };
 

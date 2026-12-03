@@ -136,6 +136,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     [InlineData("venue-details")]
     [InlineData("booking-policy")]
     [InlineData("amenities")]
+    [InlineData("venue-answers")]
     public async Task Update_ShouldReturnConflict_WhileProfileIsPendingReview(string section)
     {
         // Arrange
@@ -435,6 +436,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
             "venue-details" => Details(current.Version),
             "booking-policy" => Policy(current.Version),
             "amenities" => new { amenityIds = new List<Guid>(), current.Version },
+            "venue-answers" => new { ownCake = "Free", questions = new List<object>(), current.Version },
             _ => throw new ArgumentOutOfRangeException(nameof(section))
         };
 
@@ -443,12 +445,6 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
         maxChildren = 30,
         minAge = 3,
         maxAge = 10,
-        outsideCatering = OutsideFoodRule.NotAllowed,
-        outsideCake = OutsideFoodRule.Allowed,
-        foodService = FoodService.Included,
-        hasOwnAnimator = true,
-        hasOwnPhotographer = false,
-        hasSmokingArea = false,
         version
     };
 

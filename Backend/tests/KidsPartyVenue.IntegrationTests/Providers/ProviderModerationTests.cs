@@ -235,12 +235,6 @@ public sealed class ProviderModerationTests(IntegrationTestWebAppFactory factory
         maxChildren = 30,
         minAge = 3,
         maxAge = 10,
-        outsideCatering = OutsideFoodRule.NotAllowed,
-        outsideCake = OutsideFoodRule.Allowed,
-        foodService = FoodService.Included,
-        hasOwnAnimator = true,
-        hasOwnPhotographer = false,
-        hasSmokingArea = false,
         version
     };
 

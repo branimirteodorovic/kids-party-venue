@@ -25,6 +25,7 @@ using KidsPartyVenue.Infrastructure.Localization;
 using KidsPartyVenue.Infrastructure.Providers;
 using KidsPartyVenue.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -60,7 +61,9 @@ public static class InfrastructureConfiguration
                     npgsqlDataSource,
                     npgsqlOptions => npgsqlOptions.UseNetTopologySuite())
                 .UseSnakeCaseNamingConvention()
-                .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>()));
+                .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>())
+                // VenueAnswers has only optional values, and a row with none of them set reading back as null is intended
+                .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.OptionalDependentWithoutIdentifyingPropertyWarning)));
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<KidsPartyVenueDbContext>());
         services.AddScoped<IUserContext, UserContext>();

@@ -59,6 +59,10 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         page.IsClaimed.Should().BeFalse();
         page.BookingPolicy.Should().Be(new BookingPolicyResponse(DepositType.Percentage, 20m, 3, 7));
         page.VenueDetails.Should().Be(editable.VenueDetails);
+        page.VenueAnswers.Should().Be(new VenueAnswersResponse(
+            BringOwnRule.WithFee, 500, null, null, PartyPrivacy.Private, "Javite pri rezervaciji", null, null, null));
+        page.VenueAnswers.Should().Be(editable.VenueAnswers);
+        page.Questions.Should().Equal(new QuestionResponse("Ima li lifta?", "Da."), new QuestionResponse("Ima li WiFi?", "Ima."));
         page.Amenities.Select(a => a.Slug).Should().Equal("parking", "klima-uredjaj", "wi-fi");
     }
 
@@ -168,6 +172,8 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         // Assert
         page.BookingPolicy.Should().BeNull();
         page.VenueDetails.Should().BeNull();
+        page.VenueAnswers.Should().BeNull();
+        page.Questions.Should().BeEmpty();
         page.Amenities.Should().BeEmpty();
     }
 
@@ -311,7 +317,16 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "venue-details", VenueDetails(current.Version)));
         version = await ReadVersionAsync(await PutAsAdminAsync(
             providerId, "booking-policy", new BookingPolicyRequest(DepositType.Percentage, 20m, 3, 7, version)));
-        await ReadVersionAsync(await PutAsAdminAsync(providerId, "amenities", new AmenitiesRequest(amenityIds, version)));
+        version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "amenities", new AmenitiesRequest(amenityIds, version)));
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "venue-answers", new
+        {
+            ownCake = "WithFee",
+            ownCakeFee = 500,
+            party = "Private",
+            allergies = "Javite pri rezervaciji",
+            questions = new[] { new { question = "Ima li lifta?", answer = "Da." }, new { question = "Ima li WiFi?", answer = "Ima." } },
+            version
+        }));
     }
 
     // Set directly, so these tests stay about visibility; ProviderReviewWorkflowTests publishes through the API
@@ -353,8 +368,7 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
     }
 
     private static VenueDetailsRequest VenueDetails(uint version) =>
-        new(30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.AllowedWithFee, FoodService.Included,
-            HasOwnAnimator: true, HasOwnPhotographer: false, HasSmokingArea: true, version);
+        new(30, null, 3, 10, version);
 
     private sealed record BasicInfoRequest(
         string Name,
@@ -372,12 +386,6 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         int? MaxAdults,
         int MinAge,
         int MaxAge,
-        OutsideFoodRule OutsideCatering,
-        OutsideFoodRule OutsideCake,
-        FoodService FoodService,
-        bool HasOwnAnimator,
-        bool HasOwnPhotographer,
-        bool HasSmokingArea,
         uint Version);
 
     private sealed record BookingPolicyRequest(

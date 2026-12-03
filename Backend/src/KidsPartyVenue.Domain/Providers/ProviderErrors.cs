@@ -18,6 +18,9 @@ public static class ProviderErrors
     public static readonly Error DistrictRequired = Error.Validation("Providers.DistrictRequired", "A district is required in a city that has districts");
     public static readonly Error LocationOutsideSerbia = Error.Validation("Providers.LocationOutsideSerbia", "Location must be in Serbia");
     public static readonly Error VenueDetailsNotForCategory = Error.Validation("Providers.VenueDetailsNotForCategory", "Only venues have venue details");
+    public static readonly Error VenueAnswersNotForCategory = Error.Validation("Providers.VenueAnswersNotForCategory", "Only venues answer parents' questions");
+    public static readonly Error TooManyQuestions = Error.Validation("Providers.TooManyQuestions", $"At most {ProviderQuestion.MaxCount} questions of your own can be added");
+    public static readonly Error InvalidQuestion = Error.Validation("Providers.InvalidQuestion", $"Each question needs a question of at most {ProviderQuestion.QuestionMaxLength} characters and an answer of at most {ProviderQuestion.AnswerMaxLength}");
     public static readonly Error AmenitiesNotForCategory = Error.Validation("Providers.AmenitiesNotForCategory", "Only venues have amenities");
     public static readonly Error UnknownMemberRole = Error.Validation("Providers.UnknownMemberRole", "Member role is not supported");
     public static readonly Error AlreadyMember = Error.Conflict("Providers.AlreadyMember", "The user is already a member of the provider");

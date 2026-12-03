@@ -355,6 +355,167 @@ public sealed class ProviderTests
     }
 
     [Fact]
+    public void Create_ShouldLeaveVenueAnswersAndQuestionsEmpty()
+    {
+        // Act
+        Result<Provider> result = Create();
+
+        // Assert
+        result.Value.VenueAnswers.Should().BeNull();
+        result.Value.Questions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeVenueAnswers_ShouldSetAnswersQuestionsAndUpdatedAt_WhenProviderIsAVenue()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        VenueAnswers answers = CreateVenueAnswers();
+        DateTime later = UtcNow.AddMinutes(5);
+
+        // Act
+        Result result = provider.ChangeVenueAnswers(
+            answers, [new QuestionAndAnswer("  Ima li lifta? ", " Da. "), new QuestionAndAnswer("Ima li WiFi?", "Ima.")], later);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.VenueAnswers.Should().Be(answers);
+        provider.Questions.Select(q => (q.Position, q.Question, q.Answer))
+            .Should().Equal((0, "Ima li lifta?", "Da."), (1, "Ima li WiFi?", "Ima."));
+        provider.UpdatedAtUtc.Should().Be(later);
+    }
+
+    [Fact]
+    public void ChangeVenueAnswers_ShouldStoreNull_WhenNothingIsAnswered()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        provider.ChangeVenueAnswers(CreateVenueAnswers(), [], UtcNow);
+        VenueAnswers empty = VenueAnswers.Create(null, null, null, null, null, " ", null, "", null).Value;
+
+        // Act
+        Result result = provider.ChangeVenueAnswers(empty, [], UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.VenueAnswers.Should().BeNull();
+    }
+
+    [Fact]
+    public void ChangeVenueAnswers_ShouldUpdateInPlaceAndDropTheRest_WhenQuestionsAreReplaced()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        provider.ChangeVenueAnswers(
+            CreateVenueAnswers(),
+            [new QuestionAndAnswer("Prvo?", "Da."), new QuestionAndAnswer("Drugo?", "Ne."), new QuestionAndAnswer("Treće?", "Možda.")],
+            UtcNow);
+        ProviderQuestion first = provider.Questions.First();
+
+        // Act
+        Result result = provider.ChangeVenueAnswers(
+            CreateVenueAnswers(), [new QuestionAndAnswer("Drugo?", "Ne."), new QuestionAndAnswer("Prvo?", "Da.")], UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Questions.Select(q => (q.Position, q.Question)).Should().Equal((0, "Drugo?"), (1, "Prvo?"));
+        provider.Questions.First().Should().BeSameAs(first);
+    }
+
+    [Fact]
+    public void ChangeVenueAnswers_ShouldAcceptQuestions_AtTheirLimits()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        List<QuestionAndAnswer> questions = Enumerable.Range(0, ProviderQuestion.MaxCount)
+            .Select(_ => new QuestionAndAnswer(
+                new string('q', ProviderQuestion.QuestionMaxLength), new string('a', ProviderQuestion.AnswerMaxLength)))
+            .ToList();
+
+        // Act
+        Result result = provider.ChangeVenueAnswers(CreateVenueAnswers(), questions, UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Questions.Should().HaveCount(ProviderQuestion.MaxCount);
+    }
+
+    [Fact]
+    public void ChangeVenueAnswers_ShouldFail_WhenThereAreTooManyQuestions()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        List<QuestionAndAnswer> questions = Enumerable.Range(0, ProviderQuestion.MaxCount + 1)
+            .Select(i => new QuestionAndAnswer($"Pitanje {i}?", "Da."))
+            .ToList();
+
+        // Act
+        Result result = provider.ChangeVenueAnswers(CreateVenueAnswers(), questions, UtcNow.AddMinutes(5));
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.TooManyQuestions);
+        provider.VenueAnswers.Should().BeNull();
+        provider.Questions.Should().BeEmpty();
+        provider.UpdatedAtUtc.Should().Be(UtcNow);
+    }
+
+    [Theory]
+    [InlineData("", "Da.")]
+    [InlineData("Pitanje?", "  ")]
+    [InlineData(null, "Da.")]
+    [InlineData("Pitanje?", null)]
+    [InlineData("long", "Da.")]
+    [InlineData("Pitanje?", "long")]
+    public void ChangeVenueAnswers_ShouldFail_WhenAQuestionIsInvalid(string? question, string? answer)
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        string? text = question == "long" ? new string('q', ProviderQuestion.QuestionMaxLength + 1) : question;
+        string? reply = answer == "long" ? new string('a', ProviderQuestion.AnswerMaxLength + 1) : answer;
+
+        // Act
+        Result result = provider.ChangeVenueAnswers(CreateVenueAnswers(), [new QuestionAndAnswer(text!, reply!)], UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.InvalidQuestion);
+        provider.VenueAnswers.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(ProviderCategory.Catering)]
+    [InlineData(ProviderCategory.Cakes)]
+    public void ChangeVenueAnswers_ShouldFail_WhenProviderIsNotAVenue(ProviderCategory category)
+    {
+        // Arrange
+        Provider provider = Create(category: category).Value;
+
+        // Act
+        Result result = provider.ChangeVenueAnswers(
+            CreateVenueAnswers(), [new QuestionAndAnswer("Pitanje?", "Da.")], UtcNow.AddMinutes(5));
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.VenueAnswersNotForCategory);
+        provider.VenueAnswers.Should().BeNull();
+        provider.Questions.Should().BeEmpty();
+        provider.UpdatedAtUtc.Should().Be(UtcNow);
+    }
+
+    [Fact]
+    public void ChangeVenueAnswers_ShouldThrow_WhenAnswersOrQuestionsAreNull()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+
+        // Act
+        Action withoutAnswers = () => provider.ChangeVenueAnswers(null!, [], UtcNow);
+        Action withoutQuestions = () => provider.ChangeVenueAnswers(CreateVenueAnswers(), null!, UtcNow);
+
+        // Assert
+        withoutAnswers.Should().Throw<ArgumentNullException>();
+        withoutQuestions.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void Create_ShouldLeaveAmenitiesEmpty()
     {
         // Act
@@ -585,9 +746,11 @@ public sealed class ProviderTests
         Amenity.Create(slug, LocalizedText.Create(slug).Value, 1).Value;
 
     private static VenueDetails CreateVenueDetails() =>
-        VenueDetails.Create(
-            30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.Allowed, FoodService.ForPurchase,
-            hasOwnAnimator: true, hasOwnPhotographer: false, hasSmokingArea: false).Value;
+        VenueDetails.Create(30, null, 3, 10).Value;
+
+    private static VenueAnswers CreateVenueAnswers() =>
+        VenueAnswers.Create(
+            BringOwnRule.WithFee, 500, BringOwnRule.Free, null, PartyPrivacy.Private, "Javite nam", true, null, null).Value;
 
     private static Result<Provider> Create(
         string? slug = "igraonica-zeka",

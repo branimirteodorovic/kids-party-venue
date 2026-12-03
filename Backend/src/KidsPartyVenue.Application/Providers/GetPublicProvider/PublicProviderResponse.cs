@@ -21,5 +21,11 @@ public sealed record PublicProviderResponse
     public bool IsClaimed { get; init; }
     public BookingPolicyResponse? BookingPolicy { get; init; }
     public VenueDetailsResponse? VenueDetails { get; init; }
+
+    /// <summary>Null while the venue has answered none of parents' questions.</summary>
+    public VenueAnswersResponse? VenueAnswers { get; init; }
+
+    /// <summary>The owner's own questions, in order.</summary>
+    public List<QuestionResponse> Questions { get; init; } = [];
     public List<PublicAmenityResponse> Amenities { get; init; } = [];
 }

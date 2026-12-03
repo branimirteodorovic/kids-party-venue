@@ -1549,17 +1549,23 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                     b.ToTable("providers", null, t =>
                         {
-                            t.HasCheckConstraint("ck_providers_booking_deposit", "booking_deposit_type IS NULL\nOR (booking_deposit_type = 'None' AND booking_deposit_value IS NULL AND booking_deposit_due_days IS NULL)\nOR (booking_deposit_type IN ('Percentage', 'FixedAmount')\n    AND booking_deposit_value IS NOT NULL AND booking_deposit_due_days IS NOT NULL)");
+                            t.HasCheckConstraint("ck_providers_booking_deposit", "booking_deposit_type IS NULL\r\nOR (booking_deposit_type = 'None' AND booking_deposit_value IS NULL AND booking_deposit_due_days IS NULL)\r\nOR (booking_deposit_type IN ('Percentage', 'FixedAmount')\r\n    AND booking_deposit_value IS NOT NULL AND booking_deposit_due_days IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_providers_booking_policy_complete", "(booking_deposit_type IS NULL AND booking_deposit_value IS NULL\n    AND booking_deposit_due_days IS NULL AND booking_final_child_count_days IS NULL)\nOR (booking_deposit_type IS NOT NULL AND booking_final_child_count_days IS NOT NULL)");
+                            t.HasCheckConstraint("ck_providers_booking_policy_complete", "(booking_deposit_type IS NULL AND booking_deposit_value IS NULL\r\n    AND booking_deposit_due_days IS NULL AND booking_final_child_count_days IS NULL)\r\nOR (booking_deposit_type IS NOT NULL AND booking_final_child_count_days IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_providers_suspension", "(suspended_at_utc IS NULL) = (suspension_reason IS NULL)");
 
                             t.HasCheckConstraint("ck_providers_venue_age_range", "venue_min_age <= venue_max_age");
 
+                            t.HasCheckConstraint("ck_providers_venue_answers_category", "category = 'Venue'\r\nOR (venue_own_cake IS NULL AND venue_own_food_and_drinks IS NULL AND venue_party IS NULL\r\n    AND venue_allergies IS NULL AND venue_card_payment IS NULL AND venue_extra_children IS NULL\r\n    AND venue_own_animator IS NULL)");
+
+                            t.HasCheckConstraint("ck_providers_venue_cake_fee", "(venue_own_cake_fee IS NOT NULL) = (venue_own_cake IS NOT DISTINCT FROM 'WithFee')");
+
                             t.HasCheckConstraint("ck_providers_venue_details_category", "category = 'Venue' OR venue_max_children IS NULL");
 
-                            t.HasCheckConstraint("ck_providers_venue_details_complete", "(venue_max_children IS NULL AND venue_max_adults IS NULL AND venue_min_age IS NULL\n    AND venue_max_age IS NULL AND venue_outside_catering IS NULL AND venue_outside_cake IS NULL\n    AND venue_food_service IS NULL AND venue_has_own_animator IS NULL\n    AND venue_has_own_photographer IS NULL AND venue_has_smoking_area IS NULL)\nOR (venue_max_children IS NOT NULL AND venue_min_age IS NOT NULL AND venue_max_age IS NOT NULL\n    AND venue_outside_catering IS NOT NULL AND venue_outside_cake IS NOT NULL\n    AND venue_food_service IS NOT NULL AND venue_has_own_animator IS NOT NULL\n    AND venue_has_own_photographer IS NOT NULL AND venue_has_smoking_area IS NOT NULL)");
+                            t.HasCheckConstraint("ck_providers_venue_details_complete", "(venue_max_children IS NULL AND venue_max_adults IS NULL AND venue_min_age IS NULL AND venue_max_age IS NULL)\r\nOR (venue_max_children IS NOT NULL AND venue_min_age IS NOT NULL AND venue_max_age IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_providers_venue_food_fee", "venue_own_food_and_drinks_fee IS NULL OR venue_own_food_and_drinks = 'WithFee'");
                         });
 
                     b.HasAnnotation("Auditing:Audited", true);
@@ -1611,6 +1617,34 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_provider_members_user_id");
 
                     b.ToTable("provider_members", (string)null);
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderQuestion", b =>
+                {
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("answer");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("question");
+
+                    b.HasKey("ProviderId", "Position")
+                        .HasName("pk_provider_questions");
+
+                    b.ToTable("provider_questions", (string)null);
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Domain.Users.UserProfile", b =>
@@ -3553,29 +3587,68 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                                 .HasConstraintName("fk_providers_providers_id");
                         });
 
-                    b.OwnsOne("KidsPartyVenue.Domain.Venues.VenueDetails", "VenueDetails", b1 =>
+                    b.OwnsOne("KidsPartyVenue.Domain.Venues.VenueAnswers", "VenueAnswers", b1 =>
                         {
                             b1.Property<Guid>("ProviderId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
-                            b1.Property<string>("FoodService")
-                                .IsRequired()
+                            b1.Property<string>("Allergies")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("venue_allergies");
+
+                            b1.Property<bool?>("CardPayment")
+                                .HasColumnType("boolean")
+                                .HasColumnName("venue_card_payment");
+
+                            b1.Property<string>("ExtraChildren")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("venue_extra_children");
+
+                            b1.Property<string>("OwnAnimator")
                                 .HasMaxLength(20)
                                 .HasColumnType("character varying(20)")
-                                .HasColumnName("venue_food_service");
+                                .HasColumnName("venue_own_animator");
 
-                            b1.Property<bool>("HasOwnAnimator")
-                                .HasColumnType("boolean")
-                                .HasColumnName("venue_has_own_animator");
+                            b1.Property<string>("OwnCake")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("venue_own_cake");
 
-                            b1.Property<bool>("HasOwnPhotographer")
-                                .HasColumnType("boolean")
-                                .HasColumnName("venue_has_own_photographer");
+                            b1.Property<int?>("OwnCakeFee")
+                                .HasColumnType("integer")
+                                .HasColumnName("venue_own_cake_fee");
 
-                            b1.Property<bool>("HasSmokingArea")
-                                .HasColumnType("boolean")
-                                .HasColumnName("venue_has_smoking_area");
+                            b1.Property<string>("OwnFoodAndDrinks")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("venue_own_food_and_drinks");
+
+                            b1.Property<int?>("OwnFoodAndDrinksFee")
+                                .HasColumnType("integer")
+                                .HasColumnName("venue_own_food_and_drinks_fee");
+
+                            b1.Property<string>("Party")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("venue_party");
+
+                            b1.HasKey("ProviderId");
+
+                            b1.ToTable("providers");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProviderId")
+                                .HasConstraintName("fk_providers_providers_id");
+                        });
+
+                    b.OwnsOne("KidsPartyVenue.Domain.Venues.VenueDetails", "VenueDetails", b1 =>
+                        {
+                            b1.Property<Guid>("ProviderId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
 
                             b1.Property<int?>("MaxAdults")
                                 .HasColumnType("integer")
@@ -3593,18 +3666,6 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("venue_min_age");
 
-                            b1.Property<string>("OutsideCake")
-                                .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("character varying(20)")
-                                .HasColumnName("venue_outside_cake");
-
-                            b1.Property<string>("OutsideCatering")
-                                .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("character varying(20)")
-                                .HasColumnName("venue_outside_catering");
-
                             b1.HasKey("ProviderId");
 
                             b1.ToTable("providers");
@@ -3615,6 +3676,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         });
 
                     b.Navigation("BookingPolicy");
+
+                    b.Navigation("VenueAnswers");
 
                     b.Navigation("VenueDetails");
                 });
@@ -3651,6 +3714,16 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_provider_members_users_user_id");
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderQuestion", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Providers.Provider", null)
+                        .WithMany("Questions")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_provider_questions_providers_provider_id");
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Domain.Users.UserProfile", b =>
@@ -3740,6 +3813,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.Navigation("Amenities");
 
                     b.Navigation("Members");
+
+                    b.Navigation("Questions");
                 });
 #pragma warning restore 612, 618
         }

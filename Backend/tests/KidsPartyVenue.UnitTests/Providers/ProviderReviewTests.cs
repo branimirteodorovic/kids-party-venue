@@ -249,12 +249,16 @@ public sealed class ProviderReviewTests
         Result policy = provider.ChangeBookingPolicy(Policy, Later);
         Result details = provider.ChangeVenueDetails(CreateVenueDetails(), Later);
         Result amenities = provider.ChangeAmenities([], Later);
+        Result answers = provider.ChangeVenueAnswers(
+            VenueAnswers.Create(BringOwnRule.Free, null, null, null, null, null, null, null, null).Value, [], Later);
 
         // Assert
         basicInfo.Error.Should().Be(ProviderErrors.InReview);
         policy.Error.Should().Be(ProviderErrors.InReview);
         details.Error.Should().Be(ProviderErrors.InReview);
         amenities.Error.Should().Be(ProviderErrors.InReview);
+        answers.Error.Should().Be(ProviderErrors.InReview);
+        provider.VenueAnswers.Should().BeNull();
         provider.UpdatedAtUtc.Should().Be(UtcNow);
     }
 
@@ -427,7 +431,5 @@ public sealed class ProviderReviewTests
             cityHasDistricts: false, Location, withPhone ? Phone : null, isClaimed: true, UtcNow).Value;
 
     private static VenueDetails CreateVenueDetails() =>
-        VenueDetails.Create(
-            30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.Allowed, FoodService.ForPurchase,
-            hasOwnAnimator: true, hasOwnPhotographer: false, hasSmokingArea: false).Value;
+        VenueDetails.Create(30, null, 3, 10).Value;
 }

@@ -37,6 +37,8 @@ public sealed class GetProviderForEditingTests(IntegrationTestWebAppFactory fact
         provider.IsClaimed.Should().BeFalse();
         provider.BookingPolicy.Should().BeNull();
         provider.VenueDetails.Should().BeNull();
+        provider.VenueAnswers.Should().BeNull();
+        provider.Questions.Should().BeEmpty();
         provider.AmenityIds.Should().BeEmpty();
         provider.Version.Should().NotBe(0u);
     }

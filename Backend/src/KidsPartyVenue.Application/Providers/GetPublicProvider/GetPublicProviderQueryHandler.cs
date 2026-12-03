@@ -42,12 +42,15 @@ internal sealed class GetPublicProviderQueryHandler(
             p.venue_max_adults AS {nameof(ProviderRow.MaxAdults)},
             p.venue_min_age AS {nameof(ProviderRow.MinAge)},
             p.venue_max_age AS {nameof(ProviderRow.MaxAge)},
-            p.venue_outside_catering AS {nameof(ProviderRow.OutsideCatering)},
-            p.venue_outside_cake AS {nameof(ProviderRow.OutsideCake)},
-            p.venue_food_service AS {nameof(ProviderRow.FoodService)},
-            p.venue_has_own_animator AS {nameof(ProviderRow.HasOwnAnimator)},
-            p.venue_has_own_photographer AS {nameof(ProviderRow.HasOwnPhotographer)},
-            p.venue_has_smoking_area AS {nameof(ProviderRow.HasSmokingArea)}
+            p.venue_own_cake AS {nameof(ProviderRow.OwnCake)},
+            p.venue_own_cake_fee AS {nameof(ProviderRow.OwnCakeFee)},
+            p.venue_own_food_and_drinks AS {nameof(ProviderRow.OwnFoodAndDrinks)},
+            p.venue_own_food_and_drinks_fee AS {nameof(ProviderRow.OwnFoodAndDrinksFee)},
+            p.venue_party AS {nameof(ProviderRow.Party)},
+            p.venue_allergies AS {nameof(ProviderRow.Allergies)},
+            p.venue_card_payment AS {nameof(ProviderRow.CardPayment)},
+            p.venue_extra_children AS {nameof(ProviderRow.ExtraChildren)},
+            p.venue_own_animator AS {nameof(ProviderRow.OwnAnimator)}
         FROM providers p
         WHERE p.id = @ProviderId AND {ProviderSql.PubliclyVisible};
 
@@ -70,6 +73,11 @@ internal sealed class GetPublicProviderQueryHandler(
         JOIN provider_amenities pa ON pa.amenity_id = a.id
         WHERE pa.provider_id = @ProviderId
         ORDER BY a.sort_order, a.slug;
+
+        SELECT question AS {nameof(QuestionResponse.Question)}, answer AS {nameof(QuestionResponse.Answer)}
+        FROM provider_questions
+        WHERE provider_id = @ProviderId
+        ORDER BY position;
         """;
 
     public async Task<Result<PublicProviderResponse>> Handle(GetPublicProviderQuery query, CancellationToken cancellationToken)
@@ -136,6 +144,7 @@ internal sealed class GetPublicProviderQueryHandler(
         PublicCityResponse city = await grid.ReadSingleAsync<PublicCityResponse>();
         PublicDistrictResponse? district = await grid.ReadSingleOrDefaultAsync<PublicDistrictResponse>();
         List<PublicAmenityResponse> amenities = [.. await grid.ReadAsync<PublicAmenityResponse>()];
+        List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
 
         return new PublicProviderResponse
         {
@@ -164,16 +173,31 @@ internal sealed class GetPublicProviderQueryHandler(
                     row.MaxChildren.Value,
                     row.MaxAdults,
                     row.MinAge!.Value,
-                    row.MaxAge!.Value,
-                    Enum.Parse<OutsideFoodRule>(row.OutsideCatering!),
-                    Enum.Parse<OutsideFoodRule>(row.OutsideCake!),
-                    Enum.Parse<FoodService>(row.FoodService!),
-                    row.HasOwnAnimator!.Value,
-                    row.HasOwnPhotographer!.Value,
-                    row.HasSmokingArea!.Value),
+                    row.MaxAge!.Value),
+            VenueAnswers = ToVenueAnswers(row),
+            Questions = questions,
             Amenities = amenities
         };
     }
+
+    private static VenueAnswersResponse? ToVenueAnswers(ProviderRow row) =>
+        row.OwnCake is null && row.OwnFoodAndDrinks is null && row.Party is null && row.Allergies is null
+        && row.CardPayment is null && row.ExtraChildren is null && row.OwnAnimator is null
+            ? null
+            : new VenueAnswersResponse(
+                ParseOrNull<BringOwnRule>(row.OwnCake),
+                row.OwnCakeFee,
+                ParseOrNull<BringOwnRule>(row.OwnFoodAndDrinks),
+                row.OwnFoodAndDrinksFee,
+                ParseOrNull<PartyPrivacy>(row.Party),
+                row.Allergies,
+                row.CardPayment,
+                row.ExtraChildren,
+                ParseOrNull<BringOwnRule>(row.OwnAnimator));
+
+    private static T? ParseOrNull<T>(string? value)
+        where T : struct, Enum =>
+        value is null ? null : Enum.Parse<T>(value);
 
     // The owned types share the providers row, and their check constraints make each set all-null or complete
     private sealed class ProviderRow
@@ -196,11 +220,14 @@ internal sealed class GetPublicProviderQueryHandler(
         public int? MaxAdults { get; init; }
         public int? MinAge { get; init; }
         public int? MaxAge { get; init; }
-        public string? OutsideCatering { get; init; }
-        public string? OutsideCake { get; init; }
-        public string? FoodService { get; init; }
-        public bool? HasOwnAnimator { get; init; }
-        public bool? HasOwnPhotographer { get; init; }
-        public bool? HasSmokingArea { get; init; }
+        public string? OwnCake { get; init; }
+        public int? OwnCakeFee { get; init; }
+        public string? OwnFoodAndDrinks { get; init; }
+        public int? OwnFoodAndDrinksFee { get; init; }
+        public string? Party { get; init; }
+        public string? Allergies { get; init; }
+        public bool? CardPayment { get; init; }
+        public string? ExtraChildren { get; init; }
+        public string? OwnAnimator { get; init; }
     }
 }

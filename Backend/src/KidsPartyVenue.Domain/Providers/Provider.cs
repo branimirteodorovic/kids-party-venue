@@ -21,6 +21,7 @@ public sealed class Provider : Entity
 
     private readonly List<ProviderAmenity> _amenities = [];
     private readonly List<ProviderMember> _members = [];
+    private readonly List<ProviderQuestion> _questions = [];
 
     private Provider()
     {
@@ -54,6 +55,12 @@ public sealed class Provider : Entity
 
     /// <summary>Venues only; null until the venue sets them, and required before review.</summary>
     public VenueDetails? VenueDetails { get; private set; }
+
+    /// <summary>Venues only; null while nothing is answered, and not required before review.</summary>
+    public VenueAnswers? VenueAnswers { get; private set; }
+
+    /// <summary>The owner's own questions for parents, ordered by position; empty until they add some.</summary>
+    public IReadOnlyCollection<ProviderQuestion> Questions => _questions;
 
     /// <summary>Venues only until P2.11; empty until the provider marks some.</summary>
     public IReadOnlyCollection<ProviderAmenity> Amenities => _amenities;
@@ -226,6 +233,66 @@ public sealed class Provider : Entity
         }
 
         VenueDetails = details;
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Replaces the answers to parents' questions and the owner's own questions. Answers with nothing answered are stored
+    /// as null. The questions are trimmed and kept in the order given; rows at the same position are updated in place.
+    /// </summary>
+    public Result ChangeVenueAnswers(VenueAnswers answers, IReadOnlyList<QuestionAndAnswer> questions, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(answers);
+        ArgumentNullException.ThrowIfNull(questions);
+
+        if (Status == ProviderStatus.PendingReview)
+        {
+            return Result.Failure(ProviderErrors.InReview);
+        }
+
+        if (Category != ProviderCategory.Venue)
+        {
+            return Result.Failure(ProviderErrors.VenueAnswersNotForCategory);
+        }
+
+        if (questions.Count > ProviderQuestion.MaxCount)
+        {
+            return Result.Failure(ProviderErrors.TooManyQuestions);
+        }
+
+        List<QuestionAndAnswer> trimmed = [];
+        foreach (QuestionAndAnswer question in questions)
+        {
+            string text = question?.Question?.Trim() ?? string.Empty;
+            string answer = question?.Answer?.Trim() ?? string.Empty;
+            if (text.Length is 0 or > ProviderQuestion.QuestionMaxLength
+                || answer.Length is 0 or > ProviderQuestion.AnswerMaxLength)
+            {
+                return Result.Failure(ProviderErrors.InvalidQuestion);
+            }
+
+            trimmed.Add(new QuestionAndAnswer(text, answer));
+        }
+
+        VenueAnswers = answers.IsEmpty ? null : answers;
+
+        _questions.RemoveAll(q => q.Position >= trimmed.Count);
+        for (int position = 0; position < trimmed.Count; position++)
+        {
+            ProviderQuestion? existing = _questions.Find(q => q.Position == position);
+            if (existing is null)
+            {
+                _questions.Add(ProviderQuestion.Create(Id, position, trimmed[position]));
+            }
+            else
+            {
+                existing.Change(trimmed[position]);
+            }
+        }
+
+        _questions.Sort((a, b) => a.Position.CompareTo(b.Position));
         UpdatedAtUtc = utcNow;
 
         return Result.Success();

@@ -3,6 +3,7 @@ using KidsPartyVenue.Domain.Cities;
 using KidsPartyVenue.Domain.Phones;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Slugs;
+using KidsPartyVenue.Domain.Venues;
 using KidsPartyVenue.Infrastructure.Auditing;
 using KidsPartyVenue.Infrastructure.Geography;
 using KidsPartyVenue.Infrastructure.Phones;
@@ -38,19 +39,27 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             table.HasCheckConstraint(
                 "ck_providers_venue_details_complete",
                 """
-                (venue_max_children IS NULL AND venue_max_adults IS NULL AND venue_min_age IS NULL
-                    AND venue_max_age IS NULL AND venue_outside_catering IS NULL AND venue_outside_cake IS NULL
-                    AND venue_food_service IS NULL AND venue_has_own_animator IS NULL
-                    AND venue_has_own_photographer IS NULL AND venue_has_smoking_area IS NULL)
-                OR (venue_max_children IS NOT NULL AND venue_min_age IS NOT NULL AND venue_max_age IS NOT NULL
-                    AND venue_outside_catering IS NOT NULL AND venue_outside_cake IS NOT NULL
-                    AND venue_food_service IS NOT NULL AND venue_has_own_animator IS NOT NULL
-                    AND venue_has_own_photographer IS NOT NULL AND venue_has_smoking_area IS NOT NULL)
+                (venue_max_children IS NULL AND venue_max_adults IS NULL AND venue_min_age IS NULL AND venue_max_age IS NULL)
+                OR (venue_max_children IS NOT NULL AND venue_min_age IS NOT NULL AND venue_max_age IS NOT NULL)
                 """);
             table.HasCheckConstraint("ck_providers_venue_age_range", "venue_min_age <= venue_max_age");
             table.HasCheckConstraint(
                 "ck_providers_venue_details_category",
                 "category = 'Venue' OR venue_max_children IS NULL");
+            table.HasCheckConstraint(
+                "ck_providers_venue_cake_fee",
+                "(venue_own_cake_fee IS NOT NULL) = (venue_own_cake IS NOT DISTINCT FROM 'WithFee')");
+            table.HasCheckConstraint(
+                "ck_providers_venue_food_fee",
+                "venue_own_food_and_drinks_fee IS NULL OR venue_own_food_and_drinks = 'WithFee'");
+            table.HasCheckConstraint(
+                "ck_providers_venue_answers_category",
+                """
+                category = 'Venue'
+                OR (venue_own_cake IS NULL AND venue_own_food_and_drinks IS NULL AND venue_party IS NULL
+                    AND venue_allergies IS NULL AND venue_card_payment IS NULL AND venue_extra_children IS NULL
+                    AND venue_own_animator IS NULL)
+                """);
             table.HasCheckConstraint(
                 "ck_providers_suspension",
                 "(suspended_at_utc IS NULL) = (suspension_reason IS NULL)");
@@ -98,21 +107,26 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             venue.Property(v => v.MaxAdults).HasColumnName("venue_max_adults");
             venue.Property(v => v.MinAge).HasColumnName("venue_min_age");
             venue.Property(v => v.MaxAge).HasColumnName("venue_max_age");
-            venue.Property(v => v.OutsideCatering)
-                .HasColumnName("venue_outside_catering")
+        });
+
+        // Every answer is optional, so a row with none reads back as null, which ChangeVenueAnswers stores anyway
+        builder.OwnsOne(p => p.VenueAnswers, answers =>
+        {
+            answers.Property(a => a.OwnCake).HasColumnName("venue_own_cake").HasConversion<string>().HasMaxLength(20);
+            answers.Property(a => a.OwnCakeFee).HasColumnName("venue_own_cake_fee");
+            answers.Property(a => a.OwnFoodAndDrinks)
+                .HasColumnName("venue_own_food_and_drinks")
                 .HasConversion<string>()
                 .HasMaxLength(20);
-            venue.Property(v => v.OutsideCake)
-                .HasColumnName("venue_outside_cake")
-                .HasConversion<string>()
-                .HasMaxLength(20);
-            venue.Property(v => v.FoodService)
-                .HasColumnName("venue_food_service")
-                .HasConversion<string>()
-                .HasMaxLength(20);
-            venue.Property(v => v.HasOwnAnimator).HasColumnName("venue_has_own_animator");
-            venue.Property(v => v.HasOwnPhotographer).HasColumnName("venue_has_own_photographer");
-            venue.Property(v => v.HasSmokingArea).HasColumnName("venue_has_smoking_area");
+            answers.Property(a => a.OwnFoodAndDrinksFee).HasColumnName("venue_own_food_and_drinks_fee");
+            answers.Property(a => a.Party).HasColumnName("venue_party").HasConversion<string>().HasMaxLength(20);
+            answers.Property(a => a.Allergies).HasColumnName("venue_allergies").HasMaxLength(VenueAnswers.TextMaxLength);
+            answers.Property(a => a.CardPayment).HasColumnName("venue_card_payment");
+            answers.Property(a => a.ExtraChildren)
+                .HasColumnName("venue_extra_children")
+                .HasMaxLength(VenueAnswers.TextMaxLength);
+            answers.Property(a => a.OwnAnimator).HasColumnName("venue_own_animator").HasConversion<string>().HasMaxLength(20);
+            answers.Ignore(a => a.IsEmpty);
         });
 
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
@@ -137,6 +151,13 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             .HasForeignKey(m => m.ProviderId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Members).AutoInclude();
+
+        // Part of the aggregate, so ChangeVenueAnswers updates the rows at each position in place
+        builder.HasMany(p => p.Questions)
+            .WithOne()
+            .HasForeignKey(q => q.ProviderId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Questions).AutoInclude();
 
         builder.HasOne<City>()
             .WithMany()

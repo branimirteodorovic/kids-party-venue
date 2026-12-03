@@ -214,9 +214,7 @@ public sealed class ProviderModerationTests
         Provider provider = CreateProvider();
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, UtcNow);
         provider.ChangeVenueDetails(
-            VenueDetails.Create(
-                30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.Allowed, FoodService.ForPurchase,
-                hasOwnAnimator: true, hasOwnPhotographer: false, hasSmokingArea: false).Value,
+            VenueDetails.Create(30, null, 3, 10).Value,
             UtcNow);
         provider.SubmitForReview(UtcNow).IsSuccess.Should().BeTrue();
 

@@ -147,9 +147,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
         // Assert
         await ReadVersionAsync(response);
         ProviderForEditingResponse after = await GetAsAdminAsync(providerId);
-        after.VenueDetails.Should().Be(new VenueDetailsResponse(
-            30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.AllowedWithFee, FoodService.Included,
-            HasOwnAnimator: true, HasOwnPhotographer: false, HasSmokingArea: true));
+        after.VenueDetails.Should().Be(new VenueDetailsResponse(30, null, 3, 10));
     }
 
     [Fact]
@@ -165,6 +163,95 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
 
         // Assert
         await ShouldFailWith(response, HttpStatusCode.BadRequest, VenueDetailsErrors.InvalidAgeRange.Code);
+    }
+
+    [Fact]
+    public async Task UpdateVenueAnswers_ShouldSetAnswersAndQuestions_WhenRequestIsValid()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "venue-answers", VenueAnswers(before.Version));
+
+        // Assert
+        uint version = await ReadVersionAsync(response);
+        ProviderForEditingResponse after = await GetAsAdminAsync(providerId);
+        after.VenueAnswers.Should().Be(new VenueAnswersResponse(
+            BringOwnRule.WithFee, 500, BringOwnRule.WithFee, null, PartyPrivacy.Private, "Javite pri rezervaciji", true,
+            "Doplata 700 din po detetu", BringOwnRule.NotAllowed));
+        after.Questions.Should().Equal(new QuestionResponse("Ima li lifta?", "Da."));
+        after.Version.Should().Be(version);
+    }
+
+    [Fact]
+    public async Task UpdateVenueAnswers_ShouldClearAnswersAndQuestions_WhenNothingIsAnswered()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+        uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "venue-answers", VenueAnswers(before.Version)));
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "venue-answers", new { questions = Array.Empty<object>(), version });
+
+        // Assert
+        await ReadVersionAsync(response);
+        ProviderForEditingResponse after = await GetAsAdminAsync(providerId);
+        after.VenueAnswers.Should().BeNull();
+        after.Questions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateVenueAnswers_ShouldReturnBadRequest_WhenCakeWithFeeHasNoFee()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(
+            providerId, "venue-answers", VenueAnswers(before.Version) with { OwnCakeFee = null });
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, VenueAnswersErrors.CakeFeeRequired.Code);
+    }
+
+    [Fact]
+    public async Task UpdateVenueAnswers_ShouldReturnBadRequestAndChangeNothing_WhenThereAreTooManyQuestions()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+        List<QuestionRequest> questions = Enumerable.Range(0, ProviderQuestion.MaxCount + 1)
+            .Select(i => new QuestionRequest($"Pitanje {i}?", "Da."))
+            .ToList();
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(
+            providerId, "venue-answers", VenueAnswers(before.Version) with { Questions = questions });
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.TooManyQuestions.Code);
+        ProviderForEditingResponse after = await GetAsAdminAsync(providerId);
+        after.VenueAnswers.Should().BeNull();
+        after.Version.Should().Be(before.Version);
+    }
+
+    [Fact]
+    public async Task UpdateVenueAnswers_ShouldReturnBadRequest_WhenQuestionsAreNull()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(
+            providerId, "venue-answers", VenueAnswers(before.Version) with { Questions = null });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -308,6 +395,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("venue-details")]
     [InlineData("booking-policy")]
     [InlineData("amenities")]
+    [InlineData("venue-answers")]
     public async Task Update_ShouldReturnConflict_WhenVersionIsStaleOnAnySection(string section)
     {
         // Arrange
@@ -346,6 +434,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("venue-details")]
     [InlineData("booking-policy")]
     [InlineData("amenities")]
+    [InlineData("venue-answers")]
     public async Task Update_ShouldReturnNotFound_WhenProviderDoesNotExist(string section)
     {
         // Arrange
@@ -365,6 +454,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("venue-details")]
     [InlineData("booking-policy")]
     [InlineData("amenities")]
+    [InlineData("venue-answers")]
     public async Task Update_ShouldReturnUnauthorized_WhenTokenIsMissing(string section)
     {
         // Arrange
@@ -384,6 +474,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("venue-details")]
     [InlineData("booking-policy")]
     [InlineData("amenities")]
+    [InlineData("venue-answers")]
     public async Task Update_ShouldReturnForbidden_WhenUserIsParent(string section)
     {
         // Arrange
@@ -405,6 +496,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
             "venue-details" => VenueDetails(version),
             "booking-policy" => new BookingPolicyRequest(DepositType.None, null, null, 7, version),
             "amenities" => new AmenitiesRequest([], version),
+            "venue-answers" => VenueAnswers(version),
             _ => throw new ArgumentOutOfRangeException(nameof(section))
         };
 
@@ -412,8 +504,11 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
         new(name, "Opis", Faker.Address.StreetAddress(), cityId, districtId, Latitude, Longitude, "063 123 4567", version);
 
     private static VenueDetailsRequest VenueDetails(uint version) =>
-        new(30, null, 3, 10, OutsideFoodRule.NotAllowed, OutsideFoodRule.AllowedWithFee, FoodService.Included,
-            HasOwnAnimator: true, HasOwnPhotographer: false, HasSmokingArea: true, version);
+        new(30, null, 3, 10, version);
+
+    private static VenueAnswersRequest VenueAnswers(uint version) =>
+        new(BringOwnRule.WithFee, 500, BringOwnRule.WithFee, null, PartyPrivacy.Private, " Javite pri rezervaciji ", true,
+            "Doplata 700 din po detetu", BringOwnRule.NotAllowed, [new QuestionRequest(" Ima li lifta? ", "Da.")], version);
 
     private sealed record BasicInfoRequest(
         string Name,
@@ -431,12 +526,6 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
         int? MaxAdults,
         int MinAge,
         int MaxAge,
-        OutsideFoodRule OutsideCatering,
-        OutsideFoodRule OutsideCake,
-        FoodService FoodService,
-        bool HasOwnAnimator,
-        bool HasOwnPhotographer,
-        bool HasSmokingArea,
         uint Version);
 
     private sealed record BookingPolicyRequest(
@@ -447,4 +536,19 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
         uint Version);
 
     private sealed record AmenitiesRequest(List<Guid> AmenityIds, uint Version);
+
+    private sealed record VenueAnswersRequest(
+        BringOwnRule? OwnCake,
+        int? OwnCakeFee,
+        BringOwnRule? OwnFoodAndDrinks,
+        int? OwnFoodAndDrinksFee,
+        PartyPrivacy? Party,
+        string? Allergies,
+        bool? CardPayment,
+        string? ExtraChildren,
+        BringOwnRule? OwnAnimator,
+        List<QuestionRequest>? Questions,
+        uint Version);
+
+    private sealed record QuestionRequest(string Question, string Answer);
 }
