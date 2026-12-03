@@ -206,11 +206,11 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     [InlineData(DepositType.Percentage, 30, 3, 7)]
     [InlineData(DepositType.FixedAmount, 5000, 5, 14)]
     public async Task BookingPolicy_ShouldBeStored_WhenItIsSet(
-        DepositType depositType, int? depositValue, int? depositDueDays, int freeCancellationDays)
+        DepositType depositType, int? depositValue, int? depositDueDays, int finalChildCountDays)
     {
         // Arrange
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
-        BookingPolicy policy = BookingPolicy.Create(depositType, depositValue, depositDueDays, freeCancellationDays).Value;
+        BookingPolicy policy = BookingPolicy.Create(depositType, depositValue, depositDueDays, finalChildCountDays).Value;
         provider.ChangeBookingPolicy(policy, DateTime.UtcNow);
 
         // Act
@@ -270,7 +270,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     [InlineData("Percentage", null, null, 7)]
     [InlineData("FixedAmount", 5000, null, 7)]
     public async Task BookingPolicy_ShouldBeRejected_WhenDepositColumnsDoNotMatchType(
-        string depositType, int? depositValue, int? depositDueDays, int freeCancellationDays)
+        string depositType, int? depositValue, int? depositDueDays, int finalChildCountDays)
     {
         // Arrange
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
@@ -278,7 +278,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
 
         // Act
         Func<Task> act = () => UpdateBookingPolicyAsync(
-            provider.Id, depositType, depositValue, depositDueDays, freeCancellationDays);
+            provider.Id, depositType, depositValue, depositDueDays, finalChildCountDays);
 
         // Assert
         PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
@@ -288,14 +288,14 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     [Theory]
     [InlineData(null, 7)]
     [InlineData("None", null)]
-    public async Task BookingPolicy_ShouldBeRejected_WhenItIsIncomplete(string? depositType, int? freeCancellationDays)
+    public async Task BookingPolicy_ShouldBeRejected_WhenItIsIncomplete(string? depositType, int? finalChildCountDays)
     {
         // Arrange
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
         await SaveAsync(provider);
 
         // Act
-        Func<Task> act = () => UpdateBookingPolicyAsync(provider.Id, depositType, null, null, freeCancellationDays);
+        Func<Task> act = () => UpdateBookingPolicyAsync(provider.Id, depositType, null, null, finalChildCountDays);
 
         // Assert
         PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
@@ -782,7 +782,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
 
     // Writes the columns directly, past the domain rules, so only the check constraints can stop it
     private async Task UpdateBookingPolicyAsync(
-        Guid id, string? depositType, int? depositValue, int? depositDueDays, int? freeCancellationDays)
+        Guid id, string? depositType, int? depositValue, int? depositDueDays, int? finalChildCountDays)
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         KidsPartyVenueDbContext context = scope.ServiceProvider.GetRequiredService<KidsPartyVenueDbContext>();
@@ -792,7 +792,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
             SET booking_deposit_type = {depositType},
                 booking_deposit_value = {depositValue},
                 booking_deposit_due_days = {depositDueDays},
-                booking_free_cancellation_days = {freeCancellationDays}
+                booking_final_child_count_days = {finalChildCountDays}
             WHERE id = {id}
             """);
     }

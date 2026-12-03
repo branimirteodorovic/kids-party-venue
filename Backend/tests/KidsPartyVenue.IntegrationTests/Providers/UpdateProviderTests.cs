@@ -200,6 +200,21 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     }
 
     [Fact]
+    public async Task UpdateBookingPolicy_ShouldReturnBadRequest_WhenFinalChildCountDaysAreOverTheLimit()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(
+            providerId, "booking-policy", new BookingPolicyRequest(DepositType.None, null, null, 31, before.Version));
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, BookingPolicyErrors.InvalidFinalChildCountDays.Code);
+    }
+
+    [Fact]
     public async Task UpdateAmenities_ShouldReplaceSet_WhenAmenitiesExist()
     {
         // Arrange
@@ -428,7 +443,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
         DepositType DepositType,
         decimal? DepositValue,
         int? DepositDueDays,
-        int FreeCancellationDays,
+        int FinalChildCountDays,
         uint Version);
 
     private sealed record AmenitiesRequest(List<Guid> AmenityIds, uint Version);

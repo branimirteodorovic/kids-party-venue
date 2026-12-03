@@ -236,7 +236,7 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         // Booking policy
         version = await ReadVersionAsync(await PutAsAdminAsync(
             providerId, "booking-policy", new BookingPolicyRequest(DepositType.None, null, null, 5, version)));
-        (await GetPageAsync(slug)).BookingPolicy!.FreeCancellationDays.Should().Be(5);
+        (await GetPageAsync(slug)).BookingPolicy!.FinalChildCountDays.Should().Be(5);
 
         // Amenities
         List<Guid> amenityIds = await GetAmenityIdsAsync(1);
@@ -384,7 +384,7 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         DepositType DepositType,
         decimal? DepositValue,
         int? DepositDueDays,
-        int FreeCancellationDays,
+        int FinalChildCountDays,
         uint Version);
 
     private sealed record AmenitiesRequest(List<Guid> AmenityIds, uint Version);

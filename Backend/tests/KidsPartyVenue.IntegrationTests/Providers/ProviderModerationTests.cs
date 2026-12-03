@@ -188,7 +188,7 @@ public sealed class ProviderModerationTests(IntegrationTestWebAppFactory factory
             Details((await GetAsAdminAsync(providerId)).Version), owner.AccessToken));
         version = await ReadVersionAsync(await SendAsync(
             HttpMethod.Put, $"providers/{providerId}/booking-policy",
-            new { depositType = DepositType.None, freeCancellationDays = 7, version }, owner.AccessToken));
+            new { depositType = DepositType.None, finalChildCountDays = 7, version }, owner.AccessToken));
         version = await ReadVersionAsync(await SendAsync(
             HttpMethod.Post, $"providers/{providerId}/submit", new { version }, owner.AccessToken));
         await ReadVersionAsync(await SendAsync(

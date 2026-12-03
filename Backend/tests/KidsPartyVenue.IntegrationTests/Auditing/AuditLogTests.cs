@@ -158,12 +158,12 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         JsonObject first = Parse(entries[^2]);
         first["bookingPolicy.depositType"]!["old"].Should().BeNull();
         New(first, "bookingPolicy.depositType").Should().Be("None");
-        first["bookingPolicy.freeCancellationDays"]!["new"]!.GetValue<int>().Should().Be(7);
+        first["bookingPolicy.finalChildCountDays"]!["new"]!.GetValue<int>().Should().Be(7);
         first.Should().NotContainKey("bookingPolicy.depositValue");
         JsonObject second = Parse(entries[^1]);
-        second.Select(c => c.Key).Should().Equal("bookingPolicy.freeCancellationDays");
-        second["bookingPolicy.freeCancellationDays"]!["old"]!.GetValue<int>().Should().Be(7);
-        second["bookingPolicy.freeCancellationDays"]!["new"]!.GetValue<int>().Should().Be(14);
+        second.Select(c => c.Key).Should().Equal("bookingPolicy.finalChildCountDays");
+        second["bookingPolicy.finalChildCountDays"]!["old"]!.GetValue<int>().Should().Be(7);
+        second["bookingPolicy.finalChildCountDays"]!["new"]!.GetValue<int>().Should().Be(14);
     }
 
     [Fact]
@@ -461,10 +461,10 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         current.Version
     };
 
-    private static object Policy(int freeCancellationDays, uint version) => new
+    private static object Policy(int finalChildCountDays, uint version) => new
     {
         depositType = DepositType.None,
-        freeCancellationDays,
+        finalChildCountDays,
         version
     };
 

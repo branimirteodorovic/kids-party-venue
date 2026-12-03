@@ -9,5 +9,5 @@ public sealed record UpdateBookingPolicyCommand(
     DepositType DepositType,
     decimal? DepositValue,
     int? DepositDueDays,
-    int FreeCancellationDays,
+    int FinalChildCountDays,
     uint Version) : ICommand<ProviderVersionResponse>;

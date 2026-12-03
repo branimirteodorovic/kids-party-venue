@@ -37,7 +37,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             booking_deposit_type AS {nameof(ProviderRow.DepositType)},
             booking_deposit_value AS {nameof(ProviderRow.DepositValue)},
             booking_deposit_due_days AS {nameof(ProviderRow.DepositDueDays)},
-            booking_free_cancellation_days AS {nameof(ProviderRow.FreeCancellationDays)},
+            booking_final_child_count_days AS {nameof(ProviderRow.FinalChildCountDays)},
             venue_max_children AS {nameof(ProviderRow.MaxChildren)},
             venue_max_adults AS {nameof(ProviderRow.MaxAdults)},
             venue_min_age AS {nameof(ProviderRow.MinAge)},
@@ -100,7 +100,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
                     Enum.Parse<DepositType>(row.DepositType),
                     row.DepositValue,
                     row.DepositDueDays,
-                    row.FreeCancellationDays!.Value),
+                    row.FinalChildCountDays!.Value),
             VenueDetails = row.MaxChildren is null
                 ? null
                 : new VenueDetailsResponse(
@@ -144,7 +144,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         public string? DepositType { get; init; }
         public decimal? DepositValue { get; init; }
         public int? DepositDueDays { get; init; }
-        public int? FreeCancellationDays { get; init; }
+        public int? FinalChildCountDays { get; init; }
         public int? MaxChildren { get; init; }
         public int? MaxAdults { get; init; }
         public int? MinAge { get; init; }

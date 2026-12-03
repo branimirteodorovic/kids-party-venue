@@ -2,21 +2,21 @@ namespace KidsPartyVenue.Domain.BookingPolicies;
 
 /// <summary>
 /// A provider's booking terms: the deposit, how many days after acceptance it is due, and until how many days
-/// before the party a parent can cancel for free. 5.2 turns the numbers into dates for a booking.
+/// before the party the parent can change the number of children. 5.2 turns the numbers into dates for a booking.
 /// </summary>
 public sealed record BookingPolicy
 {
     public const int MaxDepositPercentage = 100;
     public const decimal MaxDepositAmount = 100_000m;
     public const int MaxDepositDueDays = 30;
-    public const int MaxFreeCancellationDays = 180;
+    public const int MaxFinalChildCountDays = 30;
 
-    private BookingPolicy(DepositType depositType, decimal? depositValue, int? depositDueDays, int freeCancellationDays)
+    private BookingPolicy(DepositType depositType, decimal? depositValue, int? depositDueDays, int finalChildCountDays)
     {
         DepositType = depositType;
         DepositValue = depositValue;
         DepositDueDays = depositDueDays;
-        FreeCancellationDays = freeCancellationDays;
+        FinalChildCountDays = finalChildCountDays;
     }
 
     public DepositType DepositType { get; }
@@ -28,13 +28,13 @@ public sealed record BookingPolicy
     public int? DepositDueDays { get; }
 
     /// <summary>Days before the party; 0 means until the day of the party.</summary>
-    public int FreeCancellationDays { get; }
+    public int FinalChildCountDays { get; }
 
     public static Result<BookingPolicy> Create(
         DepositType depositType,
         decimal? depositValue,
         int? depositDueDays,
-        int freeCancellationDays)
+        int finalChildCountDays)
     {
         if (!Enum.IsDefined(depositType))
         {
@@ -66,12 +66,12 @@ public sealed record BookingPolicy
             }
         }
 
-        if (freeCancellationDays is < 0 or > MaxFreeCancellationDays)
+        if (finalChildCountDays is < 0 or > MaxFinalChildCountDays)
         {
-            return Result.Failure<BookingPolicy>(BookingPolicyErrors.InvalidFreeCancellationDays);
+            return Result.Failure<BookingPolicy>(BookingPolicyErrors.InvalidFinalChildCountDays);
         }
 
-        return new BookingPolicy(depositType, depositValue, depositDueDays, freeCancellationDays);
+        return new BookingPolicy(depositType, depositValue, depositDueDays, finalChildCountDays);
     }
 
     private static bool IsWholeInRange(decimal? value, decimal max) =>

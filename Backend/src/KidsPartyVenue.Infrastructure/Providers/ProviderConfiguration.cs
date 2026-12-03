@@ -24,8 +24,8 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
                 "ck_providers_booking_policy_complete",
                 """
                 (booking_deposit_type IS NULL AND booking_deposit_value IS NULL
-                    AND booking_deposit_due_days IS NULL AND booking_free_cancellation_days IS NULL)
-                OR (booking_deposit_type IS NOT NULL AND booking_free_cancellation_days IS NOT NULL)
+                    AND booking_deposit_due_days IS NULL AND booking_final_child_count_days IS NULL)
+                OR (booking_deposit_type IS NOT NULL AND booking_final_child_count_days IS NOT NULL)
                 """);
             table.HasCheckConstraint(
                 "ck_providers_booking_deposit",
@@ -88,7 +88,7 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
                 .HasMaxLength(20);
             policy.Property(b => b.DepositValue).HasColumnName("booking_deposit_value").HasPrecision(12, 2);
             policy.Property(b => b.DepositDueDays).HasColumnName("booking_deposit_due_days");
-            policy.Property(b => b.FreeCancellationDays).HasColumnName("booking_free_cancellation_days");
+            policy.Property(b => b.FinalChildCountDays).HasColumnName("booking_final_child_count_days");
         });
 
         // Owned like the booking policy; the complete check makes venue_max_children stand for the whole set

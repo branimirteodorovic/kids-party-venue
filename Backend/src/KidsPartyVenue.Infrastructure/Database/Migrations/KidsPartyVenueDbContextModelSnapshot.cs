@@ -1549,9 +1549,9 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                     b.ToTable("providers", null, t =>
                         {
-                            t.HasCheckConstraint("ck_providers_booking_deposit", "booking_deposit_type IS NULL\r\nOR (booking_deposit_type = 'None' AND booking_deposit_value IS NULL AND booking_deposit_due_days IS NULL)\r\nOR (booking_deposit_type IN ('Percentage', 'FixedAmount')\r\n    AND booking_deposit_value IS NOT NULL AND booking_deposit_due_days IS NOT NULL)");
+                            t.HasCheckConstraint("ck_providers_booking_deposit", "booking_deposit_type IS NULL\nOR (booking_deposit_type = 'None' AND booking_deposit_value IS NULL AND booking_deposit_due_days IS NULL)\nOR (booking_deposit_type IN ('Percentage', 'FixedAmount')\n    AND booking_deposit_value IS NOT NULL AND booking_deposit_due_days IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_providers_booking_policy_complete", "(booking_deposit_type IS NULL AND booking_deposit_value IS NULL\r\n    AND booking_deposit_due_days IS NULL AND booking_free_cancellation_days IS NULL)\r\nOR (booking_deposit_type IS NOT NULL AND booking_free_cancellation_days IS NOT NULL)");
+                            t.HasCheckConstraint("ck_providers_booking_policy_complete", "(booking_deposit_type IS NULL AND booking_deposit_value IS NULL\n    AND booking_deposit_due_days IS NULL AND booking_final_child_count_days IS NULL)\nOR (booking_deposit_type IS NOT NULL AND booking_final_child_count_days IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_providers_suspension", "(suspended_at_utc IS NULL) = (suspension_reason IS NULL)");
 
@@ -1559,7 +1559,7 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                             t.HasCheckConstraint("ck_providers_venue_details_category", "category = 'Venue' OR venue_max_children IS NULL");
 
-                            t.HasCheckConstraint("ck_providers_venue_details_complete", "(venue_max_children IS NULL AND venue_max_adults IS NULL AND venue_min_age IS NULL\r\n    AND venue_max_age IS NULL AND venue_outside_catering IS NULL AND venue_outside_cake IS NULL\r\n    AND venue_food_service IS NULL AND venue_has_own_animator IS NULL\r\n    AND venue_has_own_photographer IS NULL AND venue_has_smoking_area IS NULL)\r\nOR (venue_max_children IS NOT NULL AND venue_min_age IS NOT NULL AND venue_max_age IS NOT NULL\r\n    AND venue_outside_catering IS NOT NULL AND venue_outside_cake IS NOT NULL\r\n    AND venue_food_service IS NOT NULL AND venue_has_own_animator IS NOT NULL\r\n    AND venue_has_own_photographer IS NOT NULL AND venue_has_smoking_area IS NOT NULL)");
+                            t.HasCheckConstraint("ck_providers_venue_details_complete", "(venue_max_children IS NULL AND venue_max_adults IS NULL AND venue_min_age IS NULL\n    AND venue_max_age IS NULL AND venue_outside_catering IS NULL AND venue_outside_cake IS NULL\n    AND venue_food_service IS NULL AND venue_has_own_animator IS NULL\n    AND venue_has_own_photographer IS NULL AND venue_has_smoking_area IS NULL)\nOR (venue_max_children IS NOT NULL AND venue_min_age IS NOT NULL AND venue_max_age IS NOT NULL\n    AND venue_outside_catering IS NOT NULL AND venue_outside_cake IS NOT NULL\n    AND venue_food_service IS NOT NULL AND venue_has_own_animator IS NOT NULL\n    AND venue_has_own_photographer IS NOT NULL AND venue_has_smoking_area IS NOT NULL)");
                         });
 
                     b.HasAnnotation("Auditing:Audited", true);
@@ -3540,9 +3540,9 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                                 .HasColumnType("numeric(12,2)")
                                 .HasColumnName("booking_deposit_value");
 
-                            b1.Property<int>("FreeCancellationDays")
+                            b1.Property<int>("FinalChildCountDays")
                                 .HasColumnType("integer")
-                                .HasColumnName("booking_free_cancellation_days");
+                                .HasColumnName("booking_final_child_count_days");
 
                             b1.HasKey("ProviderId");
 

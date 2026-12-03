@@ -18,7 +18,7 @@ public sealed class BookingPolicyTests
         result.Value.DepositType.Should().Be(DepositType.None);
         result.Value.DepositValue.Should().BeNull();
         result.Value.DepositDueDays.Should().BeNull();
-        result.Value.FreeCancellationDays.Should().Be(7);
+        result.Value.FinalChildCountDays.Should().Be(7);
     }
 
     [Theory]
@@ -34,7 +34,7 @@ public sealed class BookingPolicyTests
         result.Value.DepositType.Should().Be(depositType);
         result.Value.DepositValue.Should().Be(depositValue);
         result.Value.DepositDueDays.Should().Be(3);
-        result.Value.FreeCancellationDays.Should().Be(14);
+        result.Value.FinalChildCountDays.Should().Be(14);
     }
 
     [Fact]
@@ -140,8 +140,8 @@ public sealed class BookingPolicyTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(180)]
-    public void Create_ShouldAcceptFreeCancellationDays_WhenTheyAreAtTheLimits(int days)
+    [InlineData(30)]
+    public void Create_ShouldAcceptFinalChildCountDays_WhenTheyAreAtTheLimits(int days)
     {
         // Act
         Result<BookingPolicy> result = BookingPolicy.Create(DepositType.None, null, null, days);
@@ -152,14 +152,14 @@ public sealed class BookingPolicyTests
 
     [Theory]
     [InlineData(-1)]
-    [InlineData(181)]
-    public void Create_ShouldFail_WhenFreeCancellationDaysAreInvalid(int days)
+    [InlineData(31)]
+    public void Create_ShouldFail_WhenFinalChildCountDaysAreInvalid(int days)
     {
         // Act
         Result<BookingPolicy> result = BookingPolicy.Create(DepositType.None, null, null, days);
 
         // Assert
-        result.Error.Should().Be(BookingPolicyErrors.InvalidFreeCancellationDays);
+        result.Error.Should().Be(BookingPolicyErrors.InvalidFinalChildCountDays);
     }
 
     [Fact]

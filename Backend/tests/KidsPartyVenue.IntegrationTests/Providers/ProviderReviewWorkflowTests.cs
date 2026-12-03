@@ -455,7 +455,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     private static object Policy(uint version) => new
     {
         depositType = DepositType.None,
-        freeCancellationDays = 7,
+        finalChildCountDays = 7,
         version
     };
 

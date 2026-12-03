@@ -6,4 +6,4 @@ public sealed record BookingPolicyResponse(
     DepositType DepositType,
     decimal? DepositValue,
     int? DepositDueDays,
-    int FreeCancellationDays);
+    int FinalChildCountDays);

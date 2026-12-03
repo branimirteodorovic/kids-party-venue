@@ -32,7 +32,7 @@ internal sealed class UpdateBookingPolicyCommandHandler(
             command.DepositType,
             command.DepositValue,
             command.DepositDueDays,
-            command.FreeCancellationDays);
+            command.FinalChildCountDays);
 
         if (policyResult.IsFailure)
         {

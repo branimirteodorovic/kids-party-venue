@@ -9,5 +9,5 @@ public static class BookingPolicyErrors
     public static readonly Error InvalidDepositPercentage = Error.Validation("BookingPolicies.InvalidDepositPercentage", $"Deposit percentage must be a whole number from 1 to {BookingPolicy.MaxDepositPercentage}");
     public static readonly Error InvalidDepositAmount = Error.Validation("BookingPolicies.InvalidDepositAmount", string.Create(CultureInfo.InvariantCulture, $"Deposit amount must be a whole number of dinars from 1 to {BookingPolicy.MaxDepositAmount:N0}"));
     public static readonly Error InvalidDepositDueDays = Error.Validation("BookingPolicies.InvalidDepositDueDays", $"Deposit due days must be from 1 to {BookingPolicy.MaxDepositDueDays}");
-    public static readonly Error InvalidFreeCancellationDays = Error.Validation("BookingPolicies.InvalidFreeCancellationDays", $"Free cancellation days must be from 0 to {BookingPolicy.MaxFreeCancellationDays}");
+    public static readonly Error InvalidFinalChildCountDays = Error.Validation("BookingPolicies.InvalidFinalChildCountDays", $"Final child count days must be from 0 to {BookingPolicy.MaxFinalChildCountDays}");
 }

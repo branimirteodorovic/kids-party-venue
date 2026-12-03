@@ -26,7 +26,7 @@ internal sealed class UpdateBookingPolicy : IEndpoint
                 request.DepositType,
                 request.DepositValue,
                 request.DepositDueDays,
-                request.FreeCancellationDays,
+                request.FinalChildCountDays,
                 request.Version);
 
             Result<ProviderVersionResponse> result = await handler.Handle(command, cancellationToken);
@@ -47,7 +47,7 @@ internal sealed class UpdateBookingPolicy : IEndpoint
         /// <summary>Days after the provider accepts; omitted without a deposit.</summary>
         public int? DepositDueDays { get; init; }
 
-        public required int FreeCancellationDays { get; init; }
+        public required int FinalChildCountDays { get; init; }
 
         /// <summary>The version from the last read or update.</summary>
         public required uint Version { get; init; }

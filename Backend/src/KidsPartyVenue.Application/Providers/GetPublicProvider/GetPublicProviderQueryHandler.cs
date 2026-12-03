@@ -37,7 +37,7 @@ internal sealed class GetPublicProviderQueryHandler(
             p.booking_deposit_type AS {nameof(ProviderRow.DepositType)},
             p.booking_deposit_value AS {nameof(ProviderRow.DepositValue)},
             p.booking_deposit_due_days AS {nameof(ProviderRow.DepositDueDays)},
-            p.booking_free_cancellation_days AS {nameof(ProviderRow.FreeCancellationDays)},
+            p.booking_final_child_count_days AS {nameof(ProviderRow.FinalChildCountDays)},
             p.venue_max_children AS {nameof(ProviderRow.MaxChildren)},
             p.venue_max_adults AS {nameof(ProviderRow.MaxAdults)},
             p.venue_min_age AS {nameof(ProviderRow.MinAge)},
@@ -157,7 +157,7 @@ internal sealed class GetPublicProviderQueryHandler(
                     Enum.Parse<DepositType>(row.DepositType),
                     row.DepositValue,
                     row.DepositDueDays,
-                    row.FreeCancellationDays!.Value),
+                    row.FinalChildCountDays!.Value),
             VenueDetails = row.MaxChildren is null
                 ? null
                 : new VenueDetailsResponse(
@@ -191,7 +191,7 @@ internal sealed class GetPublicProviderQueryHandler(
         public string? DepositType { get; init; }
         public decimal? DepositValue { get; init; }
         public int? DepositDueDays { get; init; }
-        public int? FreeCancellationDays { get; init; }
+        public int? FinalChildCountDays { get; init; }
         public int? MaxChildren { get; init; }
         public int? MaxAdults { get; init; }
         public int? MinAge { get; init; }
