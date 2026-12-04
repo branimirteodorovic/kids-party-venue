@@ -18,10 +18,14 @@ public sealed class Provider : Entity
     public const int DescriptionMaxLength = 5000;
     public const int ReviewNotesMaxLength = 2000;
     public const int SuspensionReasonMaxLength = 1000;
+    public const int AreaLabelMaxLength = 60;
+    public const int NoteMaxLength = 200;
+    public const int TourUrlMaxLength = 500;
 
     private readonly List<ProviderAmenity> _amenities = [];
     private readonly List<ProviderMember> _members = [];
     private readonly List<ProviderQuestion> _questions = [];
+    private readonly List<ProviderHighlight> _highlights = [];
 
     private Provider()
     {
@@ -49,6 +53,21 @@ public sealed class Provider : Entity
     public GeoCoordinate Location { get; private set; } = null!;
 
     public PhoneNumber? Phone { get; private set; }
+
+    /// <summary>The area as locals call it ("Liman 2"); the page falls back to the district's name.</summary>
+    public string? AreaLabel { get; private set; }
+
+    /// <summary>How to get there by public transport.</summary>
+    public string? TransitNote { get; private set; }
+
+    /// <summary>Where guests park, in the owner's words; the parking amenity is the search filter.</summary>
+    public string? ParkingNote { get; private set; }
+
+    /// <summary>An absolute https link to a 360° tour.</summary>
+    public string? TourUrl { get; private set; }
+
+    /// <summary>Short lines on the profile, ordered by position; empty until the owner adds some.</summary>
+    public IReadOnlyCollection<ProviderHighlight> Highlights => _highlights;
 
     /// <summary>Null until the provider sets its terms; required before review.</summary>
     public BookingPolicy? BookingPolicy { get; private set; }
@@ -198,6 +217,100 @@ public sealed class Provider : Entity
         DistrictId = district?.Id;
         Location = location;
         Phone = phone;
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Replaces the area label, the transit and parking notes and the tour link. Each is trimmed, blank becomes null, and
+    /// the tour link must be an absolute https URL. Saved together with the basic info.
+    /// </summary>
+    public Result ChangeProfileFacts(
+        string? areaLabel, string? transitNote, string? parkingNote, string? tourUrl, DateTime utcNow)
+    {
+        if (Status == ProviderStatus.PendingReview)
+        {
+            return Result.Failure(ProviderErrors.InReview);
+        }
+
+        string? area = TrimToNull(areaLabel);
+        if (area?.Length > AreaLabelMaxLength)
+        {
+            return Result.Failure(ProviderErrors.AreaLabelTooLong);
+        }
+
+        string? transit = TrimToNull(transitNote);
+        string? parking = TrimToNull(parkingNote);
+        if (transit?.Length > NoteMaxLength || parking?.Length > NoteMaxLength)
+        {
+            return Result.Failure(ProviderErrors.NoteTooLong);
+        }
+
+        string? tour = TrimToNull(tourUrl);
+        if (tour is not null && !IsHttpsUrl(tour))
+        {
+            return Result.Failure(ProviderErrors.InvalidTourUrl);
+        }
+
+        AreaLabel = area;
+        TransitNote = transit;
+        ParkingNote = parking;
+        TourUrl = tour;
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Replaces the highlights, trimmed and in the order given; rows at the same position are updated in place. Any
+    /// category can have them.
+    /// </summary>
+    public Result ChangeHighlights(IReadOnlyList<HighlightText> highlights, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(highlights);
+
+        if (Status == ProviderStatus.PendingReview)
+        {
+            return Result.Failure(ProviderErrors.InReview);
+        }
+
+        if (highlights.Count > ProviderHighlight.MaxCount)
+        {
+            return Result.Failure(ProviderErrors.TooManyHighlights);
+        }
+
+        List<HighlightText> trimmed = [];
+        foreach (HighlightText highlight in highlights)
+        {
+            string icon = highlight?.Icon?.Trim() ?? string.Empty;
+            string title = highlight?.Title?.Trim() ?? string.Empty;
+            string? note = TrimToNull(highlight?.Note);
+            if (!IsIconName(icon)
+                || title.Length is 0 or > ProviderHighlight.TitleMaxLength
+                || note?.Length > ProviderHighlight.NoteMaxLength)
+            {
+                return Result.Failure(ProviderErrors.InvalidHighlight);
+            }
+
+            trimmed.Add(new HighlightText(icon, title, note));
+        }
+
+        _highlights.RemoveAll(h => h.Position >= trimmed.Count);
+        for (int position = 0; position < trimmed.Count; position++)
+        {
+            ProviderHighlight? existing = _highlights.Find(h => h.Position == position);
+            if (existing is null)
+            {
+                _highlights.Add(ProviderHighlight.Create(Id, position, trimmed[position]));
+            }
+            else
+            {
+                existing.Change(trimmed[position]);
+            }
+        }
+
+        _highlights.Sort((a, b) => a.Position.CompareTo(b.Position));
         UpdatedAtUtc = utcNow;
 
         return Result.Success();
@@ -558,6 +671,22 @@ public sealed class Provider : Entity
 
         return new BasicInfo(trimmedName, trimmedDescription, trimmedAddress);
     }
+
+    private static string? TrimToNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static bool IsHttpsUrl(string url) =>
+        url.Length <= TourUrlMaxLength
+        && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
+        && uri.Scheme == Uri.UriSchemeHttps
+        && uri.Host.Length > 0;
+
+    // Lowercase letters and digits in groups joined by single hyphens, like "square-parking"
+    private static bool IsIconName(string icon) =>
+        icon.Length is > 0 and <= ProviderHighlight.IconMaxLength
+        && icon[0] != '-'
+        && icon[^1] != '-'
+        && !icon.Contains("--", StringComparison.Ordinal)
+        && icon.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
 
     private sealed record BasicInfo(string Name, string? Description, string Address);
 }

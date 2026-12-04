@@ -516,6 +516,251 @@ public sealed class ProviderTests
     }
 
     [Fact]
+    public void Create_ShouldLeaveProfileFactsAndHighlightsEmpty()
+    {
+        // Act
+        Provider provider = Create().Value;
+
+        // Assert
+        provider.AreaLabel.Should().BeNull();
+        provider.TransitNote.Should().BeNull();
+        provider.ParkingNote.Should().BeNull();
+        provider.TourUrl.Should().BeNull();
+        provider.Highlights.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeProfileFacts_ShouldSetTrimmedFactsAndUpdatedAt()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        DateTime later = UtcNow.AddMinutes(5);
+
+        // Act
+        Result result = provider.ChangeProfileFacts(
+            " Liman 2 ", " Autobus 4 i 9 ", "Besplatan parking", " https://my.matterport.com/show/?m=abc ", later);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.AreaLabel.Should().Be("Liman 2");
+        provider.TransitNote.Should().Be("Autobus 4 i 9");
+        provider.ParkingNote.Should().Be("Besplatan parking");
+        provider.TourUrl.Should().Be("https://my.matterport.com/show/?m=abc");
+        provider.UpdatedAtUtc.Should().Be(later);
+    }
+
+    [Fact]
+    public void ChangeProfileFacts_ShouldClearFacts_WhenTheyAreBlank()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        provider.ChangeProfileFacts("Liman 2", "Autobus 4", "Parking", "https://kuula.co/share/abc", UtcNow);
+
+        // Act
+        Result result = provider.ChangeProfileFacts(null, "  ", "", null, UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.AreaLabel.Should().BeNull();
+        provider.TransitNote.Should().BeNull();
+        provider.ParkingNote.Should().BeNull();
+        provider.TourUrl.Should().BeNull();
+    }
+
+    [Fact]
+    public void ChangeProfileFacts_ShouldAcceptTexts_AtTheirMaxLength()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        string tour = "https://kuula.co/" + new string('a', Provider.TourUrlMaxLength - "https://kuula.co/".Length);
+
+        // Act
+        Result result = provider.ChangeProfileFacts(
+            new string('a', Provider.AreaLabelMaxLength), new string('t', Provider.NoteMaxLength),
+            new string('p', Provider.NoteMaxLength), tour, UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("area")]
+    [InlineData("transit")]
+    [InlineData("parking")]
+    public void ChangeProfileFacts_ShouldFailAndChangeNothing_WhenATextIsTooLong(string field)
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        string area = field == "area" ? new string('a', Provider.AreaLabelMaxLength + 1) : "Liman";
+        string transit = field == "transit" ? new string('t', Provider.NoteMaxLength + 1) : "Autobus";
+        string parking = field == "parking" ? new string('p', Provider.NoteMaxLength + 1) : "Parking";
+
+        // Act
+        Result result = provider.ChangeProfileFacts(area, transit, parking, null, UtcNow.AddMinutes(5));
+
+        // Assert
+        result.Error.Should().Be(field == "area" ? ProviderErrors.AreaLabelTooLong : ProviderErrors.NoteTooLong);
+        provider.AreaLabel.Should().BeNull();
+        provider.UpdatedAtUtc.Should().Be(UtcNow);
+    }
+
+    [Theory]
+    [InlineData("http://kuula.co/share/abc")]
+    [InlineData("kuula.co/share/abc")]
+    [InlineData("/tour")]
+    [InlineData("ftp://kuula.co/abc")]
+    [InlineData("https://")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("long")]
+    public void ChangeProfileFacts_ShouldFail_WhenTourUrlIsNotAnHttpsAddress(string tourUrl)
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        string url = tourUrl == "long" ? "https://kuula.co/" + new string('a', Provider.TourUrlMaxLength) : tourUrl;
+
+        // Act
+        Result result = provider.ChangeProfileFacts(null, null, null, url, UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.InvalidTourUrl);
+        provider.TourUrl.Should().BeNull();
+    }
+
+    [Fact]
+    public void ChangeHighlights_ShouldSetTrimmedHighlightsInOrder()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        DateTime later = UtcNow.AddMinutes(5);
+
+        // Act
+        Result result = provider.ChangeHighlights(
+            [new HighlightText(" trees ", " Dvorište ", " ograđeno, 120 m² "), new HighlightText("snowflake", "Klima", "  ")],
+            later);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Highlights.Select(h => (h.Position, h.Icon, h.Title, h.Note))
+            .Should().Equal((0, "trees", "Dvorište", "ograđeno, 120 m²"), (1, "snowflake", "Klima", (string?)null));
+        provider.UpdatedAtUtc.Should().Be(later);
+    }
+
+    [Fact]
+    public void ChangeHighlights_ShouldUpdateInPlaceAndDropTheRest_WhenListIsReplaced()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        provider.ChangeHighlights(
+            [new HighlightText("trees", "Dvorište", null), new HighlightText("snowflake", "Klima", null), new HighlightText("ban", "Nepušački", null)],
+            UtcNow);
+        ProviderHighlight first = provider.Highlights.First();
+
+        // Act
+        Result result = provider.ChangeHighlights([new HighlightText("snowflake", "Klima", "svuda")], UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Highlights.Should().ContainSingle().Which.Should().BeSameAs(first);
+        first.Title.Should().Be("Klima");
+        first.Note.Should().Be("svuda");
+    }
+
+    [Fact]
+    public void ChangeHighlights_ShouldAcceptHighlights_AtTheirLimits()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        List<HighlightText> highlights = Enumerable.Range(0, ProviderHighlight.MaxCount)
+            .Select(_ => new HighlightText(
+                new string('a', ProviderHighlight.IconMaxLength), new string('t', ProviderHighlight.TitleMaxLength),
+                new string('n', ProviderHighlight.NoteMaxLength)))
+            .ToList();
+
+        // Act
+        Result result = provider.ChangeHighlights(highlights, UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Highlights.Should().HaveCount(ProviderHighlight.MaxCount);
+    }
+
+    [Fact]
+    public void ChangeHighlights_ShouldFailAndChangeNothing_WhenThereAreTooMany()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        List<HighlightText> highlights = Enumerable.Range(0, ProviderHighlight.MaxCount + 1)
+            .Select(i => new HighlightText("star", $"Stavka {i}", null))
+            .ToList();
+
+        // Act
+        Result result = provider.ChangeHighlights(highlights, UtcNow.AddMinutes(5));
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.TooManyHighlights);
+        provider.Highlights.Should().BeEmpty();
+        provider.UpdatedAtUtc.Should().Be(UtcNow);
+    }
+
+    [Theory]
+    [InlineData("", "Dvorište", null)]
+    [InlineData("Trees", "Dvorište", null)]
+    [InlineData("square_parking", "Parking", null)]
+    [InlineData("-trees", "Dvorište", null)]
+    [InlineData("trees-", "Dvorište", null)]
+    [InlineData("square--parking", "Parking", null)]
+    [InlineData("longicon", "Dvorište", null)]
+    [InlineData("trees", " ", null)]
+    [InlineData("trees", null, null)]
+    [InlineData("trees", "longtitle", null)]
+    [InlineData("trees", "Dvorište", "longnote")]
+    public void ChangeHighlights_ShouldFail_WhenAHighlightIsInvalid(string? icon, string? title, string? note)
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        string? i = icon == "longicon" ? new string('a', ProviderHighlight.IconMaxLength + 1) : icon;
+        string? t = title == "longtitle" ? new string('t', ProviderHighlight.TitleMaxLength + 1) : title;
+        string? n = note == "longnote" ? new string('n', ProviderHighlight.NoteMaxLength + 1) : note;
+
+        // Act
+        Result result = provider.ChangeHighlights([new HighlightText(i!, t!, n)], UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.InvalidHighlight);
+        provider.Highlights.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(ProviderCategory.Catering)]
+    [InlineData(ProviderCategory.Cakes)]
+    public void ChangeHighlightsAndFacts_ShouldSucceed_ForAnyCategory(ProviderCategory category)
+    {
+        // Arrange
+        Provider provider = Create(category: category).Value;
+
+        // Act
+        Result highlights = provider.ChangeHighlights([new HighlightText("truck", "Dostava", "u celom gradu")], UtcNow);
+        Result facts = provider.ChangeProfileFacts("Liman", null, "Ispred radnje", null, UtcNow);
+
+        // Assert
+        highlights.IsSuccess.Should().BeTrue();
+        facts.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ChangeHighlights_ShouldThrow_WhenHighlightsAreNull()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+
+        // Act
+        Action act = () => provider.ChangeHighlights(null!, UtcNow);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void Create_ShouldLeaveAmenitiesEmpty()
     {
         // Act

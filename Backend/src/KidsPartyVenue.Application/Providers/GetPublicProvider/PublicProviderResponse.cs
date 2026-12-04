@@ -18,6 +18,18 @@ public sealed record PublicProviderResponse
     public double Latitude { get; init; }
     public double Longitude { get; init; }
     public string? Phone { get; init; }
+
+    /// <summary>"Liman 2"; null when the owner hasn't set one.</summary>
+    public string? AreaLabel { get; init; }
+
+    public string? TransitNote { get; init; }
+    public string? ParkingNote { get; init; }
+
+    /// <summary>An https link to a 360° tour.</summary>
+    public string? TourUrl { get; init; }
+
+    /// <summary>Short lines about the place, in order.</summary>
+    public List<HighlightResponse> Highlights { get; init; } = [];
     public bool IsClaimed { get; init; }
     public BookingPolicyResponse? BookingPolicy { get; init; }
     public VenueDetailsResponse? VenueDetails { get; init; }

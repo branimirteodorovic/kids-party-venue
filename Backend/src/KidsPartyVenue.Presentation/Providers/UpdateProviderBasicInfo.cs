@@ -30,6 +30,10 @@ internal sealed class UpdateProviderBasicInfo : IEndpoint
                 request.Latitude,
                 request.Longitude,
                 request.Phone,
+                request.AreaLabel,
+                request.TransitNote,
+                request.ParkingNote,
+                request.TourUrl,
                 request.Version);
 
             Result<ProviderVersionResponse> result = await handler.Handle(command, cancellationToken);
@@ -59,6 +63,16 @@ internal sealed class UpdateProviderBasicInfo : IEndpoint
 
         /// <summary>Omitted or blank to remove the phone.</summary>
         public string? Phone { get; init; }
+
+        /// <summary>"Liman 2"; omitted or blank to remove it, like the other notes.</summary>
+        public string? AreaLabel { get; init; }
+
+        public string? TransitNote { get; init; }
+
+        public string? ParkingNote { get; init; }
+
+        /// <summary>An absolute https link to a 360° tour.</summary>
+        public string? TourUrl { get; init; }
 
         /// <summary>The version from the last read or update.</summary>
         public required uint Version { get; init; }

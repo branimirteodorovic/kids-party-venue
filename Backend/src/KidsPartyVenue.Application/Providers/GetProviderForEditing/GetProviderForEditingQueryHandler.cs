@@ -26,6 +26,10 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             ST_Y(location::geometry) AS {nameof(ProviderRow.Latitude)},
             ST_X(location::geometry) AS {nameof(ProviderRow.Longitude)},
             phone AS {nameof(ProviderRow.Phone)},
+            area_label AS {nameof(ProviderRow.AreaLabel)},
+            transit_note AS {nameof(ProviderRow.TransitNote)},
+            parking_note AS {nameof(ProviderRow.ParkingNote)},
+            tour_url AS {nameof(ProviderRow.TourUrl)},
             status AS {nameof(ProviderRow.Status)},
             claimed_at_utc IS NOT NULL AS {nameof(ProviderRow.IsClaimed)},
             review_notes AS {nameof(ProviderRow.ReviewNotes)},
@@ -64,6 +68,12 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         FROM provider_questions
         WHERE provider_id = @ProviderId
         ORDER BY position;
+
+        SELECT icon AS {nameof(HighlightResponse.Icon)}, title AS {nameof(HighlightResponse.Title)},
+               note AS {nameof(HighlightResponse.Note)}
+        FROM provider_highlights
+        WHERE provider_id = @ProviderId
+        ORDER BY position;
         """;
 
     public async Task<Result<ProviderForEditingResponse>> Handle(GetProviderForEditingQuery query, CancellationToken cancellationToken)
@@ -81,6 +91,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
 
         List<Guid> amenityIds = [.. await grid.ReadAsync<Guid>()];
         List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
+        List<HighlightResponse> highlights = [.. await grid.ReadAsync<HighlightResponse>()];
 
         return new ProviderForEditingResponse
         {
@@ -95,6 +106,11 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             Latitude = row.Latitude,
             Longitude = row.Longitude,
             Phone = row.Phone,
+            AreaLabel = row.AreaLabel,
+            TransitNote = row.TransitNote,
+            ParkingNote = row.ParkingNote,
+            TourUrl = row.TourUrl,
+            Highlights = highlights,
             Status = Enum.Parse<ProviderStatus>(row.Status),
             IsClaimed = row.IsClaimed,
             ReviewNotes = row.ReviewNotes,
@@ -157,6 +173,10 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         public double Latitude { get; init; }
         public double Longitude { get; init; }
         public string? Phone { get; init; }
+        public string? AreaLabel { get; init; }
+        public string? TransitNote { get; init; }
+        public string? ParkingNote { get; init; }
+        public string? TourUrl { get; init; }
         public string Status { get; init; } = string.Empty;
         public bool IsClaimed { get; init; }
         public string? ReviewNotes { get; init; }

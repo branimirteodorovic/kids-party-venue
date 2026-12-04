@@ -124,5 +124,9 @@ public sealed class UpdateProviderBasicInfoCommandValidatorTests
             45.2389,
             19.8441,
             "064 123 4567",
+            AreaLabel: "Liman 2",
+            TransitNote: null,
+            ParkingNote: null,
+            TourUrl: null,
             Version: 1234);
 }

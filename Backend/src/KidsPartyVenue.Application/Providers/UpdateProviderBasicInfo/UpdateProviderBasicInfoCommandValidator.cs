@@ -3,6 +3,10 @@ using KidsPartyVenue.Domain.Providers;
 
 namespace KidsPartyVenue.Application.Providers.UpdateProviderBasicInfo;
 
+/// <remarks>
+/// The area label, notes and tour link are checked by <see cref="Domain.Providers.Provider.ChangeProfileFacts"/>,
+/// so its error codes reach the client.
+/// </remarks>
 internal sealed class UpdateProviderBasicInfoCommandValidator : AbstractValidator<UpdateProviderBasicInfoCommand>
 {
     public UpdateProviderBasicInfoCommandValidator()

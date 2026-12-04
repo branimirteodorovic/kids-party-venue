@@ -84,6 +84,11 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             .HasColumnType(GeoCoordinateConverter.ColumnType);
         builder.HasIndex(p => p.Location).HasMethod("gist");
 
+        builder.Property(p => p.AreaLabel).HasMaxLength(Provider.AreaLabelMaxLength);
+        builder.Property(p => p.TransitNote).HasMaxLength(Provider.NoteMaxLength);
+        builder.Property(p => p.ParkingNote).HasMaxLength(Provider.NoteMaxLength);
+        builder.Property(p => p.TourUrl).HasMaxLength(Provider.TourUrlMaxLength);
+
         builder.Property(p => p.Phone)
             .HasConversion<PhoneNumberConverter>()
             .HasMaxLength(PhoneNumber.MaxLength);
@@ -158,6 +163,13 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             .HasForeignKey(q => q.ProviderId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Questions).AutoInclude();
+
+        // Part of the aggregate, so ChangeHighlights updates the rows at each position in place
+        builder.HasMany(p => p.Highlights)
+            .WithOne()
+            .HasForeignKey(h => h.ProviderId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Highlights).AutoInclude();
 
         builder.HasOne<City>()
             .WithMany()

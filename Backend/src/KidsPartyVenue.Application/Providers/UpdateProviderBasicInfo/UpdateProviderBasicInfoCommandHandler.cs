@@ -80,6 +80,14 @@ internal sealed class UpdateProviderBasicInfoCommandHandler(
             return Result.Failure<ProviderVersionResponse>(result.Error);
         }
 
+        // Saved with the basic info below, so a failure here leaves both unsaved
+        result = provider.ChangeProfileFacts(
+            command.AreaLabel, command.TransitNote, command.ParkingNote, command.TourUrl, dateTimeProvider.UtcNow);
+        if (result.IsFailure)
+        {
+            return Result.Failure<ProviderVersionResponse>(result.Error);
+        }
+
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);

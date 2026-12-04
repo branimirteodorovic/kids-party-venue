@@ -258,6 +258,8 @@ public sealed class ProviderReviewTests
         details.Error.Should().Be(ProviderErrors.InReview);
         amenities.Error.Should().Be(ProviderErrors.InReview);
         answers.Error.Should().Be(ProviderErrors.InReview);
+        provider.ChangeProfileFacts("Liman", null, null, null, Later).Error.Should().Be(ProviderErrors.InReview);
+        provider.ChangeHighlights([], Later).Error.Should().Be(ProviderErrors.InReview);
         provider.VenueAnswers.Should().BeNull();
         provider.UpdatedAtUtc.Should().Be(UtcNow);
     }

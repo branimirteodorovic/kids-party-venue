@@ -221,6 +221,28 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
     }
 
     [Fact]
+    public async Task UpdateHighlights_ShouldRecordAddedAndRemovedHighlights()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+
+        // Act
+        uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "highlights", new
+        {
+            highlights = new[] { new { icon = "trees", title = "Dvorište" }, new { icon = "snowflake", title = "Klima" } },
+            (await GetAsAdminAsync(providerId)).Version
+        }));
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "highlights", new { highlights = Array.Empty<object>(), version }));
+
+        // Assert
+        List<AuditEntry> entries = await GetEntriesAsync(providerId);
+        Parse(entries[^2])["highlights"]!["added"]!.AsArray().Select(n => n!["title"]!.GetValue<string>())
+            .Should().Equal("Dvorište", "Klima");
+        Parse(entries[^1])["highlights"]!["removed"]!.AsArray().Select(n => n!["title"]!.GetValue<string>())
+            .Should().BeEquivalentTo("Dvorište", "Klima");
+    }
+
+    [Fact]
     public async Task UpdateAmenities_ShouldRecordAddedAndRemovedIds()
     {
         // Arrange

@@ -2,7 +2,10 @@ using KidsPartyVenue.Application.Messaging;
 
 namespace KidsPartyVenue.Application.Providers.UpdateProviderBasicInfo;
 
-/// <summary>Replaces the name, description, place and phone; the slug and category stay as they are.</summary>
+/// <summary>
+/// Replaces the name, description, place, phone and the profile facts around the place; the slug and category stay as
+/// they are.
+/// </summary>
 public sealed record UpdateProviderBasicInfoCommand(
     Guid ProviderId,
     string Name,
@@ -13,4 +16,8 @@ public sealed record UpdateProviderBasicInfoCommand(
     double Latitude,
     double Longitude,
     string? Phone,
+    string? AreaLabel,
+    string? TransitNote,
+    string? ParkingNote,
+    string? TourUrl,
     uint Version) : ICommand<ProviderVersionResponse>;

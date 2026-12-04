@@ -63,6 +63,11 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
             BringOwnRule.WithFee, 500, null, null, PartyPrivacy.Private, "Javite pri rezervaciji", null, null, null));
         page.VenueAnswers.Should().Be(editable.VenueAnswers);
         page.Questions.Should().Equal(new QuestionResponse("Ima li lifta?", "Da."), new QuestionResponse("Ima li WiFi?", "Ima."));
+        page.AreaLabel.Should().Be("Liman 2");
+        page.TransitNote.Should().Be("Autobus 4 i 9");
+        page.ParkingNote.Should().Be("Besplatan parking");
+        page.TourUrl.Should().Be("https://kuula.co/share/abc");
+        page.Highlights.Should().Equal(new HighlightResponse("trees", "Dvorište", "ograđeno, 120 m²"));
         page.Amenities.Select(a => a.Slug).Should().Equal("dvoriste", "parking", "klima-uredjaj");
     }
 
@@ -198,6 +203,9 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         page.VenueDetails.Should().BeNull();
         page.VenueAnswers.Should().BeNull();
         page.Questions.Should().BeEmpty();
+        page.AreaLabel.Should().BeNull();
+        page.TourUrl.Should().BeNull();
+        page.Highlights.Should().BeEmpty();
         page.Amenities.Should().BeEmpty();
     }
 
@@ -342,13 +350,28 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         version = await ReadVersionAsync(await PutAsAdminAsync(
             providerId, "booking-policy", new BookingPolicyRequest(DepositType.Percentage, 20m, 3, 7, version)));
         version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "amenities", new AmenitiesRequest(amenityIds, version)));
-        await ReadVersionAsync(await PutAsAdminAsync(providerId, "venue-answers", new
+        version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "venue-answers", new
         {
             ownCake = "WithFee",
             ownCakeFee = 500,
             party = "Private",
             allergies = "Javite pri rezervaciji",
             questions = new[] { new { question = "Ima li lifta?", answer = "Da." }, new { question = "Ima li WiFi?", answer = "Ima." } },
+            version
+        }));
+        version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "basic-info", new
+        {
+            current.Name, current.Description, current.Address, current.CityId, current.DistrictId,
+            current.Latitude, current.Longitude, current.Phone,
+            areaLabel = "Liman 2",
+            transitNote = "Autobus 4 i 9",
+            parkingNote = "Besplatan parking",
+            tourUrl = "https://kuula.co/share/abc",
+            version
+        }));
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "highlights", new
+        {
+            highlights = new[] { new { icon = "trees", title = "Dvorište", note = "ograđeno, 120 m²" } },
             version
         }));
     }

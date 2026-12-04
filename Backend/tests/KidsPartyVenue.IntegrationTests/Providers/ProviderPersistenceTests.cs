@@ -537,6 +537,52 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     }
 
     [Fact]
+    public async Task ProfileFactsAndHighlights_ShouldBeStored_WhenTheyAreSet()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        provider.ChangeProfileFacts("Liman 2", "Autobus 4", "Parking ispred", "https://kuula.co/share/abc", DateTime.UtcNow);
+        provider.ChangeHighlights(
+            [new HighlightText("trees", "Dvorište", "ograđeno"), new HighlightText("snowflake", "Klima", null)], DateTime.UtcNow);
+
+        // Act
+        await SaveAsync(provider);
+
+        // Assert
+        Provider saved = await DbContext.Providers.AsNoTracking().SingleAsync(p => p.Id == provider.Id);
+        saved.AreaLabel.Should().Be("Liman 2");
+        saved.TransitNote.Should().Be("Autobus 4");
+        saved.ParkingNote.Should().Be("Parking ispred");
+        saved.TourUrl.Should().Be("https://kuula.co/share/abc");
+        saved.Highlights.OrderBy(h => h.Position).Select(h => (h.Icon, h.Title, h.Note))
+            .Should().Equal(("trees", "Dvorište", "ograđeno"), ("snowflake", "Klima", (string?)null));
+    }
+
+    [Fact]
+    public async Task ChangeHighlights_ShouldReplaceRows_WhenProviderIsLoadedFromDatabase()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        provider.ChangeHighlights(
+            [new HighlightText("trees", "Dvorište", null), new HighlightText("snowflake", "Klima", null)], DateTime.UtcNow);
+        await SaveAsync(provider);
+
+        // Act: load tracked in a new scope and replace the list, as the command does
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            IProviderRepository repository = scope.ServiceProvider.GetRequiredService<IProviderRepository>();
+            Provider loaded = (await repository.GetByIdAsync(provider.Id, CancellationToken.None))!;
+            loaded.ChangeHighlights([new HighlightText("ban", "Nepušački", "pušenje u dvorištu")], DateTime.UtcNow)
+                .IsSuccess.Should().BeTrue();
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        // Assert
+        Provider saved = await DbContext.Providers.AsNoTracking().SingleAsync(p => p.Id == provider.Id);
+        saved.Highlights.Select(h => (h.Position, h.Icon, h.Title)).Should().Equal((0, "ban", "Nepušački"));
+    }
+
+    [Fact]
     public async Task Amenities_ShouldLoadWithProvider_WhenTheyAreSet()
     {
         // Arrange

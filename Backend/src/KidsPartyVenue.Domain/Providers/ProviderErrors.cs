@@ -21,6 +21,11 @@ public static class ProviderErrors
     public static readonly Error VenueAnswersNotForCategory = Error.Validation("Providers.VenueAnswersNotForCategory", "Only venues answer parents' questions");
     public static readonly Error TooManyQuestions = Error.Validation("Providers.TooManyQuestions", $"At most {ProviderQuestion.MaxCount} questions of your own can be added");
     public static readonly Error InvalidQuestion = Error.Validation("Providers.InvalidQuestion", $"Each question needs a question of at most {ProviderQuestion.QuestionMaxLength} characters and an answer of at most {ProviderQuestion.AnswerMaxLength}");
+    public static readonly Error AreaLabelTooLong = Error.Validation("Providers.AreaLabelTooLong", $"Area label can't be longer than {Provider.AreaLabelMaxLength} characters");
+    public static readonly Error NoteTooLong = Error.Validation("Providers.NoteTooLong", $"Transit and parking notes can't be longer than {Provider.NoteMaxLength} characters");
+    public static readonly Error InvalidTourUrl = Error.Validation("Providers.InvalidTourUrl", $"The tour link must be an https address of at most {Provider.TourUrlMaxLength} characters");
+    public static readonly Error TooManyHighlights = Error.Validation("Providers.TooManyHighlights", $"At most {ProviderHighlight.MaxCount} highlights can be added");
+    public static readonly Error InvalidHighlight = Error.Validation("Providers.InvalidHighlight", $"Each highlight needs an icon name, a title of at most {ProviderHighlight.TitleMaxLength} characters and a note of at most {ProviderHighlight.NoteMaxLength}");
     public static readonly Error AmenitiesNotForCategory = Error.Validation("Providers.AmenitiesNotForCategory", "Only venues have amenities");
     public static readonly Error UnknownMemberRole = Error.Validation("Providers.UnknownMemberRole", "Member role is not supported");
     public static readonly Error AlreadyMember = Error.Conflict("Providers.AlreadyMember", "The user is already a member of the provider");

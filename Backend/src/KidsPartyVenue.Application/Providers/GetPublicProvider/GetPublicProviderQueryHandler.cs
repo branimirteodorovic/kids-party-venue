@@ -33,6 +33,10 @@ internal sealed class GetPublicProviderQueryHandler(
             ST_Y(p.location::geometry) AS {nameof(ProviderRow.Latitude)},
             ST_X(p.location::geometry) AS {nameof(ProviderRow.Longitude)},
             p.phone AS {nameof(ProviderRow.Phone)},
+            p.area_label AS {nameof(ProviderRow.AreaLabel)},
+            p.transit_note AS {nameof(ProviderRow.TransitNote)},
+            p.parking_note AS {nameof(ProviderRow.ParkingNote)},
+            p.tour_url AS {nameof(ProviderRow.TourUrl)},
             p.claimed_at_utc IS NOT NULL AS {nameof(ProviderRow.IsClaimed)},
             p.booking_deposit_type AS {nameof(ProviderRow.DepositType)},
             p.booking_deposit_value AS {nameof(ProviderRow.DepositValue)},
@@ -76,6 +80,12 @@ internal sealed class GetPublicProviderQueryHandler(
 
         SELECT question AS {nameof(QuestionResponse.Question)}, answer AS {nameof(QuestionResponse.Answer)}
         FROM provider_questions
+        WHERE provider_id = @ProviderId
+        ORDER BY position;
+
+        SELECT icon AS {nameof(HighlightResponse.Icon)}, title AS {nameof(HighlightResponse.Title)},
+               note AS {nameof(HighlightResponse.Note)}
+        FROM provider_highlights
         WHERE provider_id = @ProviderId
         ORDER BY position;
         """;
@@ -145,6 +155,7 @@ internal sealed class GetPublicProviderQueryHandler(
         PublicDistrictResponse? district = await grid.ReadSingleOrDefaultAsync<PublicDistrictResponse>();
         List<PublicAmenityResponse> amenities = [.. await grid.ReadAsync<PublicAmenityResponse>()];
         List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
+        List<HighlightResponse> highlights = [.. await grid.ReadAsync<HighlightResponse>()];
 
         return new PublicProviderResponse
         {
@@ -159,6 +170,11 @@ internal sealed class GetPublicProviderQueryHandler(
             Latitude = row.Latitude,
             Longitude = row.Longitude,
             Phone = row.Phone,
+            AreaLabel = row.AreaLabel,
+            TransitNote = row.TransitNote,
+            ParkingNote = row.ParkingNote,
+            TourUrl = row.TourUrl,
+            Highlights = highlights,
             IsClaimed = row.IsClaimed,
             BookingPolicy = row.DepositType is null
                 ? null
@@ -211,6 +227,10 @@ internal sealed class GetPublicProviderQueryHandler(
         public double Latitude { get; init; }
         public double Longitude { get; init; }
         public string? Phone { get; init; }
+        public string? AreaLabel { get; init; }
+        public string? TransitNote { get; init; }
+        public string? ParkingNote { get; init; }
+        public string? TourUrl { get; init; }
         public bool IsClaimed { get; init; }
         public string? DepositType { get; init; }
         public decimal? DepositValue { get; init; }

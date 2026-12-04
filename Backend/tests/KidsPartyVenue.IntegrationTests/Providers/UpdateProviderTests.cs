@@ -135,6 +135,127 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     }
 
     [Fact]
+    public async Task UpdateBasicInfo_ShouldSetAndClearProfileFacts()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+        BasicInfoRequest request = BasicInfo(before.Name, before.CityId, before.DistrictId, before.Version) with
+        {
+            AreaLabel = " Liman 2 ",
+            TransitNote = "Autobus 4 i 9, stanica na 200 m",
+            ParkingNote = "Besplatan parking ispred, 10 mesta",
+            TourUrl = "https://my.matterport.com/show/?m=abc"
+        };
+
+        // Act
+        uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "basic-info", request));
+        ProviderForEditingResponse set = await GetAsAdminAsync(providerId);
+        await ReadVersionAsync(await PutAsAdminAsync(
+            providerId, "basic-info", BasicInfo(before.Name, before.CityId, before.DistrictId, version)));
+
+        // Assert
+        set.AreaLabel.Should().Be("Liman 2");
+        set.TransitNote.Should().Be("Autobus 4 i 9, stanica na 200 m");
+        set.ParkingNote.Should().Be("Besplatan parking ispred, 10 mesta");
+        set.TourUrl.Should().Be("https://my.matterport.com/show/?m=abc");
+        ProviderForEditingResponse cleared = await GetAsAdminAsync(providerId);
+        cleared.AreaLabel.Should().BeNull();
+        cleared.TransitNote.Should().BeNull();
+        cleared.ParkingNote.Should().BeNull();
+        cleared.TourUrl.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UpdateBasicInfo_ShouldReturnBadRequestAndChangeNothing_WhenTourUrlIsNotHttps()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "basic-info",
+            BasicInfo(UniqueName(), before.CityId, before.DistrictId, before.Version) with { TourUrl = "http://kuula.co/share/abc" });
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.InvalidTourUrl.Code);
+        ProviderForEditingResponse after = await GetAsAdminAsync(providerId);
+        after.Name.Should().Be(before.Name);
+        after.Version.Should().Be(before.Version);
+    }
+
+    [Fact]
+    public async Task UpdateBasicInfo_ShouldReturnBadRequest_WhenAreaLabelIsTooLong()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "basic-info",
+            BasicInfo(before.Name, before.CityId, before.DistrictId, before.Version) with
+            {
+                AreaLabel = new string('a', Provider.AreaLabelMaxLength + 1)
+            });
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.AreaLabelTooLong.Code);
+    }
+
+    [Fact]
+    public async Task UpdateHighlights_ShouldSetAndClearHighlights()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "highlights", new HighlightsRequest(
+            [new HighlightRequest("trees", " Dvorište ", "ograđeno, 120 m²"), new HighlightRequest("snowflake", "Klima", null)],
+            before.Version)));
+        ProviderForEditingResponse set = await GetAsAdminAsync(providerId);
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "highlights", new HighlightsRequest([], version)));
+
+        // Assert
+        set.Highlights.Should().Equal(
+            new HighlightResponse("trees", "Dvorište", "ograđeno, 120 m²"), new HighlightResponse("snowflake", "Klima", null));
+        set.Version.Should().NotBe(before.Version);
+        (await GetAsAdminAsync(providerId)).Highlights.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateHighlights_ShouldReturnBadRequest_WhenThereAreTooMany()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+        List<HighlightRequest> highlights = Enumerable.Range(0, ProviderHighlight.MaxCount + 1)
+            .Select(i => new HighlightRequest("star", $"Stavka {i}", null))
+            .ToList();
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "highlights", new HighlightsRequest(highlights, before.Version));
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.TooManyHighlights.Code);
+    }
+
+    [Fact]
+    public async Task UpdateHighlights_ShouldReturnBadRequest_WhenAnIconIsInvalid()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "highlights",
+            new HighlightsRequest([new HighlightRequest("<svg>", "Dvorište", null)], before.Version));
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.InvalidHighlight.Code);
+    }
+
+    [Fact]
     public async Task UpdateVenueDetails_ShouldSetDetails_WhenRequestIsValid()
     {
         // Arrange
@@ -396,6 +517,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("booking-policy")]
     [InlineData("amenities")]
     [InlineData("venue-answers")]
+    [InlineData("highlights")]
     public async Task Update_ShouldReturnConflict_WhenVersionIsStaleOnAnySection(string section)
     {
         // Arrange
@@ -435,6 +557,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("booking-policy")]
     [InlineData("amenities")]
     [InlineData("venue-answers")]
+    [InlineData("highlights")]
     public async Task Update_ShouldReturnNotFound_WhenProviderDoesNotExist(string section)
     {
         // Arrange
@@ -455,6 +578,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("booking-policy")]
     [InlineData("amenities")]
     [InlineData("venue-answers")]
+    [InlineData("highlights")]
     public async Task Update_ShouldReturnUnauthorized_WhenTokenIsMissing(string section)
     {
         // Arrange
@@ -475,6 +599,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("booking-policy")]
     [InlineData("amenities")]
     [InlineData("venue-answers")]
+    [InlineData("highlights")]
     public async Task Update_ShouldReturnForbidden_WhenUserIsParent(string section)
     {
         // Arrange
@@ -497,6 +622,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
             "booking-policy" => new BookingPolicyRequest(DepositType.None, null, null, 7, version),
             "amenities" => new AmenitiesRequest([], version),
             "venue-answers" => VenueAnswers(version),
+            "highlights" => new HighlightsRequest([new HighlightRequest("trees", "Dvorište", null)], version),
             _ => throw new ArgumentOutOfRangeException(nameof(section))
         };
 
@@ -519,7 +645,13 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
         double Latitude,
         double Longitude,
         string? Phone,
-        uint Version);
+        uint Version)
+    {
+        public string? AreaLabel { get; init; }
+        public string? TransitNote { get; init; }
+        public string? ParkingNote { get; init; }
+        public string? TourUrl { get; init; }
+    }
 
     private sealed record VenueDetailsRequest(
         int MaxChildren,
@@ -551,4 +683,8 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
         uint Version);
 
     private sealed record QuestionRequest(string Question, string Answer);
+
+    private sealed record HighlightsRequest(List<HighlightRequest>? Highlights, uint Version);
+
+    private sealed record HighlightRequest(string Icon, string Title, string? Note);
 }
