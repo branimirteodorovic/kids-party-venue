@@ -509,6 +509,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
         uint version = await ReadVersionAsync(await SendAsync(
             HttpMethod.Put, $"providers/{providerId}/venue-details", Details(current.Version), accessToken));
         await ReadVersionAsync(await SendAsync(HttpMethod.Put, $"providers/{providerId}/booking-policy", Policy(version), accessToken));
+        await AddOfferingAsync(providerId, accessToken);
     }
 
     private async Task<ProviderForEditingResponse> GetAsOwnerAsync(Guid providerId, string accessToken)

@@ -537,6 +537,7 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         uint version = await ReadVersionAsync(await PutAsAdminAsync(
             providerId, "venue-details", Details((await GetAsAdminAsync(providerId)).Version)));
         version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "booking-policy", Policy(7, version)));
+        await AddOfferingAsync(providerId);
         await ReadVersionAsync(await SendAsync(
             HttpMethod.Post, $"providers/{providerId}/submit", new { version }, await AdminTokenAsync()));
 

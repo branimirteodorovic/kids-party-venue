@@ -5,6 +5,7 @@ using KidsPartyVenue.Application.Caching;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Application.Lookups;
 using KidsPartyVenue.Application.Messaging;
+using KidsPartyVenue.Application.Offerings;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.BookingPolicies;
 using KidsPartyVenue.Domain.Localization;
@@ -88,6 +89,8 @@ internal sealed class GetPublicProviderQueryHandler(
         FROM provider_highlights
         WHERE provider_id = @ProviderId
         ORDER BY position;
+
+        {OfferingSql.Active}
         """;
 
     public async Task<Result<PublicProviderResponse>> Handle(GetPublicProviderQuery query, CancellationToken cancellationToken)
@@ -156,6 +159,7 @@ internal sealed class GetPublicProviderQueryHandler(
         List<PublicAmenityResponse> amenities = [.. await grid.ReadAsync<PublicAmenityResponse>()];
         List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
         List<HighlightResponse> highlights = [.. await grid.ReadAsync<HighlightResponse>()];
+        List<OfferingResponse> offerings = await OfferingSql.ReadAsync(grid, withVersion: false);
 
         return new PublicProviderResponse
         {
@@ -175,6 +179,7 @@ internal sealed class GetPublicProviderQueryHandler(
             ParkingNote = row.ParkingNote,
             TourUrl = row.TourUrl,
             Highlights = highlights,
+            Offerings = offerings,
             IsClaimed = row.IsClaimed,
             BookingPolicy = row.DepositType is null
                 ? null

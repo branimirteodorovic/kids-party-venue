@@ -1,3 +1,4 @@
+using KidsPartyVenue.Application.Offerings;
 using KidsPartyVenue.Domain.Providers;
 
 namespace KidsPartyVenue.Application.Providers.GetPublicProvider;
@@ -30,6 +31,9 @@ public sealed record PublicProviderResponse
 
     /// <summary>Short lines about the place, in order.</summary>
     public List<HighlightResponse> Highlights { get; init; } = [];
+
+    /// <summary>The active offerings, in order.</summary>
+    public List<OfferingResponse> Offerings { get; init; } = [];
     public bool IsClaimed { get; init; }
     public BookingPolicyResponse? BookingPolicy { get; init; }
     public VenueDetailsResponse? VenueDetails { get; init; }

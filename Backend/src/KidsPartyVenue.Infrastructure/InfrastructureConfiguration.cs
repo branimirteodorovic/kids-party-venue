@@ -8,6 +8,7 @@ using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Domain.Amenities;
 using KidsPartyVenue.Domain.Cities;
+using KidsPartyVenue.Domain.Offerings;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Users;
 using KidsPartyVenue.Infrastructure.Amenities;
@@ -22,6 +23,7 @@ using KidsPartyVenue.Infrastructure.Data;
 using KidsPartyVenue.Infrastructure.Database;
 using KidsPartyVenue.Infrastructure.Identity;
 using KidsPartyVenue.Infrastructure.Localization;
+using KidsPartyVenue.Infrastructure.Offerings;
 using KidsPartyVenue.Infrastructure.Providers;
 using KidsPartyVenue.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +75,7 @@ public static class InfrastructureConfiguration
         services.AddScoped<ICityRepository, CityRepository>();
         services.AddScoped<IDistrictRepository, DistrictRepository>();
         services.AddScoped<IProviderRepository, ProviderRepository>();
+        services.AddScoped<IOfferingRepository, OfferingRepository>();
         services.AddScoped<IAmenityRepository, AmenityRepository>();
 
         SqlMapper.AddTypeHandler(new GenericArrayHandler<string>());

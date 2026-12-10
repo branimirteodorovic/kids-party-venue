@@ -1486,6 +1486,181 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.Offering", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ArchivedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<int?>("MaxChildren")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_children");
+
+                    b.Property<int>("MinChildren")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_children");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price");
+
+                    b.Property<string>("PricingModel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("pricing_model");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc")
+                        .HasAnnotation("Auditing:Ignored", true);
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<decimal?>("WeekendPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("weekend_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_offerings");
+
+                    b.HasIndex("ProviderId", "Position")
+                        .HasDatabaseName("ix_offerings_provider_id_position")
+                        .HasFilter("archived_at_utc IS NULL");
+
+                    b.ToTable("offerings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_offerings_children", "min_children >= 1 AND (max_children IS NULL OR max_children >= min_children)");
+
+                            t.HasCheckConstraint("ck_offerings_extra_child", "(extra_child_included IS NULL) = (extra_child_price IS NULL)");
+
+                            t.HasCheckConstraint("ck_offerings_extra_child_flat", "extra_child_included IS NULL OR pricing_model = 'Flat'");
+
+                            t.HasCheckConstraint("ck_offerings_group_discount", "(group_discount_from IS NULL) = (group_discount_percent IS NULL)");
+
+                            t.HasCheckConstraint("ck_offerings_group_discount_per_child", "group_discount_from IS NULL OR pricing_model = 'PerChild'");
+                        });
+
+                    b.HasAnnotation("Auditing:Audited", true);
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.OfferingIncludedItem", b =>
+                {
+                    b.Property<Guid>("OfferingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offering_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("text");
+
+                    b.HasKey("OfferingId", "Position")
+                        .HasName("pk_offering_included_items");
+
+                    b.ToTable("offering_included_items", (string)null);
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.OfferingOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OfferingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offering_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("Id")
+                        .HasName("pk_offering_options");
+
+                    b.HasIndex("OfferingId")
+                        .HasDatabaseName("ix_offering_options_offering_id");
+
+                    b.ToTable("offering_options", (string)null);
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.OfferingVariant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OfferingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offering_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Surcharge")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("surcharge");
+
+                    b.HasKey("Id")
+                        .HasName("pk_offering_variants");
+
+                    b.HasIndex("OfferingId")
+                        .HasDatabaseName("ix_offering_variants_offering_id");
+
+                    b.ToTable("offering_variants", (string)null);
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.Provider", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3729,6 +3904,97 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.Offering", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Providers.Provider", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_offerings_providers_provider_id");
+
+                    b.OwnsOne("KidsPartyVenue.Domain.Offerings.ExtraChildPrice", "ExtraChild", b1 =>
+                        {
+                            b1.Property<Guid>("OfferingId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<int>("IncludedChildren")
+                                .HasColumnType("integer")
+                                .HasColumnName("extra_child_included");
+
+                            b1.Property<decimal>("PricePerChild")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("extra_child_price");
+
+                            b1.HasKey("OfferingId");
+
+                            b1.ToTable("offerings");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OfferingId")
+                                .HasConstraintName("fk_offerings_offerings_id");
+                        });
+
+                    b.OwnsOne("KidsPartyVenue.Domain.Offerings.GroupDiscount", "GroupDiscount", b1 =>
+                        {
+                            b1.Property<Guid>("OfferingId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<int>("FromChildren")
+                                .HasColumnType("integer")
+                                .HasColumnName("group_discount_from");
+
+                            b1.Property<int>("Percent")
+                                .HasColumnType("integer")
+                                .HasColumnName("group_discount_percent");
+
+                            b1.HasKey("OfferingId");
+
+                            b1.ToTable("offerings");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OfferingId")
+                                .HasConstraintName("fk_offerings_offerings_id");
+                        });
+
+                    b.Navigation("ExtraChild");
+
+                    b.Navigation("GroupDiscount");
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.OfferingIncludedItem", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Offerings.Offering", null)
+                        .WithMany("IncludedItems")
+                        .HasForeignKey("OfferingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_offering_included_items_offerings_offering_id");
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.OfferingOption", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Offerings.Offering", null)
+                        .WithMany("Options")
+                        .HasForeignKey("OfferingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_offering_options_offerings_offering_id");
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.OfferingVariant", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Offerings.Offering", null)
+                        .WithMany("Variants")
+                        .HasForeignKey("OfferingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_offering_variants_offerings_offering_id");
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.Provider", b =>
                 {
                     b.HasOne("KidsPartyVenue.Domain.Cities.City", null)
@@ -4007,6 +4273,15 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
             modelBuilder.Entity("KidsPartyVenue.Domain.Cities.City", b =>
                 {
                     b.Navigation("Categories");
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Offerings.Offering", b =>
+                {
+                    b.Navigation("IncludedItems");
+
+                    b.Navigation("Options");
+
+                    b.Navigation("Variants");
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.Provider", b =>

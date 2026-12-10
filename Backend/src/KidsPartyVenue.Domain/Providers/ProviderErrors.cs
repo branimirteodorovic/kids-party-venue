@@ -35,6 +35,7 @@ public static class ProviderErrors
     public static readonly Error BookingPolicyRequired = Error.Validation("Providers.BookingPolicyRequired", "The booking policy must be set before review");
     public static readonly Error VenueDetailsRequired = Error.Validation("Providers.VenueDetailsRequired", "Venue details must be set before review");
     public static readonly Error PhoneRequired = Error.Validation("Providers.PhoneRequired", "A phone number must be set before review");
+    public static readonly Error OfferingRequired = Error.Validation("Providers.OfferingRequired", "A venue needs at least one offering before review");
     public static readonly Error NotPendingReview = Error.Conflict("Providers.NotPendingReview", "The provider is not waiting for review");
     public static readonly Error InReview = Error.Conflict("Providers.InReview", "The provider can't be changed while it is waiting for review");
     public static readonly Error ReviewNotesRequired = Error.Validation("Providers.ReviewNotesRequired", "Review notes are required");

@@ -266,6 +266,7 @@ public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory facto
         version = await ReadVersionAsync(await SendAsync(
             HttpMethod.Put, $"providers/{providerId}/booking-policy",
             new { depositType = DepositType.None, finalChildCountDays = 7, version }, owner.AccessToken));
+        await AddOfferingAsync(providerId, owner.AccessToken);
         version = await ReadVersionAsync(await SendAsync(
             HttpMethod.Post, $"providers/{providerId}/submit", new { version }, owner.AccessToken));
         await ReadVersionAsync(await SendAsync(

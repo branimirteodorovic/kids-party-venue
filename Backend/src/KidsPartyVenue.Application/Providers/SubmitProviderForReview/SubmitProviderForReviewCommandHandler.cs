@@ -3,12 +3,14 @@ using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Exceptions;
 using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Domain;
+using KidsPartyVenue.Domain.Offerings;
 using KidsPartyVenue.Domain.Providers;
 
 namespace KidsPartyVenue.Application.Providers.SubmitProviderForReview;
 
 internal sealed class SubmitProviderForReviewCommandHandler(
     IProviderRepository providerRepository,
+    IOfferingRepository offeringRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<SubmitProviderForReviewCommand, ProviderVersionResponse>
 {
@@ -25,7 +27,8 @@ internal sealed class SubmitProviderForReviewCommandHandler(
             return Result.Failure<ProviderVersionResponse>(ProviderErrors.ConcurrencyConflict);
         }
 
-        Result result = provider.SubmitForReview(dateTimeProvider.UtcNow);
+        bool hasActiveOffering = await offeringRepository.HasActiveAsync(provider.Id, cancellationToken);
+        Result result = provider.SubmitForReview(hasActiveOffering, dateTimeProvider.UtcNow);
         if (result.IsFailure)
         {
             return Result.Failure<ProviderVersionResponse>(result.Error);

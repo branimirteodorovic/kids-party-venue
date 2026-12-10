@@ -23,7 +23,7 @@ public sealed class ProviderReviewTests
         Provider provider = CompleteProvider();
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -40,7 +40,7 @@ public sealed class ProviderReviewTests
         provider.RequestChanges("Dodajte fotografije", UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -55,7 +55,7 @@ public sealed class ProviderReviewTests
         Provider provider = Pending();
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.NotSubmittable);
@@ -68,7 +68,7 @@ public sealed class ProviderReviewTests
         Provider provider = Published();
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.NotSubmittable);
@@ -81,7 +81,7 @@ public sealed class ProviderReviewTests
         Provider provider = CreateProvider(withPhone: false);
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.BookingPolicyRequired);
@@ -97,7 +97,7 @@ public sealed class ProviderReviewTests
         provider.ChangeBookingPolicy(Policy, UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.VenueDetailsRequired);
@@ -112,21 +112,35 @@ public sealed class ProviderReviewTests
         provider.ChangeVenueDetails(CreateVenueDetails(), UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.PhoneRequired);
     }
 
     [Fact]
-    public void SubmitForReview_ShouldNotRequireVenueDetails_WhenProviderIsNotVenue()
+    public void SubmitForReview_ShouldFailWithOffering_WhenVenueHasNoActiveOffering()
+    {
+        // Arrange
+        Provider provider = CompleteProvider();
+
+        // Act
+        Result result = provider.SubmitForReview(hasActiveOffering: false, Later);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.OfferingRequired);
+        provider.Status.Should().Be(ProviderStatus.Draft);
+    }
+
+    [Fact]
+    public void SubmitForReview_ShouldNotRequireVenueDetailsOrOffering_WhenProviderIsNotVenue()
     {
         // Arrange
         Provider provider = CreateProvider(category: ProviderCategory.Catering);
         provider.ChangeBookingPolicy(Policy, UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(Later);
+        Result result = provider.SubmitForReview(hasActiveOffering: false, Later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -138,7 +152,7 @@ public sealed class ProviderReviewTests
         // Arrange
         Provider provider = Pending();
         provider.RequestChanges("Dodajte opis", UtcNow);
-        provider.SubmitForReview(UtcNow);
+        provider.SubmitForReview(hasActiveOffering: true, UtcNow);
 
         // Act
         Result result = provider.Approve(Later);
@@ -291,7 +305,7 @@ public sealed class ProviderReviewTests
     private static Provider Pending()
     {
         Provider provider = CompleteProvider();
-        provider.SubmitForReview(UtcNow).IsSuccess.Should().BeTrue();
+        provider.SubmitForReview(hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
 
         return provider;
     }

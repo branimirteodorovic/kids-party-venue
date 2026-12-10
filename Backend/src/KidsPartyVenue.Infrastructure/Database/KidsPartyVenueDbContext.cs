@@ -2,6 +2,7 @@ using KidsPartyVenue.Application.Abstractions.Data;
 using KidsPartyVenue.Application.Exceptions;
 using KidsPartyVenue.Domain.Amenities;
 using KidsPartyVenue.Domain.Cities;
+using KidsPartyVenue.Domain.Offerings;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Users;
 using KidsPartyVenue.Infrastructure.Auditing;
@@ -24,6 +25,8 @@ public class KidsPartyVenueDbContext(DbContextOptions<KidsPartyVenueDbContext> o
     public DbSet<Amenity> Amenities { get; set; }
 
     public DbSet<Provider> Providers { get; set; }
+
+    public DbSet<Offering> Offerings { get; set; }
 
     public DbSet<AuditEntry> AuditEntries { get; set; }
 

@@ -2,6 +2,7 @@ using System.Data.Common;
 using Dapper;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Application.Messaging;
+using KidsPartyVenue.Application.Offerings;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.BookingPolicies;
 using KidsPartyVenue.Domain.Providers;
@@ -80,6 +81,8 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         FROM provider_highlights
         WHERE provider_id = @ProviderId
         ORDER BY position;
+
+        {OfferingSql.Active}
         """;
 
     public async Task<Result<ProviderForEditingResponse>> Handle(GetProviderForEditingQuery query, CancellationToken cancellationToken)
@@ -98,6 +101,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         List<Guid> amenityIds = [.. await grid.ReadAsync<Guid>()];
         List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
         List<HighlightResponse> highlights = [.. await grid.ReadAsync<HighlightResponse>()];
+        List<OfferingResponse> offerings = await OfferingSql.ReadAsync(grid, withVersion: true);
 
         return new ProviderForEditingResponse
         {
@@ -117,6 +121,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             ParkingNote = row.ParkingNote,
             TourUrl = row.TourUrl,
             Highlights = highlights,
+            Offerings = offerings,
             Status = Enum.Parse<ProviderStatus>(row.Status),
             IsClaimed = row.IsClaimed,
             ReviewNotes = row.ReviewNotes,

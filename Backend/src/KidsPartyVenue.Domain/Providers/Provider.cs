@@ -509,9 +509,10 @@ public sealed class Provider : Entity
 
     /// <summary>
     /// Sends a draft, or a profile the admin sent back, to review. It must have a booking policy, venue details (for a
-    /// venue) and a phone, checked in that order. The profile can't be edited until the admin decides.
+    /// venue), a phone and, for a venue, an active offering (1.15), checked in that order. Offerings are their own
+    /// aggregate, so the caller says whether there is one. The profile can't be edited until the admin decides.
     /// </summary>
-    public Result SubmitForReview(DateTime utcNow)
+    public Result SubmitForReview(bool hasActiveOffering, DateTime utcNow)
     {
         if (IsBlocked)
         {
@@ -536,6 +537,11 @@ public sealed class Provider : Entity
         if (Phone is null)
         {
             return Result.Failure(ProviderErrors.PhoneRequired);
+        }
+
+        if (Category == ProviderCategory.Venue && !hasActiveOffering)
+        {
+            return Result.Failure(ProviderErrors.OfferingRequired);
         }
 
         Status = ProviderStatus.PendingReview;

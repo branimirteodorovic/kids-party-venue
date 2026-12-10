@@ -1,3 +1,4 @@
+using KidsPartyVenue.Application.Offerings;
 using KidsPartyVenue.Domain.Providers;
 
 namespace KidsPartyVenue.Application.Providers.GetProviderForEditing;
@@ -27,6 +28,9 @@ public sealed record ProviderForEditingResponse
 
     /// <summary>Short lines about the place, in order.</summary>
     public List<HighlightResponse> Highlights { get; init; } = [];
+
+    /// <summary>The active offerings, in order.</summary>
+    public List<OfferingResponse> Offerings { get; init; } = [];
     public ProviderStatus Status { get; init; }
     public bool IsClaimed { get; init; }
 

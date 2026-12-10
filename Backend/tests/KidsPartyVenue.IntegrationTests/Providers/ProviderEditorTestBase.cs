@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AwesomeAssertions;
+using KidsPartyVenue.Application.Offerings;
 using KidsPartyVenue.Application.Providers;
 using KidsPartyVenue.Application.Providers.CreateProvider;
 using KidsPartyVenue.Application.Providers.GetProviderForEditing;
@@ -50,6 +51,20 @@ public abstract class ProviderEditorTestBase(IntegrationTestWebAppFactory factor
 
         return result.Value.Id;
     }
+
+    /// <summary>Adds a simple per-child offering, which a venue needs before review (1.15). The admin adds it unless a token is given.</summary>
+    protected async Task<OfferingVersionResponse> AddOfferingAsync(Guid providerId, string? accessToken = null, object? request = null)
+    {
+        HttpResponseMessage response = await SendAsync(
+            HttpMethod.Post, $"providers/{providerId}/offerings", request ?? OfferingRequest(), accessToken ?? await AdminTokenAsync());
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        return (await response.Content.ReadFromJsonAsync<OfferingVersionResponse>(JsonOptions))!;
+    }
+
+    /// <summary>A valid offering body; a test changes what it checks with a new anonymous object.</summary>
+    protected static object OfferingRequest(string name = "Osnovni") =>
+        new { name, pricingModel = "PerChild", price = 1_200m, minChildren = 10, durationMinutes = 120 };
 
     protected async Task<ProviderForEditingResponse> GetAsAdminAsync(Guid providerId)
     {
