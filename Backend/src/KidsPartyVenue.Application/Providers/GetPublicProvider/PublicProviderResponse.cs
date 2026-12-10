@@ -34,6 +34,9 @@ public sealed record PublicProviderResponse
 
     /// <summary>The active offerings, in order.</summary>
     public List<OfferingResponse> Offerings { get; init; } = [];
+
+    /// <summary>Paid add-ons a parent can tick next to any offering, in order.</summary>
+    public List<ExtraResponse> Extras { get; init; } = [];
     public bool IsClaimed { get; init; }
     public BookingPolicyResponse? BookingPolicy { get; init; }
     public VenueDetailsResponse? VenueDetails { get; init; }

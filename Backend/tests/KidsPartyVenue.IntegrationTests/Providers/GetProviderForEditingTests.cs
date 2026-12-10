@@ -44,6 +44,7 @@ public sealed class GetProviderForEditingTests(IntegrationTestWebAppFactory fact
         provider.ParkingNote.Should().BeNull();
         provider.TourUrl.Should().BeNull();
         provider.Highlights.Should().BeEmpty();
+        provider.Extras.Should().BeEmpty();
         provider.AmenityIds.Should().BeEmpty();
         provider.Version.Should().NotBe(0u);
     }

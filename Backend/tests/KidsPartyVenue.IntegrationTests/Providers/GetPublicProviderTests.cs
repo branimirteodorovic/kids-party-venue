@@ -68,6 +68,8 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         page.ParkingNote.Should().Be("Besplatan parking");
         page.TourUrl.Should().Be("https://kuula.co/share/abc");
         page.Highlights.Should().Equal(new HighlightResponse("trees", "Dvorište", "ograđeno, 120 m²"));
+        page.Extras.Should().Equal(editable.Extras);
+        page.Extras.Select(e => (e.Name, e.Note, e.Price)).Should().Equal(("Torta", "2 kg", 5000m), ("Baloni", (string?)null, 2500m));
         page.Amenities.Select(a => a.Slug).Should().Equal("dvoriste", "parking", "klima-uredjaj");
     }
 
@@ -206,6 +208,7 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         page.AreaLabel.Should().BeNull();
         page.TourUrl.Should().BeNull();
         page.Highlights.Should().BeEmpty();
+        page.Extras.Should().BeEmpty();
         page.Amenities.Should().BeEmpty();
     }
 
@@ -278,8 +281,16 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
 
         // Amenities
         List<Guid> amenityIds = await GetAmenityIdsAsync(1);
-        await ReadVersionAsync(await PutAsAdminAsync(providerId, "amenities", new AmenitiesRequest(amenityIds, version)));
+        version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "amenities", new AmenitiesRequest(amenityIds, version)));
         (await GetPageAsync(slug)).Amenities.Select(a => a.Id).Should().Equal(amenityIds);
+
+        // Extras
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new
+        {
+            extras = new[] { new { name = "Dodatni sat", price = 3000 } },
+            version
+        }));
+        (await GetPageAsync(slug)).Extras.Select(e => e.Name).Should().Equal("Dodatni sat");
     }
 
     [Fact]
@@ -369,9 +380,14 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
             tourUrl = "https://kuula.co/share/abc",
             version
         }));
-        await ReadVersionAsync(await PutAsAdminAsync(providerId, "highlights", new
+        version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "highlights", new
         {
             highlights = new[] { new { icon = "trees", title = "Dvorište", note = "ograđeno, 120 m²" } },
+            version
+        }));
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new
+        {
+            extras = new[] { new { name = "Torta", note = "2 kg", price = 5000 }, new { name = "Baloni", note = (string?)null, price = 2500 } },
             version
         }));
     }

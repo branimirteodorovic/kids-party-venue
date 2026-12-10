@@ -27,6 +27,7 @@ public sealed class Provider : Entity
     private readonly List<ProviderMember> _members = [];
     private readonly List<ProviderQuestion> _questions = [];
     private readonly List<ProviderHighlight> _highlights = [];
+    private readonly List<ProviderExtra> _extras = [];
 
     private Provider()
     {
@@ -69,6 +70,9 @@ public sealed class Provider : Entity
 
     /// <summary>Short lines on the profile, ordered by position; empty until the owner adds some.</summary>
     public IReadOnlyCollection<ProviderHighlight> Highlights => _highlights;
+
+    /// <summary>Paid add-ons a parent can tick next to any offering, ordered by position; empty until the owner adds some.</summary>
+    public IReadOnlyCollection<ProviderExtra> Extras => _extras;
 
     /// <summary>Null until the provider sets its terms; required before review.</summary>
     public BookingPolicy? BookingPolicy { get; private set; }
@@ -332,6 +336,69 @@ public sealed class Provider : Entity
         }
 
         _highlights.Sort((a, b) => a.Position.CompareTo(b.Position));
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Replaces the extras, trimmed and in the order given. Extras sent with their ID keep it; those without one are new,
+    /// and those left out are removed. Any category can have them.
+    /// </summary>
+    public Result ChangeExtras(IReadOnlyList<ExtraText> extras, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(extras);
+
+        if (Status == ProviderStatus.PendingReview)
+        {
+            return Result.Failure(ProviderErrors.InReview);
+        }
+
+        if (extras.Count > ProviderExtra.MaxCount)
+        {
+            return Result.Failure(ProviderErrors.TooManyExtras);
+        }
+
+        List<ExtraText> trimmed = [];
+        foreach (ExtraText? extra in extras)
+        {
+            string name = extra?.Name?.Trim() ?? string.Empty;
+            string? note = TrimToNull(extra?.Note);
+            if (extra is null
+                || name.Length is 0 or > ProviderExtra.NameMaxLength
+                || note?.Length > ProviderExtra.NoteMaxLength
+                || extra.Price < 1
+                || extra.Price > ProviderExtra.MaxPrice
+                || decimal.Truncate(extra.Price) != extra.Price
+                || trimmed.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                return Result.Failure(ProviderErrors.InvalidExtra);
+            }
+
+            if (extra.Id is { } id && (_extras.All(e => e.Id != id) || trimmed.Any(t => t.Id == id)))
+            {
+                return Result.Failure(ProviderErrors.UnknownExtra);
+            }
+
+            trimmed.Add(extra with { Name = name, Note = note });
+        }
+
+        _extras.RemoveAll(e => trimmed.All(t => t.Id != e.Id));
+        for (int position = 0; position < trimmed.Count; position++)
+        {
+            ExtraText text = trimmed[position];
+            ProviderExtra? existing = text.Id is { } id ? _extras.Find(e => e.Id == id) : null;
+            if (existing is null)
+            {
+                _extras.Add(ProviderExtra.Create(Id, position, text));
+            }
+            else
+            {
+                existing.Change(position, text);
+            }
+        }
+
+        _extras.Sort((a, b) => a.Position.CompareTo(b.Position));
         UpdatedAtUtc = utcNow;
 
         return Result.Success();

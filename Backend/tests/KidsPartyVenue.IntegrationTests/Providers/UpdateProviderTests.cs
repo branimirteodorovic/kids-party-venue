@@ -256,6 +256,95 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     }
 
     [Fact]
+    public async Task UpdateExtras_ShouldSetKeepIdsAndClearExtras()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new ExtrasRequest(
+            [new ExtraRequest(null, " Torta ", " 2 kg ", 5000), new ExtraRequest(null, "Baloni", null, 2500)],
+            before.Version)));
+        ProviderForEditingResponse set = await GetAsAdminAsync(providerId);
+        ExtraResponse torta = set.Extras[0];
+        version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new ExtrasRequest(
+            [new ExtraRequest(null, "Dodatni sat", null, 3000), new ExtraRequest(torta.Id, "Torta iz poslastičarnice", "2 kg", 5500)],
+            version)));
+        ProviderForEditingResponse changed = await GetAsAdminAsync(providerId);
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new ExtrasRequest([], version)));
+
+        // Assert
+        set.Extras.Select(e => (e.Name, e.Note, e.Price)).Should().Equal(("Torta", "2 kg", 5000m), ("Baloni", (string?)null, 2500m));
+        set.Version.Should().NotBe(before.Version);
+        changed.Extras.Select(e => (e.Name, e.Price)).Should().Equal(("Dodatni sat", 3000m), ("Torta iz poslastičarnice", 5500m));
+        changed.Extras[1].Id.Should().Be(torta.Id);
+        changed.Extras.Select(e => e.Id).Should().NotContain(set.Extras[1].Id);
+        (await GetAsAdminAsync(providerId)).Extras.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateExtras_ShouldReturnBadRequest_WhenThereAreTooMany()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+        List<ExtraRequest> extras = Enumerable.Range(0, ProviderExtra.MaxCount + 1)
+            .Select(i => new ExtraRequest(null, $"Dodatak {i}", null, 1000))
+            .ToList();
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "extras", new ExtrasRequest(extras, before.Version));
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.TooManyExtras.Code);
+    }
+
+    [Fact]
+    public async Task UpdateExtras_ShouldReturnBadRequest_WhenAnIdIsUnknown()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "extras",
+            new ExtrasRequest([new ExtraRequest(Guid.CreateVersion7(), "Torta", null, 5000)], before.Version));
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.UnknownExtra.Code);
+    }
+
+    [Fact]
+    public async Task UpdateExtras_ShouldReturnBadRequest_WhenAPriceIsNotWhole()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "extras",
+            new ExtrasRequest([new ExtraRequest(null, "Torta", null, 4999.5m)], before.Version));
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.InvalidExtra.Code);
+    }
+
+    [Fact]
+    public async Task UpdateExtras_ShouldReturnBadRequest_WhenListIsNull()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+
+        // Act
+        HttpResponseMessage response = await PutAsAdminAsync(providerId, "extras", new ExtrasRequest(null, before.Version));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task UpdateVenueDetails_ShouldSetDetails_WhenRequestIsValid()
     {
         // Arrange
@@ -518,6 +607,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("amenities")]
     [InlineData("venue-answers")]
     [InlineData("highlights")]
+    [InlineData("extras")]
     public async Task Update_ShouldReturnConflict_WhenVersionIsStaleOnAnySection(string section)
     {
         // Arrange
@@ -558,6 +648,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("amenities")]
     [InlineData("venue-answers")]
     [InlineData("highlights")]
+    [InlineData("extras")]
     public async Task Update_ShouldReturnNotFound_WhenProviderDoesNotExist(string section)
     {
         // Arrange
@@ -579,6 +670,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("amenities")]
     [InlineData("venue-answers")]
     [InlineData("highlights")]
+    [InlineData("extras")]
     public async Task Update_ShouldReturnUnauthorized_WhenTokenIsMissing(string section)
     {
         // Arrange
@@ -600,6 +692,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     [InlineData("amenities")]
     [InlineData("venue-answers")]
     [InlineData("highlights")]
+    [InlineData("extras")]
     public async Task Update_ShouldReturnForbidden_WhenUserIsParent(string section)
     {
         // Arrange
@@ -623,6 +716,7 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
             "amenities" => new AmenitiesRequest([], version),
             "venue-answers" => VenueAnswers(version),
             "highlights" => new HighlightsRequest([new HighlightRequest("trees", "Dvorište", null)], version),
+            "extras" => new ExtrasRequest([new ExtraRequest(null, "Torta", "2 kg", 5000)], version),
             _ => throw new ArgumentOutOfRangeException(nameof(section))
         };
 
@@ -687,4 +781,8 @@ public sealed class UpdateProviderTests(IntegrationTestWebAppFactory factory) : 
     private sealed record HighlightsRequest(List<HighlightRequest>? Highlights, uint Version);
 
     private sealed record HighlightRequest(string Icon, string Title, string? Note);
+
+    private sealed record ExtrasRequest(List<ExtraRequest>? Extras, uint Version);
+
+    private sealed record ExtraRequest(Guid? Id, string Name, string? Note, decimal Price);
 }

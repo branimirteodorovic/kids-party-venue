@@ -82,6 +82,12 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         WHERE provider_id = @ProviderId
         ORDER BY position;
 
+        SELECT id AS {nameof(ExtraResponse.Id)}, name AS {nameof(ExtraResponse.Name)},
+               note AS {nameof(ExtraResponse.Note)}, price AS {nameof(ExtraResponse.Price)}
+        FROM provider_extras
+        WHERE provider_id = @ProviderId
+        ORDER BY position;
+
         {OfferingSql.Active}
         """;
 
@@ -101,6 +107,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         List<Guid> amenityIds = [.. await grid.ReadAsync<Guid>()];
         List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
         List<HighlightResponse> highlights = [.. await grid.ReadAsync<HighlightResponse>()];
+        List<ExtraResponse> extras = [.. await grid.ReadAsync<ExtraResponse>()];
         List<OfferingResponse> offerings = await OfferingSql.ReadAsync(grid, withVersion: true);
 
         return new ProviderForEditingResponse
@@ -122,6 +129,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             TourUrl = row.TourUrl,
             Highlights = highlights,
             Offerings = offerings,
+            Extras = extras,
             Status = Enum.Parse<ProviderStatus>(row.Status),
             IsClaimed = row.IsClaimed,
             ReviewNotes = row.ReviewNotes,

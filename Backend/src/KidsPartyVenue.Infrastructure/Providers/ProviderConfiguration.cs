@@ -190,6 +190,13 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Highlights).AutoInclude();
 
+        // Part of the aggregate, so ChangeExtras diffs against the real list by ID
+        builder.HasMany(p => p.Extras)
+            .WithOne()
+            .HasForeignKey(e => e.ProviderId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Extras).AutoInclude();
+
         builder.HasOne<City>()
             .WithMany()
             .HasForeignKey(p => p.CityId)

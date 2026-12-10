@@ -1881,6 +1881,45 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.ToTable("provider_amenities", (string)null);
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderExtra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_provider_extras");
+
+                    b.HasIndex("ProviderId")
+                        .HasDatabaseName("ix_provider_extras_provider_id");
+
+                    b.ToTable("provider_extras", (string)null);
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderHighlight", b =>
                 {
                     b.Property<Guid>("ProviderId")
@@ -4156,6 +4195,16 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasConstraintName("fk_provider_amenities_providers_provider_id");
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderExtra", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Providers.Provider", null)
+                        .WithMany("Extras")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_provider_extras_providers_provider_id");
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderHighlight", b =>
                 {
                     b.HasOne("KidsPartyVenue.Domain.Providers.Provider", null)
@@ -4287,6 +4336,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.Provider", b =>
                 {
                     b.Navigation("Amenities");
+
+                    b.Navigation("Extras");
 
                     b.Navigation("Highlights");
 

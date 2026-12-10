@@ -243,6 +243,37 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
     }
 
     [Fact]
+    public async Task UpdateExtras_ShouldRecordAddedChangedAndRemovedExtras()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+
+        // Act
+        uint version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new
+        {
+            extras = new[] { new { name = "Torta", price = 5000 }, new { name = "Baloni", price = 2500 } },
+            (await GetAsAdminAsync(providerId)).Version
+        }));
+        Guid tortaId = (await GetAsAdminAsync(providerId)).Extras[0].Id;
+        version = await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new
+        {
+            extras = new[] { new { id = tortaId, name = "Torta", price = 6000 } },
+            version
+        }));
+        await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new { extras = Array.Empty<object>(), version }));
+
+        // Assert: a changed extra reads as its old row removed and its new row added
+        List<AuditEntry> entries = await GetEntriesAsync(providerId);
+        Parse(entries[^3])["extras"]!["added"]!.AsArray().Select(n => n!["name"]!.GetValue<string>())
+            .Should().BeEquivalentTo("Torta", "Baloni");
+        JsonNode changed = Parse(entries[^2])["extras"]!;
+        changed["added"]!.AsArray().Select(n => n!["price"]!.GetValue<decimal>()).Should().Equal(6000m);
+        changed["removed"]!.AsArray().Select(n => n!["name"]!.GetValue<string>()).Should().BeEquivalentTo("Torta", "Baloni");
+        Parse(entries[^1])["extras"]!["removed"]!.AsArray().Select(n => n!["name"]!.GetValue<string>())
+            .Should().Equal("Torta");
+    }
+
+    [Fact]
     public async Task UpdateAmenities_ShouldRecordAddedAndRemovedIds()
     {
         // Arrange

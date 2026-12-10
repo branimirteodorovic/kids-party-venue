@@ -26,6 +26,9 @@ public static class ProviderErrors
     public static readonly Error InvalidTourUrl = Error.Validation("Providers.InvalidTourUrl", $"The tour link must be an https address of at most {Provider.TourUrlMaxLength} characters");
     public static readonly Error TooManyHighlights = Error.Validation("Providers.TooManyHighlights", $"At most {ProviderHighlight.MaxCount} highlights can be added");
     public static readonly Error InvalidHighlight = Error.Validation("Providers.InvalidHighlight", $"Each highlight needs an icon name, a title of at most {ProviderHighlight.TitleMaxLength} characters and a note of at most {ProviderHighlight.NoteMaxLength}");
+    public static readonly Error TooManyExtras = Error.Validation("Providers.TooManyExtras", $"At most {ProviderExtra.MaxCount} extras can be added");
+    public static readonly Error InvalidExtra = Error.Validation("Providers.InvalidExtra", $"Each extra needs a name of 1 to {ProviderExtra.NameMaxLength} characters, different from the others, a note of at most {ProviderExtra.NoteMaxLength} characters and a whole price from 1 to {ProviderExtra.MaxPrice:0}");
+    public static readonly Error UnknownExtra = Error.Validation("Providers.UnknownExtra", "An extra ID is not one of this provider's extras");
     public static readonly Error AmenitiesNotForCategory = Error.Validation("Providers.AmenitiesNotForCategory", "Only venues have amenities");
     public static readonly Error UnknownMemberRole = Error.Validation("Providers.UnknownMemberRole", "Member role is not supported");
     public static readonly Error AlreadyMember = Error.Conflict("Providers.AlreadyMember", "The user is already a member of the provider");

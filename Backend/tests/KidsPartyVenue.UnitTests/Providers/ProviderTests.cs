@@ -762,6 +762,203 @@ public sealed class ProviderTests
     }
 
     [Fact]
+    public void ChangeExtras_ShouldSetTrimmedExtrasInOrder()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        DateTime later = UtcNow.AddMinutes(5);
+
+        // Act
+        Result result = provider.ChangeExtras(
+            [new ExtraText(null, " Torta ", " 2 kg ", 5000m), new ExtraText(null, "Dodatni sat", "  ", 3000m)],
+            later);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Extras.Select(e => (e.Position, e.Name, e.Note, e.Price))
+            .Should().Equal((0, "Torta", "2 kg", 5000m), (1, "Dodatni sat", (string?)null, 3000m));
+        provider.Extras.Select(e => e.Id).Should().OnlyContain(id => id != Guid.Empty).And.OnlyHaveUniqueItems();
+        provider.UpdatedAtUtc.Should().Be(later);
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldKeepIdsReorderRenameAndRemove_WhenListIsReplaced()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        provider.ChangeExtras(
+            [new ExtraText(null, "Torta", "2 kg", 5000m), new ExtraText(null, "Baloni", null, 2500m), new ExtraText(null, "Fotograf", "1 sat", 4000m)],
+            UtcNow);
+        Guid[] ids = [.. provider.Extras.Select(e => e.Id)];
+
+        // Act
+        Result result = provider.ChangeExtras(
+            [new ExtraText(ids[2], "Fotograf", "2 sata", 7000m), new ExtraText(null, "Dodatni sat", null, 3000m), new ExtraText(ids[0], "Torta iz poslastičarnice", "2 kg", 5000m)],
+            UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Extras.Select(e => (e.Position, e.Name, e.Note, e.Price)).Should().Equal(
+            (0, "Fotograf", "2 sata", 7000m), (1, "Dodatni sat", (string?)null, 3000m), (2, "Torta iz poslastičarnice", "2 kg", 5000m));
+        provider.Extras.ElementAt(0).Id.Should().Be(ids[2]);
+        provider.Extras.ElementAt(1).Id.Should().NotBe(ids[1]);
+        provider.Extras.ElementAt(2).Id.Should().Be(ids[0]);
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldRemoveAll_WhenListIsEmpty()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        provider.ChangeExtras([new ExtraText(null, "Torta", null, 5000m)], UtcNow);
+
+        // Act
+        Result result = provider.ChangeExtras([], UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Extras.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldAcceptExtras_AtTheirLimits()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        List<ExtraText> extras = Enumerable.Range(0, ProviderExtra.MaxCount)
+            .Select(i => new ExtraText(
+                null, $"{i}{new string('e', ProviderExtra.NameMaxLength - 1)}", new string('n', ProviderExtra.NoteMaxLength),
+                i == 0 ? 1m : ProviderExtra.MaxPrice))
+            .ToList();
+
+        // Act
+        Result result = provider.ChangeExtras(extras, UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.Extras.Should().HaveCount(ProviderExtra.MaxCount);
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldFailAndChangeNothing_WhenThereAreTooMany()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        List<ExtraText> extras = Enumerable.Range(0, ProviderExtra.MaxCount + 1)
+            .Select(i => new ExtraText(null, $"Dodatak {i}", null, 1000m))
+            .ToList();
+
+        // Act
+        Result result = provider.ChangeExtras(extras, UtcNow.AddMinutes(5));
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.TooManyExtras);
+        provider.Extras.Should().BeEmpty();
+        provider.UpdatedAtUtc.Should().Be(UtcNow);
+    }
+
+    [Theory]
+    [InlineData("", null, 1000)]
+    [InlineData(" ", null, 1000)]
+    [InlineData(null, null, 1000)]
+    [InlineData("longname", null, 1000)]
+    [InlineData("Torta", "longnote", 1000)]
+    [InlineData("Torta", null, 0)]
+    [InlineData("Torta", null, -500)]
+    [InlineData("Torta", null, 100.5)]
+    [InlineData("Torta", null, 100001)]
+    public void ChangeExtras_ShouldFail_WhenAnExtraIsInvalid(string? name, string? note, double price)
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        string? n = name == "longname" ? new string('e', ProviderExtra.NameMaxLength + 1) : name;
+        string? nt = note == "longnote" ? new string('n', ProviderExtra.NoteMaxLength + 1) : note;
+
+        // Act
+        Result result = provider.ChangeExtras([new ExtraText(null, n!, nt, (decimal)price)], UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.InvalidExtra);
+        provider.Extras.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldFail_WhenNamesRepeatInAnotherCase()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+
+        // Act
+        Result result = provider.ChangeExtras(
+            [new ExtraText(null, "Torta", null, 5000m), new ExtraText(null, " TORTA ", "2 kg", 6000m)],
+            UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.InvalidExtra);
+        provider.Extras.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldFail_WhenAnIdIsUnknown()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+
+        // Act
+        Result result = provider.ChangeExtras([new ExtraText(Guid.CreateVersion7(), "Torta", null, 5000m)], UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.UnknownExtra);
+        provider.Extras.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldFailAndChangeNothing_WhenAnIdIsSentTwice()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+        provider.ChangeExtras([new ExtraText(null, "Torta", null, 5000m)], UtcNow);
+        Guid id = provider.Extras.Single().Id;
+
+        // Act
+        Result result = provider.ChangeExtras(
+            [new ExtraText(id, "Torta", null, 5000m), new ExtraText(id, "Baloni", null, 2500m)],
+            UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.UnknownExtra);
+        provider.Extras.Should().ContainSingle().Which.Name.Should().Be("Torta");
+    }
+
+    [Theory]
+    [InlineData(ProviderCategory.Catering)]
+    [InlineData(ProviderCategory.Cakes)]
+    public void ChangeExtras_ShouldSucceed_ForAnyCategory(ProviderCategory category)
+    {
+        // Arrange
+        Provider provider = Create(category: category).Value;
+
+        // Act
+        Result result = provider.ChangeExtras([new ExtraText(null, "Dostava", null, 1500m)], UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ChangeExtras_ShouldThrow_WhenExtrasAreNull()
+    {
+        // Arrange
+        Provider provider = Create().Value;
+
+        // Act
+        Action act = () => provider.ChangeExtras(null!, UtcNow);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void Create_ShouldLeaveAmenitiesEmpty()
     {
         // Act

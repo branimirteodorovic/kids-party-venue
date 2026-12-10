@@ -607,6 +607,51 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     }
 
     [Fact]
+    public async Task Extras_ShouldBeStored_WhenTheyAreSet()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        provider.ChangeExtras(
+            [new ExtraText(null, "Torta", "2 kg", 5000m), new ExtraText(null, "Baloni", null, 2500m)], DateTime.UtcNow);
+
+        // Act
+        await SaveAsync(provider);
+
+        // Assert
+        Provider saved = await DbContext.Providers.AsNoTracking().SingleAsync(p => p.Id == provider.Id);
+        saved.Extras.OrderBy(e => e.Position).Select(e => (e.Id, e.Name, e.Note, e.Price)).Should().Equal(
+            provider.Extras.Select(e => (e.Id, e.Name, e.Note, e.Price)));
+    }
+
+    [Fact]
+    public async Task ChangeExtras_ShouldKeepReorderAndRemoveRows_WhenProviderIsLoadedFromDatabase()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        provider.ChangeExtras(
+            [new ExtraText(null, "Torta", null, 5000m), new ExtraText(null, "Baloni", null, 2500m), new ExtraText(null, "Fotograf", null, 4000m)],
+            DateTime.UtcNow);
+        await SaveAsync(provider);
+        Guid[] ids = [.. provider.Extras.Select(e => e.Id)];
+
+        // Act: load tracked in a new scope and swap two names in one save, as the command does
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            IProviderRepository repository = scope.ServiceProvider.GetRequiredService<IProviderRepository>();
+            Provider loaded = (await repository.GetByIdAsync(provider.Id, CancellationToken.None))!;
+            loaded.ChangeExtras(
+                [new ExtraText(ids[2], "Torta", null, 4000m), new ExtraText(ids[0], "Fotograf", "1 sat", 5000m)], DateTime.UtcNow)
+                .IsSuccess.Should().BeTrue();
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        // Assert
+        Provider saved = await DbContext.Providers.AsNoTracking().SingleAsync(p => p.Id == provider.Id);
+        saved.Extras.OrderBy(e => e.Position).Select(e => (e.Id, e.Position, e.Name, e.Note))
+            .Should().Equal((ids[2], 0, "Torta", (string?)null), (ids[0], 1, "Fotograf", "1 sat"));
+    }
+
+    [Fact]
     public async Task Amenities_ShouldLoadWithProvider_WhenTheyAreSet()
     {
         // Arrange

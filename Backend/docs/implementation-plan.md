@@ -159,8 +159,8 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Variants with a surcharge that may be negative ("with drinks for the adults, +5.000 din"), and options the parent picks one of (an activity).
 - Adults are never priced: venue packages are for the children, and adults order on the spot.
 
-### 1.16 Offering extras
-- Paid add-ons with an optional note ("2 kg", "1 hour"), and a per-offering booking policy override.
+### 1.16 Extras
+- Paid add-ons with an optional note ("2 kg", "1 hour"), one list per provider that a parent can tick next to any offering. The booking policy stays per provider.
 
 ---
 

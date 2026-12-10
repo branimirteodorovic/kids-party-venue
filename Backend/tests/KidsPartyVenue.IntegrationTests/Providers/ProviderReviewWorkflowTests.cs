@@ -138,6 +138,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     [InlineData("amenities")]
     [InlineData("venue-answers")]
     [InlineData("highlights")]
+    [InlineData("extras")]
     public async Task Update_ShouldReturnConflict_WhileProfileIsPendingReview(string section)
     {
         // Arrange
@@ -542,6 +543,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
             "amenities" => new { amenityIds = new List<Guid>(), current.Version },
             "venue-answers" => new { ownCake = "Free", questions = new List<object>(), current.Version },
             "highlights" => new { highlights = new[] { new { icon = "trees", title = "Dvorište" } }, current.Version },
+            "extras" => new { extras = new[] { new { name = "Torta", price = 5000 } }, current.Version },
             _ => throw new ArgumentOutOfRangeException(nameof(section))
         };
 
