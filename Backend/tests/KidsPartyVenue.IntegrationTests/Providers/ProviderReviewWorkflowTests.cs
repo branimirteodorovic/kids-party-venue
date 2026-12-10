@@ -152,12 +152,12 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     }
 
     [Fact]
-    public async Task Update_ShouldSucceed_WhenPublishedProfileIsSuspended()
+    public async Task Update_ShouldSucceed_WhenPublishedProfileIsHidden()
     {
         // Arrange
         Guid providerId = await CreatePublishedProviderAsync();
         await ReadVersionAsync(await AdminActionAsync(
-            providerId, "suspend", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version }));
+            providerId, "hide", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version }));
         ProviderForEditingResponse current = await GetAsAdminAsync(providerId);
 
         // Act
@@ -168,7 +168,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     }
 
     [Fact]
-    public async Task Suspend_ShouldHidePublicPage_UntilUnsuspended()
+    public async Task Hide_ShouldTakeProfileOffPublicSite_UntilRestored()
     {
         // Arrange
         Guid providerId = await CreatePublishedProviderAsync();
@@ -177,70 +177,151 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
 
         // Act
         uint version = await ReadVersionAsync(await AdminActionAsync(
-            providerId, "suspend", new { reason = " Prijava roditelja ", published.Version }));
-        HttpStatusCode whileSuspended = await GetPublicStatusAsync(published.Slug);
-        ProviderForEditingResponse suspended = await GetAsAdminAsync(providerId);
-        await ReadVersionAsync(await AdminActionAsync(providerId, "unsuspend", new { version }));
+            providerId, "hide", new { reason = " Prijava roditelja ", published.Version }));
+        HttpStatusCode whileHidden = await GetPublicStatusAsync(published.Slug);
+        ProviderForEditingResponse hidden = await GetAsAdminAsync(providerId);
+        await ReadVersionAsync(await AdminActionAsync(providerId, "restore", new { version }));
 
         // Assert
-        whileSuspended.Should().Be(HttpStatusCode.NotFound);
-        suspended.Status.Should().Be(ProviderStatus.Published);
-        suspended.SuspendedAtUtc.Should().NotBeNull();
-        suspended.SuspensionReason.Should().Be("Prijava roditelja");
+        whileHidden.Should().Be(HttpStatusCode.NotFound);
+        hidden.Status.Should().Be(ProviderStatus.Published);
+        hidden.HiddenAtUtc.Should().NotBeNull();
+        hidden.HiddenReason.Should().Be("Prijava roditelja");
+        hidden.IsBlocked.Should().BeFalse();
         ProviderForEditingResponse restored = await GetAsAdminAsync(providerId);
-        restored.SuspendedAtUtc.Should().BeNull();
-        restored.SuspensionReason.Should().BeNull();
+        restored.HiddenAtUtc.Should().BeNull();
+        restored.HiddenReason.Should().BeNull();
         (await GetPublicStatusAsync(published.Slug)).Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
-    public async Task Suspend_ShouldReturnConflict_WhenAlreadySuspended()
-    {
-        // Arrange
-        Guid providerId = await CreateProviderAsync();
-        uint version = await ReadVersionAsync(await AdminActionAsync(
-            providerId, "suspend", new { reason = "Prvi", (await GetAsAdminAsync(providerId)).Version }));
-
-        // Act
-        HttpResponseMessage response = await AdminActionAsync(providerId, "suspend", new { reason = "Drugi", version });
-
-        // Assert
-        await ShouldFailWith(response, HttpStatusCode.Conflict, ProviderErrors.AlreadySuspended.Code);
-    }
-
-    [Fact]
-    public async Task Suspend_ShouldReturnBadRequest_WhenReasonIsMissing()
+    public async Task Hide_ShouldReturnConflict_WhenProfileIsNotPublished()
     {
         // Arrange
         Guid providerId = await CreateProviderAsync();
 
         // Act
         HttpResponseMessage response = await AdminActionAsync(
-            providerId, "suspend", new { reason = "", (await GetAsAdminAsync(providerId)).Version });
+            providerId, "hide", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version });
 
         // Assert
-        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.SuspensionReasonRequired.Code);
+        await ShouldFailWith(response, HttpStatusCode.Conflict, ProviderErrors.NotPublished.Code);
     }
 
     [Fact]
-    public async Task Unsuspend_ShouldReturnConflict_WhenNotSuspended()
+    public async Task Hide_ShouldReturnConflict_WhenAlreadyHidden()
+    {
+        // Arrange
+        Guid providerId = await CreateHiddenProviderAsync();
+
+        // Act
+        HttpResponseMessage response = await AdminActionAsync(
+            providerId, "hide", new { reason = "Drugi", (await GetAsAdminAsync(providerId)).Version });
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.Conflict, ProviderErrors.AlreadyHidden.Code);
+    }
+
+    [Theory]
+    [InlineData("hide")]
+    [InlineData("block")]
+    public async Task HideAndBlock_ShouldReturnBadRequest_WhenReasonIsMissing(string action)
+    {
+        // Arrange
+        Guid providerId = await CreatePublishedProviderAsync();
+
+        // Act
+        HttpResponseMessage response = await AdminActionAsync(
+            providerId, action, new { reason = "", (await GetAsAdminAsync(providerId)).Version });
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, ProviderErrors.HideReasonRequired.Code);
+    }
+
+    [Fact]
+    public async Task Block_ShouldStopSubmission_UntilRestored()
+    {
+        // Arrange: a complete draft the owner hasn't submitted yet
+        (Guid providerId, LoggedInUser owner) = await RegisterCompleteProviderAsync();
+
+        // Act
+        uint version = await ReadVersionAsync(await AdminActionAsync(
+            providerId, "block", new { reason = "Lažni profil", (await GetAsAdminAsync(providerId)).Version }));
+        ProviderForEditingResponse blocked = await GetAsOwnerAsync(providerId, owner.AccessToken);
+        HttpResponseMessage submitWhileBlocked = await SubmitAsync(providerId, version, owner.AccessToken);
+        version = await ReadVersionAsync(await SendAsync(
+            HttpMethod.Put, $"providers/{providerId}/booking-policy", Policy(version), owner.AccessToken));
+        version = await ReadVersionAsync(await AdminActionAsync(providerId, "restore", new { version }));
+        HttpResponseMessage submitAfterRestore = await SubmitAsync(providerId, version, owner.AccessToken);
+
+        // Assert
+        blocked.Status.Should().Be(ProviderStatus.Draft);
+        blocked.IsBlocked.Should().BeTrue();
+        blocked.HiddenAtUtc.Should().NotBeNull();
+        blocked.HiddenReason.Should().Be("Lažni profil");
+        await ShouldFailWith(submitWhileBlocked, HttpStatusCode.Conflict, ProviderErrors.Blocked.Code);
+        await ReadVersionAsync(submitAfterRestore);
+        (await GetAsAdminAsync(providerId)).Status.Should().Be(ProviderStatus.PendingReview);
+    }
+
+    [Fact]
+    public async Task Block_ShouldReplaceHide_AndRestoreInOneStep()
+    {
+        // Arrange
+        Guid providerId = await CreateHiddenProviderAsync();
+        string slug = (await GetAsAdminAsync(providerId)).Slug;
+
+        // Act
+        uint version = await ReadVersionAsync(await AdminActionAsync(
+            providerId, "block", new { reason = "Ponovljene prijave", (await GetAsAdminAsync(providerId)).Version }));
+        ProviderForEditingResponse blocked = await GetAsAdminAsync(providerId);
+        HttpStatusCode whileBlocked = await GetPublicStatusAsync(slug);
+        await ReadVersionAsync(await AdminActionAsync(providerId, "restore", new { version }));
+
+        // Assert
+        blocked.IsBlocked.Should().BeTrue();
+        blocked.HiddenReason.Should().Be("Ponovljene prijave");
+        whileBlocked.Should().Be(HttpStatusCode.NotFound);
+        ProviderForEditingResponse restored = await GetAsAdminAsync(providerId);
+        restored.IsBlocked.Should().BeFalse();
+        restored.HiddenAtUtc.Should().BeNull();
+        (await GetPublicStatusAsync(slug)).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Block_ShouldReturnConflict_WhenAlreadyBlocked()
+    {
+        // Arrange
+        Guid providerId = await CreateBlockedProviderAsync();
+
+        // Act
+        HttpResponseMessage response = await AdminActionAsync(
+            providerId, "block", new { reason = "Drugi", (await GetAsAdminAsync(providerId)).Version });
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.Conflict, ProviderErrors.AlreadyBlocked.Code);
+    }
+
+    [Fact]
+    public async Task Restore_ShouldReturnConflict_WhenNotHidden()
     {
         // Arrange
         Guid providerId = await CreateProviderAsync();
 
         // Act
-        HttpResponseMessage response = await AdminActionAsync(providerId, "unsuspend", new { (await GetAsAdminAsync(providerId)).Version });
+        HttpResponseMessage response = await AdminActionAsync(providerId, "restore", new { (await GetAsAdminAsync(providerId)).Version });
 
         // Assert
-        await ShouldFailWith(response, HttpStatusCode.Conflict, ProviderErrors.NotSuspended.Code);
+        await ShouldFailWith(response, HttpStatusCode.Conflict, ProviderErrors.NotHidden.Code);
     }
 
     [Theory]
     [InlineData("submit")]
     [InlineData("approve")]
     [InlineData("request-changes")]
-    [InlineData("suspend")]
-    [InlineData("unsuspend")]
+    [InlineData("hide")]
+    [InlineData("block")]
+    [InlineData("restore")]
     public async Task Transition_ShouldReturnConflict_WhenVersionIsStale(string action)
     {
         // Arrange: a profile in the status each action starts from
@@ -248,7 +329,8 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
         {
             "submit" => await CreateCompleteProviderAsync(),
             "approve" or "request-changes" => await CreateSubmittedProviderAsync(),
-            "unsuspend" => await CreateSuspendedProviderAsync(),
+            "hide" => await CreatePublishedProviderAsync(),
+            "restore" => await CreateBlockedProviderAsync(),
             _ => await CreateProviderAsync()
         };
         uint stale = (await GetAsAdminAsync(providerId)).Version - 1;
@@ -264,12 +346,12 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     }
 
     [Fact]
-    public async Task GetMyProviders_ShouldReturnSuspendedFlag()
+    public async Task GetMyProviders_ShouldReturnHiddenAndBlockedFlags()
     {
         // Arrange
         (Guid providerId, LoggedInUser owner) = await RegisterCompleteProviderAsync();
         await ReadVersionAsync(await AdminActionAsync(
-            providerId, "suspend", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version }));
+            providerId, "block", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version }));
 
         // Act
         HttpResponseMessage response = await SendAsync(HttpMethod.Get, "users/me/providers", null, owner.AccessToken);
@@ -277,14 +359,17 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         List<MyProviderResponse> providers = (await response.Content.ReadFromJsonAsync<List<MyProviderResponse>>(JsonOptions))!;
-        providers.Should().ContainSingle().Which.IsSuspended.Should().BeTrue();
+        MyProviderResponse provider = providers.Should().ContainSingle().Subject;
+        provider.IsHidden.Should().BeTrue();
+        provider.IsBlocked.Should().BeTrue();
     }
 
     [Theory]
     [InlineData("approve")]
     [InlineData("request-changes")]
-    [InlineData("suspend")]
-    [InlineData("unsuspend")]
+    [InlineData("hide")]
+    [InlineData("block")]
+    [InlineData("restore")]
     public async Task AdminAction_ShouldReturnForbidden_WhenUserIsOwner(string action)
     {
         // Arrange
@@ -299,22 +384,30 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    [Fact]
-    public async Task AdminAction_ShouldReturnUnauthorized_WhenTokenIsMissing()
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("hide")]
+    [InlineData("block")]
+    [InlineData("restore")]
+    public async Task AdminAction_ShouldReturnUnauthorized_WhenTokenIsMissing(string action)
     {
         // Act
         HttpResponseMessage response = await SendAsync(
-            HttpMethod.Post, $"admin/providers/{Guid.CreateVersion7()}/approve", new { version = 1 }, null);
+            HttpMethod.Post, $"admin/providers/{Guid.CreateVersion7()}/{action}", new { reason = "x", version = 1 }, null);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    [Fact]
-    public async Task AdminAction_ShouldReturnNotFound_WhenProviderDoesNotExist()
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("hide")]
+    [InlineData("block")]
+    [InlineData("restore")]
+    public async Task AdminAction_ShouldReturnNotFound_WhenProviderDoesNotExist(string action)
     {
         // Act
-        HttpResponseMessage response = await AdminActionAsync(Guid.CreateVersion7(), "approve", new { version = 1 });
+        HttpResponseMessage response = await AdminActionAsync(Guid.CreateVersion7(), action, new { reason = "x", version = 1 });
 
         // Assert
         await ShouldFailWith(response, HttpStatusCode.NotFound, ProviderErrors.NotFound.Code);
@@ -392,11 +485,20 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
         return providerId;
     }
 
-    private async Task<Guid> CreateSuspendedProviderAsync()
+    private async Task<Guid> CreateHiddenProviderAsync()
+    {
+        Guid providerId = await CreatePublishedProviderAsync();
+        await ReadVersionAsync(await AdminActionAsync(
+            providerId, "hide", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version }));
+
+        return providerId;
+    }
+
+    private async Task<Guid> CreateBlockedProviderAsync()
     {
         Guid providerId = await CreateProviderAsync();
         await ReadVersionAsync(await AdminActionAsync(
-            providerId, "suspend", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version }));
+            providerId, "block", new { reason = "Provera", (await GetAsAdminAsync(providerId)).Version }));
 
         return providerId;
     }

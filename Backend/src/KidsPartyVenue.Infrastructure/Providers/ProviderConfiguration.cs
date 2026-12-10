@@ -61,8 +61,11 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
                     AND venue_own_animator IS NULL)
                 """);
             table.HasCheckConstraint(
-                "ck_providers_suspension",
-                "(suspended_at_utc IS NULL) = (suspension_reason IS NULL)");
+                "ck_providers_hidden",
+                "(hidden_at_utc IS NULL) = (hidden_reason IS NULL)");
+            table.HasCheckConstraint(
+                "ck_providers_blocked",
+                "NOT is_blocked OR hidden_at_utc IS NOT NULL");
         });
         builder.HasKey(p => p.Id);
 
@@ -136,7 +139,8 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
 
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.ReviewNotes).HasMaxLength(Provider.ReviewNotesMaxLength);
-        builder.Property(p => p.SuspensionReason).HasMaxLength(Provider.SuspensionReasonMaxLength);
+        builder.Property(p => p.HiddenReason).HasMaxLength(Provider.HiddenReasonMaxLength);
+        builder.Property(p => p.IsBlocked).HasDefaultValue(false);
 
         // Optimistic concurrency for profile edits (1.9)
         builder.Property<uint>(VersionProperty).IsRowVersion();

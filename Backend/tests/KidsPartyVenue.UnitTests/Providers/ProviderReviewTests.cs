@@ -265,11 +265,11 @@ public sealed class ProviderReviewTests
     }
 
     [Fact]
-    public void Changes_ShouldSucceed_WhenPublishedAndSuspended()
+    public void Changes_ShouldSucceed_WhenPublishedAndHidden()
     {
         // Arrange
         Provider provider = Published();
-        provider.Suspend("Prijava roditelja", UtcNow);
+        provider.Hide("Prijava roditelja", UtcNow);
 
         // Act
         Result policy = provider.ChangeBookingPolicy(Policy, Later);
@@ -278,128 +278,6 @@ public sealed class ProviderReviewTests
         // Assert
         policy.IsSuccess.Should().BeTrue();
         details.IsSuccess.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Suspend_ShouldSetReasonAndKeepStatus_WhenNotSuspended()
-    {
-        // Arrange
-        Provider provider = Published();
-
-        // Act
-        Result result = provider.Suspend("  Prijava roditelja ", Later);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        provider.SuspendedAtUtc.Should().Be(Later);
-        provider.SuspensionReason.Should().Be("Prijava roditelja");
-        provider.Status.Should().Be(ProviderStatus.Published);
-        provider.UpdatedAtUtc.Should().Be(Later);
-    }
-
-    [Fact]
-    public void Suspend_ShouldFail_WhenAlreadySuspended()
-    {
-        // Arrange
-        Provider provider = Published();
-        provider.Suspend("Prvi razlog", UtcNow);
-
-        // Act
-        Result result = provider.Suspend("Drugi razlog", Later);
-
-        // Assert
-        result.Error.Should().Be(ProviderErrors.AlreadySuspended);
-        provider.SuspensionReason.Should().Be("Prvi razlog");
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Suspend_ShouldFail_WhenReasonIsBlank(string? reason)
-    {
-        // Arrange
-        Provider provider = Published();
-
-        // Act
-        Result result = provider.Suspend(reason!, Later);
-
-        // Assert
-        result.Error.Should().Be(ProviderErrors.SuspensionReasonRequired);
-        provider.SuspendedAtUtc.Should().BeNull();
-    }
-
-    [Fact]
-    public void Suspend_ShouldAcceptReason_WhenAtMaxLength()
-    {
-        // Arrange
-        Provider provider = Published();
-
-        // Act
-        Result result = provider.Suspend(new string('a', Provider.SuspensionReasonMaxLength), Later);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Suspend_ShouldFail_WhenReasonIsTooLong()
-    {
-        // Arrange
-        Provider provider = Published();
-
-        // Act
-        Result result = provider.Suspend(new string('a', Provider.SuspensionReasonMaxLength + 1), Later);
-
-        // Assert
-        result.Error.Should().Be(ProviderErrors.SuspensionReasonTooLong);
-    }
-
-    [Fact]
-    public void Unsuspend_ShouldClearSuspension_WhenSuspended()
-    {
-        // Arrange
-        Provider provider = Published();
-        provider.Suspend("Prijava roditelja", UtcNow);
-
-        // Act
-        Result result = provider.Unsuspend(Later);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        provider.SuspendedAtUtc.Should().BeNull();
-        provider.SuspensionReason.Should().BeNull();
-        provider.Status.Should().Be(ProviderStatus.Published);
-        provider.UpdatedAtUtc.Should().Be(Later);
-    }
-
-    [Fact]
-    public void Unsuspend_ShouldFail_WhenNotSuspended()
-    {
-        // Arrange
-        Provider provider = Published();
-
-        // Act
-        Result result = provider.Unsuspend(Later);
-
-        // Assert
-        result.Error.Should().Be(ProviderErrors.NotSuspended);
-    }
-
-    [Fact]
-    public void Approve_ShouldPublishButKeepSuspension_WhenSuspendedWhilePending()
-    {
-        // Arrange
-        Provider provider = Pending();
-        provider.Suspend("Provera", UtcNow);
-
-        // Act
-        Result result = provider.Approve(Later);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        provider.Status.Should().Be(ProviderStatus.Published);
-        provider.SuspendedAtUtc.Should().NotBeNull();
     }
 
     private static Provider Published()

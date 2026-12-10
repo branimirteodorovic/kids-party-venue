@@ -6,15 +6,15 @@ using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Providers;
 
-namespace KidsPartyVenue.Application.Providers.SuspendProvider;
+namespace KidsPartyVenue.Application.Providers.HideProvider;
 
-internal sealed class SuspendProviderCommandHandler(
+internal sealed class HideProviderCommandHandler(
     IProviderRepository providerRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider,
-    ICacheService cacheService) : ICommandHandler<SuspendProviderCommand, ProviderVersionResponse>
+    ICacheService cacheService) : ICommandHandler<HideProviderCommand, ProviderVersionResponse>
 {
-    public async Task<Result<ProviderVersionResponse>> Handle(SuspendProviderCommand command, CancellationToken cancellationToken)
+    public async Task<Result<ProviderVersionResponse>> Handle(HideProviderCommand command, CancellationToken cancellationToken)
     {
         Provider? provider = await providerRepository.GetByIdAsync(command.ProviderId, cancellationToken);
         if (provider is null)
@@ -27,7 +27,7 @@ internal sealed class SuspendProviderCommandHandler(
             return Result.Failure<ProviderVersionResponse>(ProviderErrors.ConcurrencyConflict);
         }
 
-        Result result = provider.Suspend(command.Reason, dateTimeProvider.UtcNow);
+        Result result = provider.Hide(command.Reason, dateTimeProvider.UtcNow);
         if (result.IsFailure)
         {
             return Result.Failure<ProviderVersionResponse>(result.Error);

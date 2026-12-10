@@ -46,7 +46,8 @@ public sealed class ProviderTests
         provider.Status.Should().Be(ProviderStatus.Draft);
         provider.ClaimedAtUtc.Should().BeNull();
         provider.IsClaimed.Should().BeFalse();
-        provider.SuspendedAtUtc.Should().BeNull();
+        provider.HiddenAtUtc.Should().BeNull();
+        provider.IsBlocked.Should().BeFalse();
         provider.CreatedAtUtc.Should().Be(UtcNow);
         provider.UpdatedAtUtc.Should().Be(UtcNow);
     }

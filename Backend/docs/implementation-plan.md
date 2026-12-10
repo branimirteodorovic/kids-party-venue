@@ -303,6 +303,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 5.5 Accept and decline
 - Acceptance computes the terms and keeps the slot held until the deposit deadline, or books it when no deposit is due, in one transaction, protected against concurrent changes.
 - Declining needs a message for the parent, and releases the slot or closes it.
+- Blocking a provider (1.13b) declines its unanswered inquiries in the same transaction, with the block reason as the note to the parents; accepted inquiries and bookings carry on.
 
 ### 5.6 Booking payments
 - Recording the deposit (cash or bank transfer), the final price the parent and the provider agree at the party, the balance, and the refund when the provider cancels a paid booking. The slot becomes Booked once the deposit is recorded.

@@ -1530,6 +1530,21 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("district_id");
 
+                    b.Property<DateTime?>("HiddenAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hidden_at_utc");
+
+                    b.Property<string>("HiddenReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("hidden_reason");
+
+                    b.Property<bool>("IsBlocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_blocked");
+
                     b.Property<Point>("Location")
                         .IsRequired()
                         .HasColumnType("geography (Point, 4326)")
@@ -1580,15 +1595,6 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("submitted_at_utc");
 
-                    b.Property<DateTime?>("SuspendedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("suspended_at_utc");
-
-                    b.Property<string>("SuspensionReason")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("suspension_reason");
-
                     b.Property<string>("TourUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -1630,11 +1636,13 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                     b.ToTable("providers", null, t =>
                         {
+                            t.HasCheckConstraint("ck_providers_blocked", "NOT is_blocked OR hidden_at_utc IS NOT NULL");
+
                             t.HasCheckConstraint("ck_providers_booking_deposit", "booking_deposit_type IS NULL\r\nOR (booking_deposit_type = 'None' AND booking_deposit_value IS NULL AND booking_deposit_due_days IS NULL)\r\nOR (booking_deposit_type IN ('Percentage', 'FixedAmount')\r\n    AND booking_deposit_value IS NOT NULL AND booking_deposit_due_days IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_providers_booking_policy_complete", "(booking_deposit_type IS NULL AND booking_deposit_value IS NULL\r\n    AND booking_deposit_due_days IS NULL AND booking_final_child_count_days IS NULL)\r\nOR (booking_deposit_type IS NOT NULL AND booking_final_child_count_days IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_providers_suspension", "(suspended_at_utc IS NULL) = (suspension_reason IS NULL)");
+                            t.HasCheckConstraint("ck_providers_hidden", "(hidden_at_utc IS NULL) = (hidden_reason IS NULL)");
 
                             t.HasCheckConstraint("ck_providers_venue_age_range", "venue_min_age <= venue_max_age");
 

@@ -23,7 +23,8 @@ internal sealed class GetMyProvidersQueryHandler(
                 p.slug AS {nameof(ProviderRow.Slug)},
                 p.name AS {nameof(ProviderRow.Name)},
                 p.status AS {nameof(ProviderRow.Status)},
-                p.suspended_at_utc IS NOT NULL AS {nameof(ProviderRow.IsSuspended)},
+                p.hidden_at_utc IS NOT NULL AS {nameof(ProviderRow.IsHidden)},
+                p.is_blocked AS {nameof(ProviderRow.IsBlocked)},
                 m.role AS {nameof(ProviderRow.Role)}
             FROM provider_members m
             JOIN providers p ON p.id = m.provider_id
@@ -41,7 +42,8 @@ internal sealed class GetMyProvidersQueryHandler(
                 Slug = r.Slug,
                 Name = r.Name,
                 Status = Enum.Parse<ProviderStatus>(r.Status),
-                IsSuspended = r.IsSuspended,
+                IsHidden = r.IsHidden,
+                IsBlocked = r.IsBlocked,
                 Role = Enum.Parse<ProviderMemberRole>(r.Role)
             })
             .ToList();
@@ -53,7 +55,8 @@ internal sealed class GetMyProvidersQueryHandler(
         public string Slug { get; init; } = string.Empty;
         public string Name { get; init; } = string.Empty;
         public string Status { get; init; } = string.Empty;
-        public bool IsSuspended { get; init; }
+        public bool IsHidden { get; init; }
+        public bool IsBlocked { get; init; }
         public string Role { get; init; } = string.Empty;
     }
 }

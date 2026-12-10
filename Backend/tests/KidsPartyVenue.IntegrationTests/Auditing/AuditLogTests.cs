@@ -283,6 +283,50 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
     }
 
     [Fact]
+    public async Task Hide_ShouldRecordHiddenFields_WithAdmin()
+    {
+        // Arrange
+        Guid providerId = await CreateSubmittedProviderAsync();
+        uint version = await ReadVersionAsync(await AdminActionAsync(
+            providerId, "approve", new { (await GetAsAdminAsync(providerId)).Version }));
+
+        // Act
+        await ReadVersionAsync(await AdminActionAsync(providerId, "hide", new { reason = "Prijava roditelja", version }));
+
+        // Assert
+        AuditEntry entry = (await GetEntriesAsync(providerId)).Last();
+        entry.UserId.Should().Be(await GetAdminIdAsync());
+        JsonObject changes = Parse(entry);
+        New(changes, "hiddenReason").Should().Be("Prijava roditelja");
+        New(changes, "hiddenAtUtc").Should().EndWith("Z");
+        changes.Should().NotContainKey("isBlocked");
+    }
+
+    [Fact]
+    public async Task BlockAndRestore_ShouldRecordHiddenFields_WithAdmin()
+    {
+        // Arrange
+        Guid providerId = await CreateSubmittedProviderAsync();
+
+        // Act
+        uint version = await ReadVersionAsync(await AdminActionAsync(
+            providerId, "block", new { reason = "Lažni profil", (await GetAsAdminAsync(providerId)).Version }));
+        await ReadVersionAsync(await AdminActionAsync(providerId, "restore", new { version }));
+
+        // Assert
+        List<AuditEntry> entries = await GetEntriesAsync(providerId);
+        Guid adminId = await GetAdminIdAsync();
+        JsonObject blocked = Parse(entries[^2]);
+        JsonObject restored = Parse(entries[^1]);
+        entries[^2].UserId.Should().Be(adminId);
+        entries[^1].UserId.Should().Be(adminId);
+        New(blocked, "hiddenReason").Should().Be("Lažni profil");
+        blocked["isBlocked"]!["new"]!.GetValue<bool>().Should().BeTrue();
+        restored["hiddenReason"]!["old"]!.GetValue<string>().Should().Be("Lažni profil");
+        restored["isBlocked"]!["new"]!.GetValue<bool>().Should().BeFalse();
+    }
+
+    [Fact]
     public async Task RequestChanges_ShouldRecordReviewNotes()
     {
         // Arrange
@@ -375,9 +419,9 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         // Act
         await using (IDbContextTransaction transaction = await context.Database.BeginTransactionAsync())
         {
-            provider.Suspend("Provera", DateTime.UtcNow).IsSuccess.Should().BeTrue();
+            provider.Block("Provera", DateTime.UtcNow).IsSuccess.Should().BeTrue();
             await context.SaveChangesAsync();
-            provider.Unsuspend(DateTime.UtcNow).IsSuccess.Should().BeTrue();
+            provider.Restore(DateTime.UtcNow).IsSuccess.Should().BeTrue();
             await context.SaveChangesAsync();
             (await context.AuditEntries.CountAsync(e => e.EntityId == providerId)).Should().Be(count + 2);
             await transaction.RollbackAsync();
@@ -396,7 +440,7 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         using IServiceScope scope = _factory.Services.CreateScope();
         KidsPartyVenueDbContext context = scope.ServiceProvider.GetRequiredService<KidsPartyVenueDbContext>();
         Provider provider = await context.Providers.SingleAsync(p => p.Id == providerId);
-        provider.Suspend("Provera", DateTime.UtcNow).IsSuccess.Should().BeTrue();
+        provider.Block("Provera", DateTime.UtcNow).IsSuccess.Should().BeTrue();
         context.Entry(provider).Property<uint>("Version").OriginalValue = 0;
 
         // Act

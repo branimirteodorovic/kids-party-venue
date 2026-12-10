@@ -89,12 +89,12 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
     }
 
     [Fact]
-    public async Task GetPublicProvider_ShouldReturnNotFound_WhenProviderIsSuspended()
+    public async Task GetPublicProvider_ShouldReturnNotFound_WhenProviderIsHidden()
     {
         // Arrange
         Guid providerId = await CreateProviderAsync();
         await SetStatusAsync(providerId, ProviderStatus.Published);
-        await DbContext.Database.ExecuteSqlAsync($"UPDATE providers SET suspended_at_utc = now(), suspension_reason = 'Test' WHERE id = {providerId}");
+        await DbContext.Database.ExecuteSqlAsync($"UPDATE providers SET hidden_at_utc = now(), hidden_reason = 'Test' WHERE id = {providerId}");
 
         // Act
         HttpResponseMessage response = await GetPublicAsync(await GetSlugAsync(providerId));

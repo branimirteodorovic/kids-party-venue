@@ -1,6 +1,6 @@
 namespace KidsPartyVenue.Domain.Providers;
 
-/// <summary>Where a profile is in review. Suspension is separate (<see cref="Provider.SuspendedAtUtc"/>), so it keeps this status.</summary>
+/// <summary>Where a profile is in review. Hiding and blocking are separate (<see cref="Provider.HiddenAtUtc"/>), so it keeps this status.</summary>
 public enum ProviderStatus
 {
     Draft,

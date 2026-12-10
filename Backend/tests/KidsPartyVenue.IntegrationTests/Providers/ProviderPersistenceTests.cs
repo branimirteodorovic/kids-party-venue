@@ -71,7 +71,8 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         saved.DistrictId.Should().BeNull();
         saved.Phone.Should().BeNull();
         saved.ClaimedAtUtc.Should().BeNull();
-        saved.SuspendedAtUtc.Should().BeNull();
+        saved.HiddenAtUtc.Should().BeNull();
+        saved.IsBlocked.Should().BeFalse();
         saved.Status.Should().Be(ProviderStatus.Draft);
     }
 
@@ -859,7 +860,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
             .ToListAsync();
 
     [Fact]
-    public async Task ReviewFields_ShouldBeStored_WhenProfileIsReviewedAndSuspended()
+    public async Task ReviewFields_ShouldBeStored_WhenProfileIsReviewedAndBlocked()
     {
         // Arrange: the phone is required for review, so it is set through the basic info
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
@@ -872,7 +873,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
             VenueDetails.Create(30, null, 3, 10).Value, utcNow);
         provider.SubmitForReview(utcNow).IsSuccess.Should().BeTrue();
         provider.RequestChanges("Dodajte opis", utcNow).IsSuccess.Should().BeTrue();
-        provider.Suspend("Provera", utcNow).IsSuccess.Should().BeTrue();
+        provider.Block("Provera", utcNow).IsSuccess.Should().BeTrue();
 
         // Act
         await SaveAsync(provider);
@@ -883,19 +884,20 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         saved.ReviewNotes.Should().Be("Dodajte opis");
         saved.SubmittedAtUtc.Should().BeCloseTo(utcNow, TimeSpan.FromMilliseconds(1));
         saved.ReviewedAtUtc.Should().BeCloseTo(utcNow, TimeSpan.FromMilliseconds(1));
-        saved.SuspendedAtUtc.Should().BeCloseTo(utcNow, TimeSpan.FromMilliseconds(1));
-        saved.SuspensionReason.Should().Be("Provera");
+        saved.HiddenAtUtc.Should().BeCloseTo(utcNow, TimeSpan.FromMilliseconds(1));
+        saved.HiddenReason.Should().Be("Provera");
+        saved.IsBlocked.Should().BeTrue();
     }
 
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Suspension_ShouldBeRejected_WhenTimeAndReasonDoNotMatch(bool setTime, bool setReason)
+    public async Task Hidden_ShouldBeRejected_WhenTimeAndReasonDoNotMatch(bool setTime, bool setReason)
     {
         // Arrange
         Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
         await SaveAsync(provider);
-        DateTime? suspendedAtUtc = setTime ? DateTime.UtcNow : null;
+        DateTime? hiddenAtUtc = setTime ? DateTime.UtcNow : null;
         string? reason = setReason ? "Provera" : null;
 
         // Act: written past the domain rules, so only the check constraint can stop it
@@ -904,12 +906,32 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
             using IServiceScope scope = _factory.Services.CreateScope();
             KidsPartyVenueDbContext context = scope.ServiceProvider.GetRequiredService<KidsPartyVenueDbContext>();
             await context.Database.ExecuteSqlAsync(
-                $"UPDATE providers SET suspended_at_utc = {suspendedAtUtc}, suspension_reason = {reason} WHERE id = {provider.Id}");
+                $"UPDATE providers SET hidden_at_utc = {hiddenAtUtc}, hidden_reason = {reason} WHERE id = {provider.Id}");
         };
 
         // Assert
         PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
-        error.ConstraintName.Should().Be("ck_providers_suspension");
+        error.ConstraintName.Should().Be("ck_providers_hidden");
+    }
+
+    [Fact]
+    public async Task Blocked_ShouldBeRejected_WhenProfileIsNotHidden()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        await SaveAsync(provider);
+
+        // Act: written past the domain rules, so only the check constraint can stop it
+        Func<Task> act = async () =>
+        {
+            using IServiceScope scope = _factory.Services.CreateScope();
+            KidsPartyVenueDbContext context = scope.ServiceProvider.GetRequiredService<KidsPartyVenueDbContext>();
+            await context.Database.ExecuteSqlAsync($"UPDATE providers SET is_blocked = true WHERE id = {provider.Id}");
+        };
+
+        // Assert
+        PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
+        error.ConstraintName.Should().Be("ck_providers_blocked");
     }
 
     private async Task<Provider> CreateInCityWithoutDistrictsAsync(

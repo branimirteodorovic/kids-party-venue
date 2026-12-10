@@ -163,29 +163,32 @@ public sealed class ProviderModerationTests
     }
 
     [Fact]
-    public void SuspendAndUnsuspend_ShouldKeepFlag()
+    public void HideBlockAndRestore_ShouldKeepFlag()
     {
         // Arrange
         Provider provider = Published();
         Rename(provider, "Novo ime", requiresModeration: true, Later);
 
         // Act
-        provider.Suspend("Provera imena", MuchLater).IsSuccess.Should().BeTrue();
-        DateTime? whileSuspended = provider.ModerationRequestedAtUtc;
-        provider.Unsuspend(MuchLater).IsSuccess.Should().BeTrue();
+        provider.Hide("Provera imena", MuchLater).IsSuccess.Should().BeTrue();
+        DateTime? whileHidden = provider.ModerationRequestedAtUtc;
+        provider.Block("Ponovljene prijave", MuchLater).IsSuccess.Should().BeTrue();
+        DateTime? whileBlocked = provider.ModerationRequestedAtUtc;
+        provider.Restore(MuchLater).IsSuccess.Should().BeTrue();
 
         // Assert
-        whileSuspended.Should().Be(Later);
+        whileHidden.Should().Be(Later);
+        whileBlocked.Should().Be(Later);
         provider.ModerationRequestedAtUtc.Should().Be(Later);
     }
 
     [Fact]
-    public void ApproveChanges_ShouldWork_WhenProfileIsSuspended()
+    public void ApproveChanges_ShouldWork_WhenProfileIsHidden()
     {
         // Arrange
         Provider provider = Published();
         Rename(provider, "Novo ime", requiresModeration: true, Later);
-        provider.Suspend("Provera imena", Later).IsSuccess.Should().BeTrue();
+        provider.Hide("Provera imena", Later).IsSuccess.Should().BeTrue();
 
         // Act
         Result result = provider.ApproveChanges(MuchLater);
@@ -193,7 +196,7 @@ public sealed class ProviderModerationTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         provider.ModerationRequestedAtUtc.Should().BeNull();
-        provider.SuspendedAtUtc.Should().NotBeNull();
+        provider.HiddenAtUtc.Should().NotBeNull();
     }
 
     private static Result Rename(Provider provider, string name, bool requiresModeration, DateTime utcNow) =>

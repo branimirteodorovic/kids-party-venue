@@ -85,12 +85,12 @@ public sealed class ProviderModerationTests(IntegrationTestWebAppFactory factory
     }
 
     [Fact]
-    public async Task ApproveChanges_ShouldWork_WhenProfileIsSuspended()
+    public async Task ApproveChanges_ShouldWork_WhenProfileIsHidden()
     {
         // Arrange
         Guid providerId = await FlaggedProviderAsync();
         uint version = await ReadVersionAsync(await SendAsync(
-            HttpMethod.Post, $"admin/providers/{providerId}/suspend",
+            HttpMethod.Post, $"admin/providers/{providerId}/hide",
             new { reason = "Provera imena", (await GetAsAdminAsync(providerId)).Version }, await AdminTokenAsync()));
         (await GetAsAdminAsync(providerId)).ModerationRequestedAtUtc.Should().NotBeNull();
 
@@ -101,7 +101,7 @@ public sealed class ProviderModerationTests(IntegrationTestWebAppFactory factory
         await ReadVersionAsync(response);
         ProviderForEditingResponse after = await GetAsAdminAsync(providerId);
         after.ModerationRequestedAtUtc.Should().BeNull();
-        after.SuspendedAtUtc.Should().NotBeNull();
+        after.HiddenAtUtc.Should().NotBeNull();
     }
 
     [Fact]

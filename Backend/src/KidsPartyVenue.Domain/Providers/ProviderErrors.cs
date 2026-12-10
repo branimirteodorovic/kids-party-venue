@@ -39,9 +39,12 @@ public static class ProviderErrors
     public static readonly Error InReview = Error.Conflict("Providers.InReview", "The provider can't be changed while it is waiting for review");
     public static readonly Error ReviewNotesRequired = Error.Validation("Providers.ReviewNotesRequired", "Review notes are required");
     public static readonly Error ReviewNotesTooLong = Error.Validation("Providers.ReviewNotesTooLong", $"Review notes can't be longer than {Provider.ReviewNotesMaxLength} characters");
-    public static readonly Error SuspensionReasonRequired = Error.Validation("Providers.SuspensionReasonRequired", "A suspension reason is required");
-    public static readonly Error SuspensionReasonTooLong = Error.Validation("Providers.SuspensionReasonTooLong", $"Suspension reason can't be longer than {Provider.SuspensionReasonMaxLength} characters");
-    public static readonly Error AlreadySuspended = Error.Conflict("Providers.AlreadySuspended", "The provider is already suspended");
-    public static readonly Error NotSuspended = Error.Conflict("Providers.NotSuspended", "The provider is not suspended");
+    public static readonly Error HideReasonRequired = Error.Validation("Providers.HideReasonRequired", "A reason for hiding or blocking is required");
+    public static readonly Error HideReasonTooLong = Error.Validation("Providers.HideReasonTooLong", $"The reason for hiding or blocking can't be longer than {Provider.HiddenReasonMaxLength} characters");
+    public static readonly Error NotPublished = Error.Conflict("Providers.NotPublished", "Only a published profile can be hidden");
+    public static readonly Error AlreadyHidden = Error.Conflict("Providers.AlreadyHidden", "The provider is already hidden or blocked");
+    public static readonly Error AlreadyBlocked = Error.Conflict("Providers.AlreadyBlocked", "The provider is already blocked");
+    public static readonly Error NotHidden = Error.Conflict("Providers.NotHidden", "The provider is neither hidden nor blocked");
+    public static readonly Error Blocked = Error.Conflict("Providers.Blocked", "A blocked provider can't be submitted for review");
     public static readonly Error NoChangesToApprove = Error.Conflict("Providers.NoChangesToApprove", "The provider has no changes waiting for a check");
 }

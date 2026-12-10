@@ -1,7 +1,7 @@
 using KidsPartyVenue.Application.Authorization;
 using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Application.Providers;
-using KidsPartyVenue.Application.Providers.SuspendProvider;
+using KidsPartyVenue.Application.Providers.BlockProvider;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Presentation.Endpoints;
 using Microsoft.AspNetCore.Builder;
@@ -10,18 +10,18 @@ using Microsoft.AspNetCore.Routing;
 
 namespace KidsPartyVenue.Presentation.Providers;
 
-internal sealed class SuspendProvider : IEndpoint
+internal sealed class BlockProvider : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("admin/providers/{providerId:guid}/suspend", async (
+        app.MapPost("admin/providers/{providerId:guid}/block", async (
             Guid providerId,
             Request request,
-            ICommandHandler<SuspendProviderCommand, ProviderVersionResponse> handler,
+            ICommandHandler<BlockProviderCommand, ProviderVersionResponse> handler,
             CancellationToken cancellationToken) =>
         {
             Result<ProviderVersionResponse> result = await handler.Handle(
-                new SuspendProviderCommand(providerId, request.Reason, request.Version),
+                new BlockProviderCommand(providerId, request.Reason, request.Version),
                 cancellationToken);
 
             return result.Match(Results.Ok, ApiResults.Problem);
@@ -32,7 +32,7 @@ internal sealed class SuspendProvider : IEndpoint
 
     internal sealed class Request
     {
-        /// <summary>Why the profile is hidden; shown to its owner.</summary>
+        /// <summary>Why the profile is blocked; shown to its owner.</summary>
         public required string Reason { get; init; }
 
         /// <summary>The version from the last read or update.</summary>

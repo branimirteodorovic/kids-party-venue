@@ -35,8 +35,9 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             review_notes AS {nameof(ProviderRow.ReviewNotes)},
             submitted_at_utc AS {nameof(ProviderRow.SubmittedAtUtc)},
             reviewed_at_utc AS {nameof(ProviderRow.ReviewedAtUtc)},
-            suspended_at_utc AS {nameof(ProviderRow.SuspendedAtUtc)},
-            suspension_reason AS {nameof(ProviderRow.SuspensionReason)},
+            hidden_at_utc AS {nameof(ProviderRow.HiddenAtUtc)},
+            hidden_reason AS {nameof(ProviderRow.HiddenReason)},
+            is_blocked AS {nameof(ProviderRow.IsBlocked)},
             moderation_requested_at_utc AS {nameof(ProviderRow.ModerationRequestedAtUtc)},
             booking_deposit_type AS {nameof(ProviderRow.DepositType)},
             booking_deposit_value AS {nameof(ProviderRow.DepositValue)},
@@ -116,8 +117,9 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             ReviewNotes = row.ReviewNotes,
             SubmittedAtUtc = row.SubmittedAtUtc,
             ReviewedAtUtc = row.ReviewedAtUtc,
-            SuspendedAtUtc = row.SuspendedAtUtc,
-            SuspensionReason = row.SuspensionReason,
+            HiddenAtUtc = row.HiddenAtUtc,
+            HiddenReason = row.HiddenReason,
+            IsBlocked = row.IsBlocked,
             ModerationRequestedAtUtc = row.ModerationRequestedAtUtc,
             BookingPolicy = row.DepositType is null
                 ? null
@@ -182,8 +184,9 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         public string? ReviewNotes { get; init; }
         public DateTime? SubmittedAtUtc { get; init; }
         public DateTime? ReviewedAtUtc { get; init; }
-        public DateTime? SuspendedAtUtc { get; init; }
-        public string? SuspensionReason { get; init; }
+        public DateTime? HiddenAtUtc { get; init; }
+        public string? HiddenReason { get; init; }
+        public bool IsBlocked { get; init; }
         public DateTime? ModerationRequestedAtUtc { get; init; }
         public string? DepositType { get; init; }
         public decimal? DepositValue { get; init; }

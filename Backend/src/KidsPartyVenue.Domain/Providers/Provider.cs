@@ -17,7 +17,7 @@ public sealed class Provider : Entity
     public const int AddressMaxLength = 200;
     public const int DescriptionMaxLength = 5000;
     public const int ReviewNotesMaxLength = 2000;
-    public const int SuspensionReasonMaxLength = 1000;
+    public const int HiddenReasonMaxLength = 1000;
     public const int AreaLabelMaxLength = 60;
     public const int NoteMaxLength = 200;
     public const int TourUrlMaxLength = 500;
@@ -92,11 +92,14 @@ public sealed class Provider : Entity
     /// <summary>When an owner took over the profile; null while it is unclaimed.</summary>
     public DateTime? ClaimedAtUtc { get; private set; }
 
-    /// <summary>Set while an admin has suspended the profile. The review status stays as it was.</summary>
-    public DateTime? SuspendedAtUtc { get; private set; }
+    /// <summary>Set while an admin has hidden or blocked the profile. The review status stays as it was.</summary>
+    public DateTime? HiddenAtUtc { get; private set; }
 
-    /// <summary>Why the admin suspended the profile, shown to its owner; set exactly while it is suspended.</summary>
-    public string? SuspensionReason { get; private set; }
+    /// <summary>Why the admin hid or blocked the profile, shown to its owner; set exactly while it is hidden.</summary>
+    public string? HiddenReason { get; private set; }
+
+    /// <summary>A blocked profile is hidden and can't be submitted for review until the admin restores it.</summary>
+    public bool IsBlocked { get; private set; }
 
     /// <summary>What the admin asked to change at the last review; cleared when the profile is approved.</summary>
     public string? ReviewNotes { get; private set; }
@@ -492,6 +495,11 @@ public sealed class Provider : Entity
     /// </summary>
     public Result SubmitForReview(DateTime utcNow)
     {
+        if (IsBlocked)
+        {
+            return Result.Failure(ProviderErrors.Blocked);
+        }
+
         if (Status is not (ProviderStatus.Draft or ProviderStatus.ChangesRequested))
         {
             return Result.Failure(ProviderErrors.NotSubmittable);
@@ -562,41 +570,68 @@ public sealed class Provider : Entity
         return Result.Success();
     }
 
-    /// <summary>Hides the profile from parents, keeping its review status, so unsuspending restores it.</summary>
-    public Result Suspend(string reason, DateTime utcNow)
+    /// <summary>Takes a published profile off the public site while it is fixed, keeping its review status.</summary>
+    public Result Hide(string reason, DateTime utcNow)
     {
-        if (SuspendedAtUtc is not null)
+        if (HiddenAtUtc is not null)
         {
-            return Result.Failure(ProviderErrors.AlreadySuspended);
+            return Result.Failure(ProviderErrors.AlreadyHidden);
         }
 
-        string trimmed = reason?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0)
+        if (Status != ProviderStatus.Published)
         {
-            return Result.Failure(ProviderErrors.SuspensionReasonRequired);
+            return Result.Failure(ProviderErrors.NotPublished);
         }
 
-        if (trimmed.Length > SuspensionReasonMaxLength)
+        Result<string> checkedReason = CheckHiddenReason(reason);
+        if (checkedReason.IsFailure)
         {
-            return Result.Failure(ProviderErrors.SuspensionReasonTooLong);
+            return Result.Failure(checkedReason.Error);
         }
 
-        SuspendedAtUtc = utcNow;
-        SuspensionReason = trimmed;
+        HiddenAtUtc = utcNow;
+        HiddenReason = checkedReason.Value;
         UpdatedAtUtc = utcNow;
 
         return Result.Success();
     }
 
-    public Result Unsuspend(DateTime utcNow)
+    /// <summary>
+    /// Hides the profile in any status and stops it from being submitted for review. Blocking a hidden profile turns
+    /// the hide into a block with the new reason.
+    /// </summary>
+    public Result Block(string reason, DateTime utcNow)
     {
-        if (SuspendedAtUtc is null)
+        if (IsBlocked)
         {
-            return Result.Failure(ProviderErrors.NotSuspended);
+            return Result.Failure(ProviderErrors.AlreadyBlocked);
         }
 
-        SuspendedAtUtc = null;
-        SuspensionReason = null;
+        Result<string> checkedReason = CheckHiddenReason(reason);
+        if (checkedReason.IsFailure)
+        {
+            return Result.Failure(checkedReason.Error);
+        }
+
+        HiddenAtUtc = utcNow;
+        HiddenReason = checkedReason.Value;
+        IsBlocked = true;
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    /// <summary>Lifts a hide or a block in one step; a published profile is public again at once.</summary>
+    public Result Restore(DateTime utcNow)
+    {
+        if (HiddenAtUtc is null)
+        {
+            return Result.Failure(ProviderErrors.NotHidden);
+        }
+
+        HiddenAtUtc = null;
+        HiddenReason = null;
+        IsBlocked = false;
         UpdatedAtUtc = utcNow;
 
         return Result.Success();
@@ -614,6 +649,22 @@ public sealed class Provider : Entity
         UpdatedAtUtc = utcNow;
 
         return Result.Success();
+    }
+
+    private static Result<string> CheckHiddenReason(string reason)
+    {
+        string trimmed = reason?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+        {
+            return Result.Failure<string>(ProviderErrors.HideReasonRequired);
+        }
+
+        if (trimmed.Length > HiddenReasonMaxLength)
+        {
+            return Result.Failure<string>(ProviderErrors.HideReasonTooLong);
+        }
+
+        return trimmed;
     }
 
     private static Result<BasicInfo> CheckBasicInfo(

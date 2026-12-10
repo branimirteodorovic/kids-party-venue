@@ -36,10 +36,13 @@ public sealed record ProviderForEditingResponse
     public DateTime? SubmittedAtUtc { get; init; }
     public DateTime? ReviewedAtUtc { get; init; }
 
-    /// <summary>Set while an admin has suspended the profile, together with the reason.</summary>
-    public DateTime? SuspendedAtUtc { get; init; }
+    /// <summary>Set while an admin has hidden or blocked the profile, together with the reason.</summary>
+    public DateTime? HiddenAtUtc { get; init; }
 
-    public string? SuspensionReason { get; init; }
+    public string? HiddenReason { get; init; }
+
+    /// <summary>True while the profile is blocked: it is hidden and can't be submitted for review.</summary>
+    public bool IsBlocked { get; init; }
 
     /// <summary>Set when the owner renamed the published profile and an admin hasn't checked it yet; the new name is live.</summary>
     public DateTime? ModerationRequestedAtUtc { get; init; }
