@@ -38,7 +38,12 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             hidden_at_utc AS {nameof(ProviderRow.HiddenAtUtc)},
             hidden_reason AS {nameof(ProviderRow.HiddenReason)},
             is_blocked AS {nameof(ProviderRow.IsBlocked)},
-            moderation_requested_at_utc AS {nameof(ProviderRow.ModerationRequestedAtUtc)},
+            pending_name AS {nameof(ProviderRow.PendingName)},
+            pending_description AS {nameof(ProviderRow.PendingDescription)},
+            pending_description_set AS {nameof(ProviderRow.PendingDescriptionSet)},
+            changes_submitted_at_utc AS {nameof(ProviderRow.ChangesSubmittedAtUtc)},
+            changes_returned_at_utc AS {nameof(ProviderRow.ChangesReturnedAtUtc)},
+            changes_return_comment AS {nameof(ProviderRow.ChangesReturnComment)},
             booking_deposit_type AS {nameof(ProviderRow.DepositType)},
             booking_deposit_value AS {nameof(ProviderRow.DepositValue)},
             booking_deposit_due_days AS {nameof(ProviderRow.DepositDueDays)},
@@ -120,7 +125,15 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             HiddenAtUtc = row.HiddenAtUtc,
             HiddenReason = row.HiddenReason,
             IsBlocked = row.IsBlocked,
-            ModerationRequestedAtUtc = row.ModerationRequestedAtUtc,
+            PendingChanges = row.ChangesSubmittedAtUtc is DateTime submittedAtUtc
+                ? new PendingChangesResponse(
+                    row.PendingName,
+                    row.PendingDescriptionSet,
+                    row.PendingDescription,
+                    submittedAtUtc,
+                    row.ChangesReturnedAtUtc,
+                    row.ChangesReturnComment)
+                : null,
             BookingPolicy = row.DepositType is null
                 ? null
                 : new BookingPolicyResponse(
@@ -187,7 +200,12 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         public DateTime? HiddenAtUtc { get; init; }
         public string? HiddenReason { get; init; }
         public bool IsBlocked { get; init; }
-        public DateTime? ModerationRequestedAtUtc { get; init; }
+        public string? PendingName { get; init; }
+        public string? PendingDescription { get; init; }
+        public bool PendingDescriptionSet { get; init; }
+        public DateTime? ChangesSubmittedAtUtc { get; init; }
+        public DateTime? ChangesReturnedAtUtc { get; init; }
+        public string? ChangesReturnComment { get; init; }
         public string? DepositType { get; init; }
         public decimal? DepositValue { get; init; }
         public int? DepositDueDays { get; init; }

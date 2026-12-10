@@ -66,6 +66,14 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             table.HasCheckConstraint(
                 "ck_providers_blocked",
                 "NOT is_blocked OR hidden_at_utc IS NOT NULL");
+            table.HasCheckConstraint(
+                "ck_providers_pending_changes",
+                """
+                (changes_submitted_at_utc IS NOT NULL) = (pending_name IS NOT NULL OR pending_description_set)
+                AND (pending_description IS NULL OR pending_description_set)
+                AND (changes_returned_at_utc IS NULL OR changes_submitted_at_utc IS NOT NULL)
+                AND (changes_returned_at_utc IS NULL) = (changes_return_comment IS NULL)
+                """);
         });
         builder.HasKey(p => p.Id);
 
@@ -141,6 +149,13 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         builder.Property(p => p.ReviewNotes).HasMaxLength(Provider.ReviewNotesMaxLength);
         builder.Property(p => p.HiddenReason).HasMaxLength(Provider.HiddenReasonMaxLength);
         builder.Property(p => p.IsBlocked).HasDefaultValue(false);
+
+        // The owner's texts waiting for the admin (1.14c); the public page reads only the live name and description
+        builder.Property(p => p.PendingName).HasMaxLength(Provider.NameMaxLength);
+        builder.Property(p => p.PendingDescription).HasMaxLength(Provider.DescriptionMaxLength);
+        builder.Property(p => p.PendingDescriptionSet).HasDefaultValue(false);
+        builder.Property(p => p.ChangesReturnComment).HasMaxLength(Provider.ReturnCommentMaxLength);
+        builder.Ignore(p => p.HasPendingChanges);
 
         // Optimistic concurrency for profile edits (1.9)
         builder.Property<uint>(VersionProperty).IsRowVersion();

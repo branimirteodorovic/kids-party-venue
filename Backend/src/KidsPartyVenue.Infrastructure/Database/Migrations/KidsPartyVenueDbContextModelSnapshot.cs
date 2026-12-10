@@ -1509,6 +1509,19 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("category");
 
+                    b.Property<string>("ChangesReturnComment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("changes_return_comment");
+
+                    b.Property<DateTime?>("ChangesReturnedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changes_returned_at_utc");
+
+                    b.Property<DateTime?>("ChangesSubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changes_submitted_at_utc");
+
                     b.Property<Guid>("CityId")
                         .HasColumnType("uuid")
                         .HasColumnName("city_id");
@@ -1550,10 +1563,6 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("geography (Point, 4326)")
                         .HasColumnName("location");
 
-                    b.Property<DateTime?>("ModerationRequestedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("moderation_requested_at_utc");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -1564,6 +1573,22 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("parking_note");
+
+                    b.Property<string>("PendingDescription")
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)")
+                        .HasColumnName("pending_description");
+
+                    b.Property<bool>("PendingDescriptionSet")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("pending_description_set");
+
+                    b.Property<string>("PendingName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("pending_name");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(16)
@@ -1643,6 +1668,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                             t.HasCheckConstraint("ck_providers_booking_policy_complete", "(booking_deposit_type IS NULL AND booking_deposit_value IS NULL\r\n    AND booking_deposit_due_days IS NULL AND booking_final_child_count_days IS NULL)\r\nOR (booking_deposit_type IS NOT NULL AND booking_final_child_count_days IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_providers_hidden", "(hidden_at_utc IS NULL) = (hidden_reason IS NULL)");
+
+                            t.HasCheckConstraint("ck_providers_pending_changes", "(changes_submitted_at_utc IS NOT NULL) = (pending_name IS NOT NULL OR pending_description_set)\r\nAND (pending_description IS NULL OR pending_description_set)\r\nAND (changes_returned_at_utc IS NULL OR changes_submitted_at_utc IS NOT NULL)\r\nAND (changes_returned_at_utc IS NULL) = (changes_return_comment IS NULL)");
 
                             t.HasCheckConstraint("ck_providers_venue_age_range", "venue_min_age <= venue_max_age");
 

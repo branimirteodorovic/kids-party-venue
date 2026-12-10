@@ -58,10 +58,10 @@ internal sealed class UpdateProviderBasicInfoCommandHandler(
             return Result.Failure<ProviderVersionResponse>(locationResult.Error);
         }
 
-        // Only a member's rename is checked afterwards; an admin's own edit needs no second look (1.14b)
+        // Only a member's new name or description waits for the admin; an admin's own edit goes live (1.14c)
         IReadOnlyDictionary<Guid, ProviderMemberRole> memberships =
             await permissionService.GetProviderMembershipsAsync(userContext.UserId, cancellationToken);
-        bool requiresModeration = memberships.ContainsKey(provider.Id);
+        bool requiresReview = memberships.ContainsKey(provider.Id);
 
         Result result = provider.ChangeBasicInfo(
             command.Name,
@@ -72,7 +72,7 @@ internal sealed class UpdateProviderBasicInfoCommandHandler(
             placeResult.Value.CityHasDistricts,
             locationResult.Value,
             phone,
-            requiresModeration,
+            requiresReview,
             dateTimeProvider.UtcNow);
 
         if (result.IsFailure)

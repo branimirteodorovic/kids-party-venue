@@ -47,4 +47,7 @@ public static class ProviderErrors
     public static readonly Error NotHidden = Error.Conflict("Providers.NotHidden", "The provider is neither hidden nor blocked");
     public static readonly Error Blocked = Error.Conflict("Providers.Blocked", "A blocked provider can't be submitted for review");
     public static readonly Error NoChangesToApprove = Error.Conflict("Providers.NoChangesToApprove", "The provider has no changes waiting for a check");
+    public static readonly Error NoChangesToReturn = Error.Conflict("Providers.NoChangesToReturn", "The provider has no changes waiting for a check");
+    public static readonly Error ReturnCommentRequired = Error.Validation("Providers.ReturnCommentRequired", "A comment on what to fix is required");
+    public static readonly Error ReturnCommentTooLong = Error.Validation("Providers.ReturnCommentTooLong", $"The comment can't be longer than {Provider.ReturnCommentMaxLength} characters");
 }

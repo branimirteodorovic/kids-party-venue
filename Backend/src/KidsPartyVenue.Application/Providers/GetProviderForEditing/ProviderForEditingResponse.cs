@@ -44,8 +44,11 @@ public sealed record ProviderForEditingResponse
     /// <summary>True while the profile is blocked: it is hidden and can't be submitted for review.</summary>
     public bool IsBlocked { get; init; }
 
-    /// <summary>Set when the owner renamed the published profile and an admin hasn't checked it yet; the new name is live.</summary>
-    public DateTime? ModerationRequestedAtUtc { get; init; }
+    /// <summary>
+    /// The owner's new name and description for the published profile, waiting for the admin or returned with a
+    /// comment; null when there are none. <see cref="Name"/> and <see cref="Description"/> stay the live ones.
+    /// </summary>
+    public PendingChangesResponse? PendingChanges { get; init; }
 
     /// <summary>Null until the provider sets its terms.</summary>
     public BookingPolicyResponse? BookingPolicy { get; init; }

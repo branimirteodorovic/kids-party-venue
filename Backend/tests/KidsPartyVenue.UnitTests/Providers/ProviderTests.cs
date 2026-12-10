@@ -891,7 +891,7 @@ public sealed class ProviderTests
         // Act
         Result result = provider.ChangeBasicInfo(
             "  Kockica ", " Igraonica ", " Knez Mihailova 5 ", otherCityId, null, cityHasDistricts: false,
-            otherLocation, Phone, requiresModeration: false, later);
+            otherLocation, Phone, requiresReview: false, later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -914,7 +914,7 @@ public sealed class ProviderTests
 
         // Act
         Result result = provider.ChangeBasicInfo(
-            "Sasvim drugo ime", null, "Bulevar oslobođenja 1", CityId, null, cityHasDistricts: false, Location, null, requiresModeration: false, UtcNow);
+            "Sasvim drugo ime", null, "Bulevar oslobođenja 1", CityId, null, cityHasDistricts: false, Location, null, requiresReview: false, UtcNow);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -934,7 +934,7 @@ public sealed class ProviderTests
 
         // Act
         Result result = provider.ChangeBasicInfo(
-            "Igraonica Zeka", description, "Bulevar oslobođenja 1", CityId, null, cityHasDistricts: false, Location, null, requiresModeration: false, UtcNow);
+            "Igraonica Zeka", description, "Bulevar oslobođenja 1", CityId, null, cityHasDistricts: false, Location, null, requiresReview: false, UtcNow);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -964,7 +964,7 @@ public sealed class ProviderTests
 
         // Act
         Result result = provider.ChangeBasicInfo(
-            name, description, address, CityId, null, cityHasDistricts, location, null, requiresModeration: false, UtcNow.AddMinutes(5));
+            name, description, address, CityId, null, cityHasDistricts, location, null, requiresReview: false, UtcNow.AddMinutes(5));
 
         // Assert
         result.Error.Should().Be(expected);
@@ -981,7 +981,7 @@ public sealed class ProviderTests
 
         // Act
         Result result = provider.ChangeBasicInfo(
-            "Igraonica Zeka", null, "Bulevar oslobođenja 1", Guid.CreateVersion7(), Liman, cityHasDistricts: true, Location, null, requiresModeration: false, UtcNow);
+            "Igraonica Zeka", null, "Bulevar oslobođenja 1", Guid.CreateVersion7(), Liman, cityHasDistricts: true, Location, null, requiresReview: false, UtcNow);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.DistrictNotInCity);

@@ -537,6 +537,29 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         error.ConstraintName.Should().Be("ck_providers_venue_answers_category");
     }
 
+    [Theory]
+    [InlineData("Novo ime", null, false, false, false, null)] // a pending name without a submit time
+    [InlineData(null, null, false, true, false, null)] // a submit time with nothing pending
+    [InlineData(null, "Novi opis", false, true, false, null)] // a description without its set flag
+    [InlineData("Novo ime", null, false, true, false, "Ime nije dozvoljeno")] // a comment without a return time
+    [InlineData("Novo ime", null, false, true, true, null)] // a return time without a comment
+    [InlineData(null, null, false, false, true, "Ime nije dozvoljeno")] // a return with nothing submitted
+    public async Task PendingChanges_ShouldBeRejected_WhenColumnsDisagree(
+        string? pendingName, string? pendingDescription, bool descriptionSet, bool submitted, bool returned, string? comment)
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        await SaveAsync(provider);
+
+        // Act
+        Func<Task> act = () => UpdatePendingChangesAsync(
+            provider.Id, pendingName, pendingDescription, descriptionSet, submitted, returned, comment);
+
+        // Assert
+        PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
+        error.ConstraintName.Should().Be("ck_providers_pending_changes");
+    }
+
     [Fact]
     public async Task ProfileFactsAndHighlights_ShouldBeStored_WhenTheyAreSet()
     {
@@ -867,7 +890,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         DateTime utcNow = DateTime.UtcNow;
         provider.ChangeBasicInfo(
             provider.Name, null, provider.Address, provider.CityId, null, cityHasDistricts: false, provider.Location,
-            PhoneNumber.Create("063 123 4567").Value, requiresModeration: false, utcNow).IsSuccess.Should().BeTrue();
+            PhoneNumber.Create("063 123 4567").Value, requiresReview: false, utcNow).IsSuccess.Should().BeTrue();
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, utcNow);
         provider.ChangeVenueDetails(
             VenueDetails.Create(30, null, 3, 10).Value, utcNow);
@@ -996,6 +1019,27 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     }
 
     // Written past the domain rules, so only the check constraints can stop it
+    private async Task UpdatePendingChangesAsync(
+        Guid id, string? pendingName, string? pendingDescription, bool descriptionSet, bool submitted, bool returned,
+        string? comment)
+    {
+        DateTime? submittedAtUtc = submitted ? DateTime.UtcNow : null;
+        DateTime? returnedAtUtc = returned ? DateTime.UtcNow : null;
+        using IServiceScope scope = _factory.Services.CreateScope();
+        KidsPartyVenueDbContext context = scope.ServiceProvider.GetRequiredService<KidsPartyVenueDbContext>();
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE providers
+            SET pending_name = {pendingName},
+                pending_description = {pendingDescription},
+                pending_description_set = {descriptionSet},
+                changes_submitted_at_utc = {submittedAtUtc},
+                changes_returned_at_utc = {returnedAtUtc},
+                changes_return_comment = {comment}
+            WHERE id = {id}
+            """);
+    }
+
     private async Task UpdateVenueAnswersAsync(
         Guid id, string? ownCake, int? ownCakeFee, string? ownFoodAndDrinks = null, int? ownFoodAndDrinksFee = null)
     {

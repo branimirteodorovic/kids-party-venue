@@ -245,7 +245,7 @@ public sealed class ProviderReviewTests
 
         // Act
         Result basicInfo = provider.ChangeBasicInfo(
-            "Novo ime", null, "Adresa 1", provider.CityId, null, cityHasDistricts: false, Location, Phone, requiresModeration: false, Later);
+            "Novo ime", null, "Adresa 1", provider.CityId, null, cityHasDistricts: false, Location, Phone, requiresReview: false, Later);
         Result policy = provider.ChangeBookingPolicy(Policy, Later);
         Result details = provider.ChangeVenueDetails(CreateVenueDetails(), Later);
         Result amenities = provider.ChangeAmenities([], Later);

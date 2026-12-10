@@ -1,4 +1,5 @@
 using KidsPartyVenue.Application.Abstractions.Data;
+using KidsPartyVenue.Application.Caching;
 using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Exceptions;
 using KidsPartyVenue.Application.Messaging;
@@ -7,11 +8,11 @@ using KidsPartyVenue.Domain.Providers;
 
 namespace KidsPartyVenue.Application.Providers.ApproveProviderChanges;
 
-/// <summary>Clears the moderation flag. The public page doesn't show it, so the provider's cache stays.</summary>
 internal sealed class ApproveProviderChangesCommandHandler(
     IProviderRepository providerRepository,
     IUnitOfWork unitOfWork,
-    IDateTimeProvider dateTimeProvider) : ICommandHandler<ApproveProviderChangesCommand, ProviderVersionResponse>
+    IDateTimeProvider dateTimeProvider,
+    ICacheService cacheService) : ICommandHandler<ApproveProviderChangesCommand, ProviderVersionResponse>
 {
     public async Task<Result<ProviderVersionResponse>> Handle(ApproveProviderChangesCommand command, CancellationToken cancellationToken)
     {
@@ -40,6 +41,9 @@ internal sealed class ApproveProviderChangesCommandHandler(
         {
             return Result.Failure<ProviderVersionResponse>(ProviderErrors.ConcurrencyConflict);
         }
+
+        // The new name and description are on the public page now
+        await cacheService.RemoveByTagAsync(ProviderCache.Tag(provider.Id), cancellationToken);
 
         return new ProviderVersionResponse(providerRepository.GetVersion(provider));
     }

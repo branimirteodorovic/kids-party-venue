@@ -18,6 +18,7 @@ public sealed class Provider : Entity
     public const int DescriptionMaxLength = 5000;
     public const int ReviewNotesMaxLength = 2000;
     public const int HiddenReasonMaxLength = 1000;
+    public const int ReturnCommentMaxLength = 2000;
     public const int AreaLabelMaxLength = 60;
     public const int NoteMaxLength = 200;
     public const int TourUrlMaxLength = 500;
@@ -110,11 +111,27 @@ public sealed class Provider : Entity
     /// <summary>When an admin last approved the profile or asked for changes.</summary>
     public DateTime? ReviewedAtUtc { get; private set; }
 
+    /// <summary>The owner's new name for the published profile, waiting for the admin; null when the name isn't changing.</summary>
+    public string? PendingName { get; private set; }
+
+    /// <summary>The owner's new description, waiting for the admin; null also when it is being removed.</summary>
+    public string? PendingDescription { get; private set; }
+
     /// <summary>
-    /// When an owner first renamed the published profile since an admin last approved its changes; <c>null</c> when
-    /// there is nothing to check. The change is live already (post-moderation), and the audit log shows what changed.
+    /// True while a new description waits for the admin, so a removed description (null) can be told from no change.
     /// </summary>
-    public DateTime? ModerationRequestedAtUtc { get; private set; }
+    public bool PendingDescriptionSet { get; private set; }
+
+    /// <summary>When the owner last changed the texts waiting for the admin; null when nothing is waiting.</summary>
+    public DateTime? ChangesSubmittedAtUtc { get; private set; }
+
+    /// <summary>When the admin returned the waiting texts to the owner; they stay as the owner's draft until changed.</summary>
+    public DateTime? ChangesReturnedAtUtc { get; private set; }
+
+    /// <summary>What the admin asked to fix in the returned texts; set exactly while they are returned.</summary>
+    public string? ChangesReturnComment { get; private set; }
+
+    public bool HasPendingChanges => PendingName is not null || PendingDescriptionSet;
 
     public DateTime CreatedAtUtc { get; private set; }
 
@@ -178,8 +195,9 @@ public sealed class Provider : Entity
 
     /// <summary>
     /// Replaces the name, description and place, with the same checks as <see cref="Create"/>. The slug stays as it
-    /// was (1.4), even when the name or the city changes. When <paramref name="requiresModeration"/> is set (the
-    /// editor is a member, not an admin) and a published profile gets a new name, the admin is asked to check it.
+    /// was (1.4), even when the name or the city changes. When <paramref name="requiresReview"/> is set (the editor is
+    /// a member, not an admin) on a published profile, a new name or description waits for the admin instead of going
+    /// live, and sending the live value back withdraws it; the place and phone go live either way.
     /// </summary>
     public Result ChangeBasicInfo(
         string name,
@@ -190,7 +208,7 @@ public sealed class Provider : Entity
         bool cityHasDistricts,
         GeoCoordinate location,
         PhoneNumber? phone,
-        bool requiresModeration,
+        bool requiresReview,
         DateTime utcNow)
     {
         if (Status == ProviderStatus.PendingReview)
@@ -204,17 +222,17 @@ public sealed class Provider : Entity
             return Result.Failure(basicInfo.Error);
         }
 
-        // The first rename since the last approval counts, so the admin checks everything after it
-        if (requiresModeration
-            && Status == ProviderStatus.Published
-            && basicInfo.Value.Name != Name
-            && ModerationRequestedAtUtc is null)
+        if (requiresReview && Status == ProviderStatus.Published)
         {
-            ModerationRequestedAtUtc = utcNow;
+            HoldForReview(basicInfo.Value.Name, basicInfo.Value.Description, utcNow);
+        }
+        else
+        {
+            // An admin's own edit goes live and leaves the owner's waiting texts for the admin to decide on
+            Name = basicInfo.Value.Name;
+            Description = basicInfo.Value.Description;
         }
 
-        Name = basicInfo.Value.Name;
-        Description = basicInfo.Value.Description;
         Address = basicInfo.Value.Address;
         CityId = cityId;
         DistrictId = district?.Id;
@@ -637,18 +655,96 @@ public sealed class Provider : Entity
         return Result.Success();
     }
 
-    /// <summary>The admin has checked the changes made since the flag was set; the profile's status stays.</summary>
+    /// <summary>Puts the owner's waiting name and description live; the profile's status stays.</summary>
     public Result ApproveChanges(DateTime utcNow)
     {
-        if (ModerationRequestedAtUtc is null)
+        if (!HasPendingChanges || ChangesReturnedAtUtc is not null)
         {
             return Result.Failure(ProviderErrors.NoChangesToApprove);
         }
 
-        ModerationRequestedAtUtc = null;
+        if (PendingName is not null)
+        {
+            Name = PendingName;
+        }
+
+        if (PendingDescriptionSet)
+        {
+            Description = PendingDescription;
+        }
+
+        ClearPendingChanges();
         UpdatedAtUtc = utcNow;
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Sends the waiting name and description back to the owner with a comment. They stay as the owner's draft, and the
+    /// owner's next change to them sends them to the admin again.
+    /// </summary>
+    public Result ReturnChanges(string comment, DateTime utcNow)
+    {
+        if (!HasPendingChanges || ChangesReturnedAtUtc is not null)
+        {
+            return Result.Failure(ProviderErrors.NoChangesToReturn);
+        }
+
+        string trimmed = comment?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+        {
+            return Result.Failure(ProviderErrors.ReturnCommentRequired);
+        }
+
+        if (trimmed.Length > ReturnCommentMaxLength)
+        {
+            return Result.Failure(ProviderErrors.ReturnCommentTooLong);
+        }
+
+        ChangesReturnedAtUtc = utcNow;
+        ChangesReturnComment = trimmed;
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    // A field equal to its live value isn't waiting; only a different set goes (back) to the admin
+    private void HoldForReview(string name, string? description, DateTime utcNow)
+    {
+        string? pendingName = name == Name ? null : name;
+        bool descriptionSet = description != Description;
+        string? pendingDescription = descriptionSet ? description : null;
+
+        if (pendingName == PendingName
+            && descriptionSet == PendingDescriptionSet
+            && pendingDescription == PendingDescription)
+        {
+            return;
+        }
+
+        PendingName = pendingName;
+        PendingDescriptionSet = descriptionSet;
+        PendingDescription = pendingDescription;
+        if (HasPendingChanges)
+        {
+            ChangesSubmittedAtUtc = utcNow;
+            ChangesReturnedAtUtc = null;
+            ChangesReturnComment = null;
+        }
+        else
+        {
+            ClearPendingChanges();
+        }
+    }
+
+    private void ClearPendingChanges()
+    {
+        PendingName = null;
+        PendingDescription = null;
+        PendingDescriptionSet = false;
+        ChangesSubmittedAtUtc = null;
+        ChangesReturnedAtUtc = null;
+        ChangesReturnComment = null;
     }
 
     private static Result<string> CheckHiddenReason(string reason)
