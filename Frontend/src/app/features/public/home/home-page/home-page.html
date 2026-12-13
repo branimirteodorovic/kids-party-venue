@@ -1,1 +1,52 @@
-<h1 class="text-h1 desktop:text-h1-lg" i18n="@@home.pageHeading">Početna</h1>
+<!-- Hero: heading, lead text and the search box placeholder -->
+<div class="mx-auto max-w-page px-4 py-8 tablet:px-6 desktop:px-8 desktop:py-12">
+  <h1 class="text-display text-balance desktop:text-display-lg" i18n="@@home.heroHeading">
+    Pronađite slobodnu rođendaonicu za svoj datum
+  </h1>
+  <p class="mb-4 text-body-lg text-text-secondary" i18n="@@home.heroSubheading">
+    Slobodni termini, jasne cene i upit bez pozivanja.
+  </p>
+  <!-- Placeholder for the search box -->
+  <div class="min-h-40 rounded-xl border-2 border-dashed border-border-input"></div>
+</div>
+
+<!-- How it works: three numbered steps -->
+<div class="mx-auto max-w-page px-4 py-8 tablet:px-6 desktop:px-8 desktop:py-12">
+  <h2 class="mb-4 text-h2 desktop:text-h2-lg" i18n="@@home.stepsHeading">Kako funkcioniše</h2>
+  <ol class="grid grid-cols-1 gap-4 desktop:grid-cols-3">
+    @for (step of steps; track step.title) {
+      <li>
+        <div class="flex gap-2">
+          <!-- Step number: hidden from screen readers because the list already numbers the items -->
+          <div
+            class="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-700"
+            aria-hidden="true"
+          >
+            {{ $index + 1 }}
+          </div>
+          <div>
+            <h3 class="text-body font-bold">{{ step.title }}</h3>
+            <p class="text-body-lg text-text-muted">{{ step.text }}</p>
+          </div>
+        </div>
+      </li>
+    }
+  </ol>
+</div>
+
+<!-- Banner for providers: link to the "for providers" page -->
+<div class="bg-primary-50 py-8 desktop:py-12">
+  <div
+    class="mx-auto flex max-w-page flex-col items-start gap-4 px-4 tablet:px-6 desktop:flex-row desktop:items-center desktop:justify-between desktop:px-8"
+  >
+    <div>
+      <h2 class="text-h2 desktop:text-h2-lg" i18n="@@home.businessHeading">Imate rođendaonicu?</h2>
+      <p class="text-body-lg" i18n="@@home.businessSubheading">
+        Roditelji vide vaše slobodne termine i šalju upit, bez telefoniranja.
+      </p>
+    </div>
+    <a appButtonLink routerLink="/za-ponudjace" variant="secondary" i18n="@@home.businessButton"
+      >Saznajte više</a
+    >
+  </div>
+</div>
