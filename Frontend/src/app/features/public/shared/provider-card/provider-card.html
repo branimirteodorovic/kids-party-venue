@@ -21,11 +21,11 @@
       </h3>
       <div class="flex space-x-1">
         <app-icon name="map-pin" />
-        <span class="text-h6">{{ data().district }}</span>
+        <span class="text-body">{{ data().district }}</span>
       </div>
       <div class="flex space-x-1">
         <app-icon name="users" />
-        <span class="text-h6" i18n="@@providerCard.kidsCapacity">{data().kidsCapacity, plural,
+        <span class="text-body" i18n="@@providerCard.kidsCapacity">{data().kidsCapacity, plural,
           one {Do # deteta}
           few {Do # deteta}
           other {Do # dece}
@@ -33,7 +33,7 @@
       </div>
       <div class="flex space-x-1">
         <app-icon name="banknote" />
-        <span class="text-h6" i18n="@@providerCard.pricePerChild"
+        <span class="text-body" i18n="@@providerCard.pricePerChild"
           >od {{ data().fromPrice | din }} po detetu</span
         >
       </div>
