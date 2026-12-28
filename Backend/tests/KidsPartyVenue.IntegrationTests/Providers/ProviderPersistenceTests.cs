@@ -36,6 +36,16 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     private readonly IntegrationTestWebAppFactory _factory = factory;
 
     [Fact]
+    public void Model_ShouldMatchMigrations_WhenEntitiesCarryDomainEvents()
+    {
+        // Act
+        bool hasPendingChanges = DbContext.Database.HasPendingModelChanges();
+
+        // Assert
+        hasPendingChanges.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Insert_ShouldStoreEveryField_WhenProviderIsSaved()
     {
         // Arrange

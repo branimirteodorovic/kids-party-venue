@@ -630,6 +630,7 @@ public sealed class Provider : Entity
         ReviewNotes = null;
         ReviewedAtUtc = utcNow;
         UpdatedAtUtc = utcNow;
+        Raise(new ProviderApprovedDomainEvent(Id, utcNow));
 
         return Result.Success();
     }
@@ -657,6 +658,7 @@ public sealed class Provider : Entity
         ReviewNotes = trimmed;
         ReviewedAtUtc = utcNow;
         UpdatedAtUtc = utcNow;
+        Raise(new ProviderChangesRequestedDomainEvent(Id, trimmed, utcNow));
 
         return Result.Success();
     }
@@ -683,6 +685,7 @@ public sealed class Provider : Entity
         HiddenAtUtc = utcNow;
         HiddenReason = checkedReason.Value;
         UpdatedAtUtc = utcNow;
+        Raise(new ProviderHiddenDomainEvent(Id, checkedReason.Value, utcNow));
 
         return Result.Success();
     }
@@ -708,6 +711,7 @@ public sealed class Provider : Entity
         HiddenReason = checkedReason.Value;
         IsBlocked = true;
         UpdatedAtUtc = utcNow;
+        Raise(new ProviderBlockedDomainEvent(Id, checkedReason.Value, utcNow));
 
         return Result.Success();
     }
@@ -720,10 +724,12 @@ public sealed class Provider : Entity
             return Result.Failure(ProviderErrors.NotHidden);
         }
 
+        bool wasBlocked = IsBlocked;
         HiddenAtUtc = null;
         HiddenReason = null;
         IsBlocked = false;
         UpdatedAtUtc = utcNow;
+        Raise(new ProviderRestoredDomainEvent(Id, wasBlocked, utcNow));
 
         return Result.Success();
     }
@@ -748,6 +754,7 @@ public sealed class Provider : Entity
 
         ClearPendingChanges();
         UpdatedAtUtc = utcNow;
+        Raise(new ProviderPendingChangesApprovedDomainEvent(Id, utcNow));
 
         return Result.Success();
     }
@@ -777,6 +784,7 @@ public sealed class Provider : Entity
         ChangesReturnedAtUtc = utcNow;
         ChangesReturnComment = trimmed;
         UpdatedAtUtc = utcNow;
+        Raise(new ProviderPendingChangesReturnedDomainEvent(Id, trimmed, utcNow));
 
         return Result.Success();
     }

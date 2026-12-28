@@ -32,6 +32,7 @@ The KidsPartyVenue backend (`Backend/`) is a single deployable with clean-archit
 | Validator | `internal sealed class *Validator : AbstractValidator<TCommand>` |
 | Entity | inherits `Entity`, **has a private parameterless constructor**, private setters, a static `Create(...)` factory returning `Result<T>` |
 | Errors | `public static class <FeatureArea>Errors` exposing `Error` instances |
+| Domain event | `public sealed record *DomainEvent` implementing `IDomainEvent`, holding simple values only; the entity raises it with `Raise` |
 | Repository | interface in Domain (`I<Entity>Repository`), `internal sealed` implementation in Infrastructure |
 | EF configuration | `internal sealed class <Entity>Configuration : IEntityTypeConfiguration<T>` in `Infrastructure/<FeatureArea>/` |
 | Endpoint | `internal sealed class <UseCase> : IEndpoint` (Presentation) |

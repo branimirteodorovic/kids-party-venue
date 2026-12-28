@@ -183,7 +183,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Each notification is rendered in its recipient's language.
 
 ### 2.6 Email templates
-- Templates in Serbian (Latin), English and Russian for invitations and review results.
+- Templates in Serbian (Latin), English and Russian for invitations, review results, and a profile being hidden, blocked or restored.
 - An invitation's language is chosen when the admin sends it; after the claim, the owner's preferred language applies.
 
 ### 2.7 Provider invitations
