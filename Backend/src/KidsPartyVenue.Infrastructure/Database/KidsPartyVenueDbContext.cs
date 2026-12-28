@@ -7,6 +7,7 @@ using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Users;
 using KidsPartyVenue.Infrastructure.Auditing;
 using KidsPartyVenue.Infrastructure.Identity;
+using KidsPartyVenue.Infrastructure.Outbox;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,8 @@ public class KidsPartyVenueDbContext(DbContextOptions<KidsPartyVenueDbContext> o
     public DbSet<Offering> Offerings { get; set; }
 
     public DbSet<AuditEntry> AuditEntries { get; set; }
+
+    public DbSet<OutboxMessage> OutboxMessages { get; set; }
 
     /// <summary>
     /// The save handlers call. A row that changed after it was loaded becomes <see cref="ConcurrencyConflictException"/>,

@@ -174,6 +174,8 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 
 ### 2.3 Outbox processor
 - A recurring job with `FOR UPDATE SKIP LOCKED`, retries and error recording.
+- A message that can't be read (an unknown type or invalid content) is recorded as failed, never as processed.
+- A daily job deletes messages processed more than 30 days ago and keeps failed ones.
 
 ### 2.4 Idempotent consumers
 - Records of the handled `(message, handler)` pairs.

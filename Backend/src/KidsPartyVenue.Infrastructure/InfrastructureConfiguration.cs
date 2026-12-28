@@ -24,6 +24,7 @@ using KidsPartyVenue.Infrastructure.Database;
 using KidsPartyVenue.Infrastructure.Identity;
 using KidsPartyVenue.Infrastructure.Localization;
 using KidsPartyVenue.Infrastructure.Offerings;
+using KidsPartyVenue.Infrastructure.Outbox;
 using KidsPartyVenue.Infrastructure.Providers;
 using KidsPartyVenue.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
@@ -55,15 +56,18 @@ public static class InfrastructureConfiguration
         services.TryAddSingleton(npgsqlDataSource);
         services.TryAddScoped<IDbConnectionFactory, DbConnectionFactory>();
 
-        // Scoped like the context, so each request's interceptor sees only its own pending audit entries
+        // Scoped like the context, so each request's interceptors see only their own pending rows
         services.AddScoped<AuditInterceptor>();
+        services.AddScoped<OutboxInterceptor>();
         services.AddDbContext<KidsPartyVenueDbContext>((serviceProvider, options) =>
             options
                 .UseNpgsql(
                     npgsqlDataSource,
                     npgsqlOptions => npgsqlOptions.UseNetTopologySuite())
                 .UseSnakeCaseNamingConvention()
-                .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>())
+                .AddInterceptors(
+                    serviceProvider.GetRequiredService<AuditInterceptor>(),
+                    serviceProvider.GetRequiredService<OutboxInterceptor>())
                 // VenueAnswers has only optional values, and a row with none of them set reading back as null is intended
                 .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.OptionalDependentWithoutIdentifyingPropertyWarning)));
 
