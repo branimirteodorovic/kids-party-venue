@@ -32,4 +32,8 @@
     <ProjectReference Include="..\KidsPartyVenue.Presentation\KidsPartyVenue.Presentation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="KidsPartyVenue.IntegrationTests" />
+  </ItemGroup>
+
 </Project>

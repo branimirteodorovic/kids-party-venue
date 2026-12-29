@@ -90,6 +90,8 @@ public static class InfrastructureConfiguration
         });
         services.TryAddSingleton<ICacheService, CacheService>();
 
+        services.AddSingleton<OutboxProcessor>();
+
         services.AddBackgroundJobs(configuration, databaseConnectionString);
 
         return services;

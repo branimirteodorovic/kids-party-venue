@@ -1,4 +1,5 @@
 ﻿using Hangfire;
+using KidsPartyVenue.Infrastructure.Outbox;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +21,19 @@ public static class RecurringJobsRegistration
             Cron.Minutely(),
             options);
 
-        // Later: "slots-generate" daily 02:00, "outbox-process" every 15s (see M2), ...
+        jobs.AddOrUpdate<ProcessOutboxJob>(
+            "outbox-process",
+            job => job.ExecuteAsync(CancellationToken.None),
+            "*/15 * * * * *",
+            options);
+
+        jobs.AddOrUpdate<CleanUpOutboxJob>(
+            "outbox-cleanup",
+            job => job.ExecuteAsync(CancellationToken.None),
+            Cron.Daily(3),
+            options);
+
+        // Later: "slots-generate" daily 02:00, ...
     }
 }
 

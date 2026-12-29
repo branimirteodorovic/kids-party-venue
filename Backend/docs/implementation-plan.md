@@ -370,7 +370,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - **7.6** Lookup data management (districts per city, amenities with their search-filter flag and switching one off for new profiles, plans, promo codes), with names in three languages.
 - **7.7** City launches: every city with its providers per category and status; opening or closing a category in a city (opening needs the city's locative names); published providers there are notified when their category opens.
 - **7.8** Prospects: the admin's own list of places to bring in (name, category, contact, district, status, note and next step), with a profile created from an entry (1.8). Providers never see it.
-- **7.9** Dashboard: what waits for the admin (reviews, overdue invoices, unclaimed invitations) and the searches that found nothing, from the search log (3.7).
+- **7.9** Dashboard: what waits for the admin (reviews, overdue invoices, unclaimed invitations, outbox messages that failed for good) and the searches that found nothing, from the search log (3.7).
 
 ---
 

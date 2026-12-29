@@ -47,6 +47,14 @@ docker compose logs -f kidspartyvenue.api
 - The Seq sink must stay the **second** `Serilog:WriteTo` entry (index 1) in `appsettings.json`: compose overrides its URL with `Serilog__WriteTo__1__Args__serverUrl`, so reordering would silently configure the wrong sink.
 
 - Health: `GET /health`. In Development, Scalar UI is at `/scalar` and migrations run on startup.
+- Outbox: a domain event that failed for good stays in `outbox_messages` with its `last_error` and is logged as an error. Once the cause is fixed, put it back in the queue:
+
+  ```sql
+  UPDATE outbox_messages
+  SET failed_at_utc = NULL, attempts = 0, next_attempt_at_utc = NULL
+  WHERE id = '<message id>' AND failed_at_utc IS NOT NULL;
+  ```
+
 - Migrations: use the `backend-db-migration` skill. Never hand-edit files in `Database/Migrations` (a hook blocks this).
 - New plan step: use the `backend-write-spec` skill first and don't write code until the spec in `docs/specs/` is approved.
 - New use case: use the `backend-add-vertical-slice` skill. Before committing, run the `backend-arch-reviewer` agent.
