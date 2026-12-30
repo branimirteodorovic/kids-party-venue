@@ -10,8 +10,6 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Buffers.Text;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace KidsPartyVenue.Infrastructure.Identity;
 
@@ -214,7 +212,7 @@ internal sealed class IdentityService(
 
     public async Task<Result> LogoutAsync(string refreshToken, CancellationToken cancellationToken)
     {
-        string hash = Hash(refreshToken);
+        string hash = SecretToken.Hash(refreshToken);
 
         RefreshToken? token = await dbContext.RefreshTokens
             .AsNoTracking()
@@ -232,7 +230,7 @@ internal sealed class IdentityService(
     public async Task<Result<AuthTokens>> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
         DateTime nowUtc = dateTimeProvider.UtcNow;
-        string hash = Hash(refreshToken);
+        string hash = SecretToken.Hash(refreshToken);
 
         RefreshToken? current = await dbContext.RefreshTokens
             .SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
@@ -351,20 +349,18 @@ internal sealed class IdentityService(
 
     private (string RawToken, RefreshToken Token) CreateRefreshToken(Guid userId, Guid familyId, DateTime nowUtc)
     {
-        string rawToken = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        string rawToken = SecretToken.Create();
 
         var token = new RefreshToken
         {
             Id = Guid.CreateVersion7(),
             UserId = userId,
             FamilyId = familyId,
-            TokenHash = Hash(rawToken),
+            TokenHash = SecretToken.Hash(rawToken),
             CreatedAtUtc = nowUtc,
             ExpiresAtUtc = nowUtc.AddDays(jwtOptions.Value.RefreshTokenLifetimeDays)
         };
 
         return (rawToken, token);
     }
-
-    private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 }

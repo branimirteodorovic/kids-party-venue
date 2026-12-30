@@ -303,6 +303,9 @@ public sealed class RegisterProviderTests(IntegrationTestWebAppFactory factory) 
         public Task<Provider?> GetByIdAsync(Guid providerId, CancellationToken cancellationToken) =>
             Task.FromResult<Provider?>(null);
 
+        public Task<Provider?> GetByIdWithLockAsync(Guid providerId, CancellationToken cancellationToken) =>
+            Task.FromResult<Provider?>(null);
+
         public Task<IReadOnlyList<string>> GetSlugsWithBaseAsync(string baseSlug, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>([]);
 

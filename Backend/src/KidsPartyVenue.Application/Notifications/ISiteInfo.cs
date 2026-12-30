@@ -16,4 +16,7 @@ public interface ISiteInfo
 
     /// <summary>The page that sets a new password with the token in its URL.</summary>
     string GetPasswordResetUrl(Language language, Guid userId, string token);
+
+    /// <summary>The page where an invited owner takes over a profile with the token in its URL.</summary>
+    string GetInvitationUrl(Language language, string token);
 }

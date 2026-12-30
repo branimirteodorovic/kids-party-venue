@@ -194,7 +194,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 2.7 Provider invitations
 - Hashed invitation tokens valid for 7 days, sent through the outbox, with revoke and resend.
 - The invitation email uses the layout from 2.6. Its language is chosen when the admin sends it; after the claim, the owner's preferred language applies.
-- Opening the link is recorded, so the admin sees which invitations were never opened. Until the SMS and Viber channels exist (P2.5), the admin can copy the link and send it by hand.
+- Opening the link is recorded, so the admin sees which invitations were never opened. Until the SMS and Viber channels exist (P2.5), the admin can create an invitation without an email address, copy its link and send it by hand.
 
 ### 2.8 Claim
 - `POST /claim` validates the token, creates or links the user, adds them as Owner and marks the provider claimed.
@@ -390,6 +390,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 8.1 Data retention
 - Anonymize parent contact data on old inquiries.
 - Delete notification log rows (2.5) after 12 months.
+- Delete the email addresses on invitations (2.7) after 12 months, when the profile was never claimed.
 - Delete individual search and engagement events after 18 months; only aggregates are kept.
 
 ### 8.2 Production environment
@@ -413,7 +414,7 @@ Phase 1 (Milestones 0–8) is the MVP. Everything below comes after it.
 | P2.1 | Search across several days (a date range); a single date is in the MVP (4.9) |
 | P2.2 | Party request: one parent request creates inquiries to several providers in one transaction (after P2.11) |
 | P2.4 | Verified reviews through a one-time link after a completed booking, admin moderation, public provider replies, aggregate rating. The rating shown is the average of the last 12 months, or of all time when that period has fewer than 5 reviews; the all-time average is shown next to it when it differs. The provider's Google Maps rating, refreshed daily, is shown apart from our own reviews |
-| P2.5 | SMS and Viber Business notification channels |
+| P2.5 | SMS and Viber Business notification channels, also for invitations (2.7), and a button on the expired invitation page that sends the owner a new link |
 | P2.6 | Embeddable provider calendar with the free slots, for the provider's own website or Instagram (Pro) |
 | P2.7 | Provider statistics by month: profile views, inquiries, bookings and the share of inquiries that became bookings (Pro) |
 | P2.8 | SEO data endpoints: city × category and district listings, and a sitemap with all three languages, for open city categories only |

@@ -8,6 +8,7 @@ using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Domain.Amenities;
 using KidsPartyVenue.Domain.Cities;
+using KidsPartyVenue.Domain.Invitations;
 using KidsPartyVenue.Domain.Offerings;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Users;
@@ -22,6 +23,7 @@ using KidsPartyVenue.Infrastructure.Clock;
 using KidsPartyVenue.Infrastructure.Data;
 using KidsPartyVenue.Infrastructure.Database;
 using KidsPartyVenue.Infrastructure.Identity;
+using KidsPartyVenue.Infrastructure.Invitations;
 using KidsPartyVenue.Infrastructure.Localization;
 using KidsPartyVenue.Infrastructure.Notifications;
 using KidsPartyVenue.Infrastructure.Offerings;
@@ -80,6 +82,8 @@ public static class InfrastructureConfiguration
         services.AddScoped<ICityRepository, CityRepository>();
         services.AddScoped<IDistrictRepository, DistrictRepository>();
         services.AddScoped<IProviderRepository, ProviderRepository>();
+        services.AddScoped<IProviderInvitationRepository, ProviderInvitationRepository>();
+        services.AddSingleton<IInvitationTokenService, InvitationTokenService>();
         services.AddScoped<IOfferingRepository, OfferingRepository>();
         services.AddScoped<IAmenityRepository, AmenityRepository>();
 

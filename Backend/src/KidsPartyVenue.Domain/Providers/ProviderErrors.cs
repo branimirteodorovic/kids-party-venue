@@ -31,6 +31,7 @@ public static class ProviderErrors
     public static readonly Error UnknownExtra = Error.Validation("Providers.UnknownExtra", "An extra ID is not one of this provider's extras");
     public static readonly Error AmenitiesNotForCategory = Error.Validation("Providers.AmenitiesNotForCategory", "Only venues have amenities");
     public static readonly Error UnknownMemberRole = Error.Validation("Providers.UnknownMemberRole", "Member role is not supported");
+    public static readonly Error AlreadyClaimed = Error.Conflict("Providers.AlreadyClaimed", "The provider already has an owner");
     public static readonly Error AlreadyMember = Error.Conflict("Providers.AlreadyMember", "The user is already a member of the provider");
     public static readonly Error MemberNotFound = Error.NotFound("Providers.MemberNotFound", "The user is not a member of the provider");
     public static readonly Error LastOwner = Error.Conflict("Providers.LastOwner", "The provider's only owner can't be removed");

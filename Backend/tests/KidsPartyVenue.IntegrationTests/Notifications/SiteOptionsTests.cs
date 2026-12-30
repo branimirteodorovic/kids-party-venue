@@ -61,6 +61,22 @@ public sealed class SiteOptionsTests
     }
 
     [Theory]
+    [InlineData(Language.Sr, "https://example.test/preuzmi-profil")]
+    [InlineData(Language.En, "https://example.test/en/preuzmi-profil")]
+    [InlineData(Language.Ru, "https://example.test/ru/preuzmi-profil")]
+    public void InvitationUrl_ShouldCarryTheToken(Language language, string expectedPage)
+    {
+        // Arrange
+        using ServiceProvider provider = CreateServices("https://example.test/");
+
+        // Act
+        string url = provider.GetRequiredService<ISiteInfo>().GetInvitationUrl(language, "a-b_c");
+
+        // Assert
+        url.Should().Be($"{expectedPage}?token=a-b_c");
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("example.test")]
     [InlineData("/panel")]

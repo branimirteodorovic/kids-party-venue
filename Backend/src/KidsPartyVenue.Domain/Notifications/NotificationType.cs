@@ -11,5 +11,6 @@ public enum NotificationType
     ProviderBlocked,
     ProviderRestored,
     EmailConfirmation,
-    PasswordReset
+    PasswordReset,
+    ProviderInvitation
 }
