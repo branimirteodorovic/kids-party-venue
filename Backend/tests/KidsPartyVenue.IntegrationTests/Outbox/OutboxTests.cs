@@ -35,6 +35,7 @@ public sealed class OutboxTests(IntegrationTestWebAppFactory factory) : Provider
     {
         // Arrange
         LoggedInUser owner = await HttpClient.RegisterAndLoginAsync(Faker);
+        await ConfirmEmailAsync(owner);
         Guid providerId = await RegisterCompleteProviderAsync(owner);
 
         // Act

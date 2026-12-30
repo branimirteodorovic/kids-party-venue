@@ -2,6 +2,7 @@ using KidsPartyVenue.Application.Abstractions.Data;
 using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Exceptions;
 using KidsPartyVenue.Application.Messaging;
+using KidsPartyVenue.Application.Notifications;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Offerings;
 using KidsPartyVenue.Domain.Providers;
@@ -11,6 +12,7 @@ namespace KidsPartyVenue.Application.Providers.SubmitProviderForReview;
 internal sealed class SubmitProviderForReviewCommandHandler(
     IProviderRepository providerRepository,
     IOfferingRepository offeringRepository,
+    IProviderOwnerLookup ownerLookup,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<SubmitProviderForReviewCommand, ProviderVersionResponse>
 {
@@ -28,7 +30,10 @@ internal sealed class SubmitProviderForReviewCommandHandler(
         }
 
         bool hasActiveOffering = await offeringRepository.HasActiveAsync(provider.Id, cancellationToken);
-        Result result = provider.SubmitForReview(hasActiveOffering, dateTimeProvider.UtcNow);
+        IReadOnlyList<ProviderOwner> owners = await ownerLookup.GetAsync(provider.Id, cancellationToken);
+        // An unclaimed profile has no owner; the admin submits it
+        bool ownersUnconfirmed = owners.Count > 0 && !owners.Any(o => o.EmailConfirmed);
+        Result result = provider.SubmitForReview(ownersUnconfirmed, hasActiveOffering, dateTimeProvider.UtcNow);
         if (result.IsFailure)
         {
             return Result.Failure<ProviderVersionResponse>(result.Error);

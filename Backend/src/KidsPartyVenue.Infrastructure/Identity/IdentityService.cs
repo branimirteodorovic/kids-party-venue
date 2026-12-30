@@ -83,6 +83,46 @@ internal sealed class IdentityService(
         return Result.Success();
     }
 
+    public async Task<Result<EmailConfirmationToken>> CreateEmailConfirmationTokenAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        User? user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return Result.Failure<EmailConfirmationToken>(UserErrors.NotFound);
+        }
+
+        if (user.EmailConfirmed)
+        {
+            return Result.Failure<EmailConfirmationToken>(UserErrors.EmailAlreadyConfirmed);
+        }
+
+        string token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+
+        // Identity's token is Base64, whose + and / are easily damaged in a link
+        return new EmailConfirmationToken(user.Email!, Base64Url.EncodeToString(Convert.FromBase64String(token)));
+    }
+
+    public async Task<Result> ConfirmEmailAsync(Guid userId, string token, CancellationToken cancellationToken)
+    {
+        User? user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null || !Base64Url.IsValid(token))
+        {
+            return Result.Failure(UserErrors.InvalidConfirmationToken);
+        }
+
+        IdentityResult result = await userManager.ConfirmEmailAsync(user, Convert.ToBase64String(Base64Url.DecodeFromChars(token)));
+        if (result.Succeeded)
+        {
+            return Result.Success();
+        }
+
+        // The page can send the same token twice at once. The token was fine then, and the other request confirmed the email.
+        bool confirmedMeanwhile = result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure))
+            && await dbContext.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.EmailConfirmed, cancellationToken);
+
+        return confirmedMeanwhile ? Result.Success() : Result.Failure(UserErrors.InvalidConfirmationToken);
+    }
+
     public async Task<Result<AuthTokens>> LoginAsync(string email, string password, CancellationToken cancellationToken)
     {
         User? user = await userManager.FindByEmailAsync(email.Trim());

@@ -67,9 +67,10 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
         _channel.Sent.Should().HaveCount(2);
         NotificationMessage toSerbian = _channel.Sent.Single(m => m.Address == serbian.Request.Email);
         toSerbian.Subject.Should().Be($"Profil „{provider.Name}“ je odobren");
-        toSerbian.Body.Should().StartWith("Zdravo").And.Contain(provider.Name);
+        toSerbian.Body.Should().StartWith("Zdravo").And.Contain(provider.Name).And.Contain("Otvorite profil: http");
         NotificationMessage toRussian = _channel.Sent.Single(m => m.Address == russian.Request.Email);
         toRussian.Subject.Should().Be($"Профиль «{provider.Name}» одобрен");
+        toRussian.Body.Should().Contain("Открыть профиль: http");
 
         Notification logged = await GetNotificationAsync(russian);
         logged.Id.Should().Be(toRussian.NotificationId);
@@ -115,7 +116,7 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
         sent.Address.Should().Be(owner.Request.Email);
         sent.Subject.Should().Contain(provider.Name).And.Contain(subject);
         sent.Body.Should().Contain(provider.Name).And.Contain(body)
-            .And.Contain("http://localhost:4200/en/panel/profil")
+            .And.Contain("Open your profile: http://localhost:4200/en/panel/profil")
             .And.Contain("support@kidspartyvenue.localhost");
         sent.HtmlBody.Should().Contain("http://localhost:4200/en/panel/profil").And.NotContain("<1>");
         Notification logged = await GetNotificationAsync(owner);
@@ -134,7 +135,7 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
         await ProcessAsync();
 
         // Act
-        Func<Task> act = () => DbContext.Notifications.Where(n => n.RecipientUserId == owner.UserId)
+        Func<Task> act = () => DbContext.Notifications.Where(n => n.RecipientUserId == owner.UserId && n.Type != NotificationType.EmailConfirmation)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.HtmlBody, "<p>Tekst</p>"));
 
         // Assert
@@ -216,10 +217,14 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
         _services.GetRequiredService<OutboxProcessor>().ProcessDueMessagesAsync(CancellationToken.None);
 
     private Task<Notification> GetNotificationAsync(LoggedInUser recipient) =>
-        DbContext.Notifications.AsNoTracking().SingleAsync(n => n.RecipientUserId == recipient.UserId);
+        DbContext.Notifications.AsNoTracking().SingleAsync(
+            n => n.RecipientUserId == recipient.UserId && n.Type != NotificationType.EmailConfirmation);
 
     private async Task<Provider> CreateOwnedProviderAsync(params LoggedInUser[] owners)
     {
+        // Registering stored an email of its own for each owner
+        await DbContext.OutboxMessages.ExecuteDeleteAsync();
+
         Guid providerId = await CreateProviderAsync();
         Provider provider = await DbContext.Providers.Include(p => p.Members).SingleAsync(p => p.Id == providerId);
         foreach (LoggedInUser owner in owners)

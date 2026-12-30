@@ -10,11 +10,12 @@ internal sealed class SiteInfo(IOptions<SiteOptions> siteOptions, IOptions<Email
 
     public string SupportAddress { get; } = emailOptions.Value.SupportAddress;
 
-    public string GetPanelProfileUrl(Language language)
-    {
-        // The site serves its default language without a prefix
-        string prefix = language == LanguageCodes.Default ? string.Empty : $"/{language.ToCode()}";
+    public string GetPanelProfileUrl(Language language) => $"{GetHomeUrl(language)}/panel/profil";
 
-        return $"{_baseUrl}{prefix}/panel/profil";
-    }
+    public string GetEmailConfirmationUrl(Language language, Guid userId, string token) =>
+        $"{GetHomeUrl(language)}/potvrda-imejla?userId={userId}&token={Uri.EscapeDataString(token)}";
+
+    // The site serves its default language without a prefix
+    private string GetHomeUrl(Language language) =>
+        language == LanguageCodes.Default ? _baseUrl : $"{_baseUrl}/{language.ToCode()}";
 }

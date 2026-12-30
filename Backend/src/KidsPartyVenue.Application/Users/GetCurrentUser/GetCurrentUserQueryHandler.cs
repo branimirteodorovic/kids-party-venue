@@ -25,6 +25,7 @@ internal sealed class GetCurrentUserQueryHandler(
                 SELECT 
                     u.id AS {nameof(UserRow.Id)},
                     u.email AS {nameof(UserRow.Email)},
+                    u.email_confirmed AS {nameof(UserRow.EmailConfirmed)},
                     p.full_name AS {nameof(UserRow.FullName)},
                     p.preferred_language AS {nameof(UserRow.PreferredLanguage)},
                     COALESCE(array_agg(r.name) FILTER (WHERE r.name IS NOT NULL), ARRAY[]::text[])
@@ -34,7 +35,7 @@ internal sealed class GetCurrentUserQueryHandler(
                 LEFT JOIN identity.user_roles ur ON ur.user_id = u.id
                 LEFT JOIN identity.roles r ON r.id = ur.role_id
                 WHERE u.id = @UserId
-                GROUP BY u.id, u.email, p.full_name, p.preferred_language
+                GROUP BY u.id, u.email, u.email_confirmed, p.full_name, p.preferred_language
             """;
 
         UserRow? user = await dbConnection.QuerySingleOrDefaultAsync<UserRow>(
@@ -51,6 +52,7 @@ internal sealed class GetCurrentUserQueryHandler(
         {
             Id = userId,
             Email = user.Email,
+            EmailConfirmed = user.EmailConfirmed,
             FullName = user.FullName,
             PreferredLanguage = LanguageCodes.FromCode(user.PreferredLanguage),
             Roles = [.. user.Roles],
@@ -62,6 +64,7 @@ internal sealed class GetCurrentUserQueryHandler(
     {
         public Guid Id { get; init; }
         public string Email { get; init; } = string.Empty;
+        public bool EmailConfirmed { get; init; }
         public string FullName { get; init; } = string.Empty;
         public string PreferredLanguage { get; init; } = string.Empty;
         public string[] Roles { get; init; } = [];

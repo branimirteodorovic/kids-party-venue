@@ -140,5 +140,10 @@ public abstract class ProviderEditorTestBase(IntegrationTestWebAppFactory factor
         return _adminToken;
     }
 
+    /// <summary>An owner needs a confirmed email to submit for review (2.6b); <c>EmailConfirmationTests</c> covers the link.</summary>
+    private protected async Task ConfirmEmailAsync(LoggedInUser user) =>
+        (await DbContext.Users.Where(u => u.Id == user.UserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmed, true))).Should().Be(1);
+
     protected async Task<string> ParentTokenAsync() => (await HttpClient.RegisterAndLoginAsync(Faker)).AccessToken;
 }

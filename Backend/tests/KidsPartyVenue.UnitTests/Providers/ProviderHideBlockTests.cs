@@ -248,7 +248,7 @@ public sealed class ProviderHideBlockTests
         provider.Block("Lažni profil", UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.Blocked);
@@ -263,7 +263,7 @@ public sealed class ProviderHideBlockTests
         provider.Block("Prevara", UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.Blocked);
@@ -278,7 +278,7 @@ public sealed class ProviderHideBlockTests
         provider.Restore(UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -347,7 +347,7 @@ public sealed class ProviderHideBlockTests
             return provider;
         }
 
-        provider.SubmitForReview(hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
+        provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
         Result decision = status switch
         {
             ProviderStatus.PendingReview => Result.Success(),

@@ -9,6 +9,7 @@ using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Venues;
 using KidsPartyVenue.IntegrationTests.Abstractions;
 using KidsPartyVenue.IntegrationTests.Users;
+using Microsoft.EntityFrameworkCore;
 
 namespace KidsPartyVenue.IntegrationTests.Providers;
 
@@ -415,6 +416,47 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     }
 
     [Fact]
+    public async Task Submit_ShouldFail_UntilAnOwnerConfirmsTheirEmail()
+    {
+        // Arrange: filling in the profile already shows that an unconfirmed owner can edit it
+        (Guid providerId, LoggedInUser owner) = await RegisterCompleteProviderAsync(confirmed: false);
+        uint version = (await GetAsAdminAsync(providerId)).Version;
+
+        // Act
+        HttpResponseMessage byOwner = await SubmitAsync(providerId, version, owner.AccessToken);
+        HttpResponseMessage byAdmin = await SubmitAsync(providerId, version, await AdminTokenAsync());
+        ProviderForEditingResponse afterFailure = await GetAsAdminAsync(providerId);
+        await ConfirmEmailAsync(owner);
+        HttpResponseMessage confirmed = await SubmitAsync(providerId, version, owner.AccessToken);
+
+        // Assert
+        await ShouldFailWith(byOwner, HttpStatusCode.Conflict, ProviderErrors.OwnerEmailNotConfirmed.Code);
+        await ShouldFailWith(byAdmin, HttpStatusCode.Conflict, ProviderErrors.OwnerEmailNotConfirmed.Code);
+        afterFailure.Status.Should().Be(ProviderStatus.Draft);
+        afterFailure.Version.Should().Be(version);
+        await ReadVersionAsync(confirmed);
+    }
+
+    [Fact]
+    public async Task Submit_ShouldSucceed_WhenOneOfTwoOwnersIsConfirmed()
+    {
+        // Arrange
+        (Guid providerId, LoggedInUser unconfirmed) = await RegisterCompleteProviderAsync(confirmed: false);
+        LoggedInUser confirmed = await HttpClient.RegisterAndLoginAsync(Faker);
+        await ConfirmEmailAsync(confirmed);
+        Provider provider = await DbContext.Providers.Include(p => p.Members).SingleAsync(p => p.Id == providerId);
+        provider.AddMember(confirmed.UserId, ProviderMemberRole.Owner, DateTime.UtcNow).IsSuccess.Should().BeTrue();
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        HttpResponseMessage response = await SubmitAsync(
+            providerId, (await GetAsAdminAsync(providerId)).Version, unconfirmed.AccessToken);
+
+        // Assert
+        await ReadVersionAsync(response);
+    }
+
+    [Fact]
     public async Task Submit_ShouldReturnForbidden_WhenUserOwnsAnotherProvider()
     {
         // Arrange
@@ -439,9 +481,15 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     }
 
     /// <summary>A new parent registers a venue in Novi Sad (open for venues) and fills in its policy and details.</summary>
-    private async Task<(Guid ProviderId, LoggedInUser Owner)> RegisterCompleteProviderAsync(string? phone = "063 123 4567")
+    private async Task<(Guid ProviderId, LoggedInUser Owner)> RegisterCompleteProviderAsync(
+        string? phone = "063 123 4567", bool confirmed = true)
     {
         LoggedInUser owner = await HttpClient.RegisterAndLoginAsync(Faker);
+        if (confirmed)
+        {
+            await ConfirmEmailAsync(owner);
+        }
+
         District district = await GetNoviSadDistrictAsync();
         HttpResponseMessage registered = await SendAsync(HttpMethod.Post, "providers", new
         {

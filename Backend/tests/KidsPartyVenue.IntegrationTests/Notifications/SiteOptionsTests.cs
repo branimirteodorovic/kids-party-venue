@@ -29,6 +29,22 @@ public sealed class SiteOptionsTests
     }
 
     [Theory]
+    [InlineData(Language.Sr, "https://example.test/potvrda-imejla")]
+    [InlineData(Language.Ru, "https://example.test/ru/potvrda-imejla")]
+    public void EmailConfirmationUrl_ShouldCarryUserAndToken(Language language, string expectedPage)
+    {
+        // Arrange
+        using ServiceProvider provider = CreateServices("https://example.test/");
+        var userId = Guid.CreateVersion7();
+
+        // Act
+        string url = provider.GetRequiredService<ISiteInfo>().GetEmailConfirmationUrl(language, userId, "a-b_c");
+
+        // Assert
+        url.Should().Be($"{expectedPage}?userId={userId}&token=a-b_c");
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("example.test")]
     [InlineData("/panel")]

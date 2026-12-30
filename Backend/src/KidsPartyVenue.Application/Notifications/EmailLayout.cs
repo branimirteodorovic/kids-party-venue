@@ -8,16 +8,16 @@ internal static class EmailLayout
 {
     private const string SiteName = "Slavljenik.rs";
 
-    public static EmailContent Create(Language language, NotificationText text, string profileUrl, string supportAddress)
+    public static EmailContent Create(Language language, NotificationText text, EmailLink link, string supportAddress)
     {
         Phrases phrases = GetPhrases(language, supportAddress);
 
         return new EmailContent(
-            CreatePlainText(text, phrases, profileUrl),
-            CreateHtml(language, text, phrases, profileUrl));
+            CreatePlainText(text, phrases, link),
+            CreateHtml(language, text, phrases, link));
     }
 
-    private static string CreatePlainText(NotificationText text, Phrases phrases, string profileUrl)
+    private static string CreatePlainText(NotificationText text, Phrases phrases, EmailLink link)
     {
         List<string> blocks = [phrases.Greeting, .. text.Paragraphs];
         if (text.Quote is not null)
@@ -26,7 +26,7 @@ internal static class EmailLayout
         }
 
         blocks.AddRange(text.ParagraphsAfterQuote ?? []);
-        blocks.Add($"{phrases.OpenProfile}: {profileUrl}");
+        blocks.Add($"{link.Label}: {link.Url}");
         blocks.Add(phrases.Contact);
         blocks.Add(SiteName);
 
@@ -35,7 +35,7 @@ internal static class EmailLayout
 
     // Mail programs ignore style sheets, web fonts and most of modern CSS, so the layout is a table with inline styles.
     // The colors are those of the site.
-    private static string CreateHtml(Language language, NotificationText text, Phrases phrases, string profileUrl)
+    private static string CreateHtml(Language language, NotificationText text, Phrases phrases, EmailLink link)
     {
         List<string> blocks = [Paragraph(phrases.Greeting), .. text.Paragraphs.Select(Paragraph)];
         if (text.Quote is not null)
@@ -61,7 +61,7 @@ internal static class EmailLayout
             <tr><td style="padding:24px 24px 0;font-size:20px;font-weight:bold;color:#5b3cc4;">{SiteName}</td></tr>
             <tr><td style="padding:24px 24px 8px;overflow-wrap:anywhere;">
             {string.Join('\n', blocks)}
-            <p style="margin:24px 0;"><a href="{Encode(profileUrl)}" style="display:inline-block;padding:12px 24px;background:#5b3cc4;border-radius:12px;color:#ffffff;font-weight:bold;text-decoration:none;">{Encode(phrases.OpenProfile)}</a></p>
+            <p style="margin:24px 0;"><a href="{Encode(link.Url)}" style="display:inline-block;padding:12px 24px;background:#5b3cc4;border-radius:12px;color:#ffffff;font-weight:bold;text-decoration:none;">{Encode(link.Label)}</a></p>
             </td></tr>
             <tr><td style="padding:16px 24px 24px;border-top:1px solid #e4ddd4;font-size:14px;color:#635b53;">{Encode(phrases.Contact)}</td></tr>
             </table>
@@ -86,18 +86,15 @@ internal static class EmailLayout
         {
             Language.Sr => new Phrases(
                 "Zdravo,",
-                "Otvorite profil",
                 $"Imate pitanje? Odgovorite na ovaj imejl ili pišite na {supportAddress}."),
             Language.En => new Phrases(
                 "Hello,",
-                "Open your profile",
                 $"Any questions? Reply to this email or write to {supportAddress}."),
             Language.Ru => new Phrases(
                 "Здравствуйте!",
-                "Открыть профиль",
                 $"Есть вопросы? Ответьте на это письмо или напишите на {supportAddress}."),
             _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unsupported language")
         };
 
-    private sealed record Phrases(string Greeting, string OpenProfile, string Contact);
+    private sealed record Phrases(string Greeting, string Contact);
 }

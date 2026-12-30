@@ -445,7 +445,7 @@ public sealed class ProviderChangeReviewTests
         Provider provider = CreateProvider();
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, UtcNow);
         provider.ChangeVenueDetails(VenueDetails.Create(30, null, 3, 10).Value, UtcNow);
-        provider.SubmitForReview(hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
+        provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
 
         return provider;
     }

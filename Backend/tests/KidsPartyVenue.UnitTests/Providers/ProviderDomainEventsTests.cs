@@ -177,7 +177,7 @@ public sealed class ProviderDomainEventsTests
             provider.AddMember(ownerId, ProviderMemberRole.Owner, UtcNow),
             provider.AddMember(secondOwnerId, ProviderMemberRole.Owner, UtcNow),
             provider.RemoveMember(secondOwnerId, UtcNow),
-            provider.SubmitForReview(hasActiveOffering: true, UtcNow)
+            provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, UtcNow)
         ];
 
         // Assert
@@ -244,7 +244,7 @@ public sealed class ProviderDomainEventsTests
     private static Provider Pending()
     {
         Provider provider = Draft();
-        provider.SubmitForReview(hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
+        provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
 
         return provider;
     }

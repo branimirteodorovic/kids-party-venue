@@ -35,6 +35,7 @@ public static class ProviderErrors
     public static readonly Error MemberNotFound = Error.NotFound("Providers.MemberNotFound", "The user is not a member of the provider");
     public static readonly Error LastOwner = Error.Conflict("Providers.LastOwner", "The provider's only owner can't be removed");
     public static readonly Error NotSubmittable = Error.Conflict("Providers.NotSubmittable", "Only a draft or a profile with requested changes can be submitted for review");
+    public static readonly Error OwnerEmailNotConfirmed = Error.Conflict("Providers.OwnerEmailNotConfirmed", "An owner must confirm their email before the profile can be submitted for review");
     public static readonly Error BookingPolicyRequired = Error.Validation("Providers.BookingPolicyRequired", "The booking policy must be set before review");
     public static readonly Error VenueDetailsRequired = Error.Validation("Providers.VenueDetailsRequired", "Venue details must be set before review");
     public static readonly Error PhoneRequired = Error.Validation("Providers.PhoneRequired", "A phone number must be set before review");

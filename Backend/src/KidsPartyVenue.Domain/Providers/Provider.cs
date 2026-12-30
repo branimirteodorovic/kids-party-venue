@@ -576,10 +576,11 @@ public sealed class Provider : Entity
 
     /// <summary>
     /// Sends a draft, or a profile the admin sent back, to review. It must have a booking policy, venue details (for a
-    /// venue), a phone and, for a venue, an active offering (1.15), checked in that order. Offerings are their own
-    /// aggregate, so the caller says whether there is one. The profile can't be edited until the admin decides.
+    /// venue), a phone and, for a venue, an active offering (1.15), checked in that order. Offerings and accounts live
+    /// outside this aggregate, so the caller says what it found. The profile can't be edited until the admin decides.
     /// </summary>
-    public Result SubmitForReview(bool hasActiveOffering, DateTime utcNow)
+    /// <param name="ownersUnconfirmed">The profile has owners, and none of them has confirmed their email (2.6b).</param>
+    public Result SubmitForReview(bool ownersUnconfirmed, bool hasActiveOffering, DateTime utcNow)
     {
         if (IsBlocked)
         {
@@ -589,6 +590,11 @@ public sealed class Provider : Entity
         if (Status is not (ProviderStatus.Draft or ProviderStatus.ChangesRequested))
         {
             return Result.Failure(ProviderErrors.NotSubmittable);
+        }
+
+        if (ownersUnconfirmed)
+        {
+            return Result.Failure(ProviderErrors.OwnerEmailNotConfirmed);
         }
 
         if (BookingPolicy is null)

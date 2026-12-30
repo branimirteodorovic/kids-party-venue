@@ -7,8 +7,10 @@ namespace KidsPartyVenue.UnitTests.Notifications;
 
 public sealed class EmailLayoutTests
 {
-    private const string Url = "https://example.test/panel/profil";
+    private const string Url = "https://example.test/panel/profil?a=1&b=2";
     private const string Support = "podrska@example.test";
+
+    private static readonly EmailLink Link = new("Otvorite profil", Url);
 
     [Fact]
     public void Create_ShouldWritePlainText()
@@ -17,7 +19,7 @@ public sealed class EmailLayoutTests
         var text = new NotificationText("Naslov", ["prvi pasus.", "Drugi pasus."], "Red 1\r\nRed 2", ["Treći pasus."]);
 
         // Act
-        EmailContent content = EmailLayout.Create(Language.Sr, text, Url, Support);
+        EmailContent content = EmailLayout.Create(Language.Sr, text, Link, Support);
 
         // Assert
         content.Body.Should().Be(string.Join(
@@ -40,12 +42,14 @@ public sealed class EmailLayoutTests
     {
         // Arrange
         var text = new NotificationText("Naslov", ["Prvi „pasus“."], "Citat", ["Drugi «пасус»."]);
+        var link = new EmailLink("Potvrdite adresu", Url);
 
         // Act
-        EmailContent content = EmailLayout.Create(language, text, Url, Support);
+        EmailContent content = EmailLayout.Create(language, text, link, Support);
 
         // Assert
         string html = WebUtility.HtmlDecode(content.HtmlBody);
+        content.Body.Should().Contain($"Potvrdite adresu: {Url}");
         html.Should().Contain($"<html lang=\"{htmlLanguage}\">").And.Contain($"href=\"{Url}\"");
         foreach (string block in content.Body.Split("\n\n"))
         {
@@ -61,7 +65,7 @@ public sealed class EmailLayoutTests
             "<b>Naslov</b>", ["Profil „<img src=x>“"], "<script>alert(1)</script>\nTom & Džeri", ["<i>kraj</i>"]);
 
         // Act
-        EmailContent content = EmailLayout.Create(Language.Sr, text, Url, Support);
+        EmailContent content = EmailLayout.Create(Language.Sr, text, Link, Support);
 
         // Assert
         content.HtmlBody.Should().NotContainAny("<b>", "<img", "<script", "<i>");
@@ -73,7 +77,7 @@ public sealed class EmailLayoutTests
     public void Create_ShouldLoadNothingFromElsewhere()
     {
         // Act
-        EmailContent content = EmailLayout.Create(Language.En, new NotificationText("Subject", ["Text"]), Url, Support);
+        EmailContent content = EmailLayout.Create(Language.En, new NotificationText("Subject", ["Text"]), Link, Support);
 
         // Assert
         content.HtmlBody.Should().NotContainAny("<img", "<link", "<style", "<script", "src=", "url(", "@import");

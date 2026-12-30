@@ -243,6 +243,7 @@ public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory facto
     private async Task<(Guid ProviderId, LoggedInUser Owner)> PublishedProviderAsync()
     {
         LoggedInUser owner = await HttpClient.RegisterAndLoginAsync(Faker);
+        await ConfirmEmailAsync(owner);
         District district = await GetNoviSadDistrictAsync();
         HttpResponseMessage registered = await SendAsync(HttpMethod.Post, "providers", new
         {

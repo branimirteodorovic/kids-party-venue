@@ -949,7 +949,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, utcNow);
         provider.ChangeVenueDetails(
             VenueDetails.Create(30, null, 3, 10).Value, utcNow);
-        provider.SubmitForReview(hasActiveOffering: true, utcNow).IsSuccess.Should().BeTrue();
+        provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, utcNow).IsSuccess.Should().BeTrue();
         provider.RequestChanges("Dodajte opis", utcNow).IsSuccess.Should().BeTrue();
         provider.Block("Provera", utcNow).IsSuccess.Should().BeTrue();
 

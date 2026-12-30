@@ -13,6 +13,12 @@ public interface IIdentityService
     /// </summary>
     Task<Result> EnsureProviderMemberRoleAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Fails when there is no such user or the email is already confirmed. Earlier tokens stay valid.</summary>
+    Task<Result<EmailConfirmationToken>> CreateEmailConfirmationTokenAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Returns the same error for an unknown user and any bad token. A valid token can be used again.</summary>
+    Task<Result> ConfirmEmailAsync(Guid userId, string token, CancellationToken cancellationToken);
+
     Task<Result<AuthTokens>> LoginAsync(string email, string password, CancellationToken cancellationToken);
     Task<Result<AuthTokens>> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
     Task<Result> LogoutAsync(string refreshToken, CancellationToken cancellationToken);

@@ -16,6 +16,7 @@ internal sealed class ProviderOwnerLookup(IDbConnectionFactory dbConnectionFacto
             SELECT
                 m.user_id AS {nameof(OwnerRow.UserId)},
                 u.email AS {nameof(OwnerRow.Email)},
+                u.email_confirmed AS {nameof(OwnerRow.EmailConfirmed)},
                 up.preferred_language AS {nameof(OwnerRow.Language)},
                 p.name AS {nameof(OwnerRow.ProviderName)}
             FROM provider_members m
@@ -33,7 +34,7 @@ internal sealed class ProviderOwnerLookup(IDbConnectionFactory dbConnectionFacto
             cancellationToken: cancellationToken));
 
         return rows
-            .Select(r => new ProviderOwner(r.UserId, r.Email, LanguageCodes.FromCode(r.Language), r.ProviderName))
+            .Select(r => new ProviderOwner(r.UserId, r.Email, r.EmailConfirmed, LanguageCodes.FromCode(r.Language), r.ProviderName))
             .ToList();
     }
 
@@ -41,6 +42,7 @@ internal sealed class ProviderOwnerLookup(IDbConnectionFactory dbConnectionFacto
     {
         public Guid UserId { get; init; }
         public string Email { get; init; } = string.Empty;
+        public bool EmailConfirmed { get; init; }
         public string Language { get; init; } = string.Empty;
         public string ProviderName { get; init; } = string.Empty;
     }

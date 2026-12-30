@@ -23,7 +23,7 @@ public sealed class ProviderReviewTests
         Provider provider = CompleteProvider();
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -40,7 +40,7 @@ public sealed class ProviderReviewTests
         provider.RequestChanges("Dodajte fotografije", UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -55,7 +55,7 @@ public sealed class ProviderReviewTests
         Provider provider = Pending();
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.NotSubmittable);
@@ -68,7 +68,35 @@ public sealed class ProviderReviewTests
         Provider provider = Published();
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.NotSubmittable);
+    }
+
+    [Fact]
+    public void SubmitForReview_ShouldFail_WhenNoOwnerIsConfirmed()
+    {
+        // Arrange: also incomplete, which is checked later
+        Provider provider = CreateProvider(withPhone: false);
+
+        // Act
+        Result result = provider.SubmitForReview(ownersUnconfirmed: true, hasActiveOffering: true, Later);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.OwnerEmailNotConfirmed);
+        provider.Status.Should().Be(ProviderStatus.Draft);
+        provider.SubmittedAtUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public void SubmitForReview_ShouldCheckStatusBeforeOwners()
+    {
+        // Arrange
+        Provider provider = Pending();
+
+        // Act
+        Result result = provider.SubmitForReview(ownersUnconfirmed: true, hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.NotSubmittable);
@@ -81,7 +109,7 @@ public sealed class ProviderReviewTests
         Provider provider = CreateProvider(withPhone: false);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.BookingPolicyRequired);
@@ -97,7 +125,7 @@ public sealed class ProviderReviewTests
         provider.ChangeBookingPolicy(Policy, UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.VenueDetailsRequired);
@@ -112,7 +140,7 @@ public sealed class ProviderReviewTests
         provider.ChangeVenueDetails(CreateVenueDetails(), UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: true, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.PhoneRequired);
@@ -125,7 +153,7 @@ public sealed class ProviderReviewTests
         Provider provider = CompleteProvider();
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: false, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: false, Later);
 
         // Assert
         result.Error.Should().Be(ProviderErrors.OfferingRequired);
@@ -140,7 +168,7 @@ public sealed class ProviderReviewTests
         provider.ChangeBookingPolicy(Policy, UtcNow);
 
         // Act
-        Result result = provider.SubmitForReview(hasActiveOffering: false, Later);
+        Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: false, Later);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -152,7 +180,7 @@ public sealed class ProviderReviewTests
         // Arrange
         Provider provider = Pending();
         provider.RequestChanges("Dodajte opis", UtcNow);
-        provider.SubmitForReview(hasActiveOffering: true, UtcNow);
+        provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, UtcNow);
 
         // Act
         Result result = provider.Approve(Later);
@@ -306,7 +334,7 @@ public sealed class ProviderReviewTests
     private static Provider Pending()
     {
         Provider provider = CompleteProvider();
-        provider.SubmitForReview(hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
+        provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
 
         return provider;
     }

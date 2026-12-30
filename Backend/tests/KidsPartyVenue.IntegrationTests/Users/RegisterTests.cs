@@ -141,6 +141,9 @@ public sealed class RegisterTests(IntegrationTestWebAppFactory factory) : BaseIn
         public Task<UserProfile?> GetByIdAsync(Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult<UserProfile?>(null);
 
+        public Task<UserProfile?> GetByIdWithLockAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<UserProfile?>(null);
+
         public void Insert(UserProfile profile) => throw new InvalidOperationException("Simulated profile insert failure");
     }
 }

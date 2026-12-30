@@ -25,7 +25,7 @@ internal sealed class ProviderOwnerNotifier(
         {
             NotificationText text = createText(owner.Language, owner.ProviderName);
             EmailContent content = EmailLayout.Create(
-                owner.Language, text, siteInfo.GetPanelProfileUrl(owner.Language), siteInfo.SupportAddress);
+                owner.Language, text, CreateProfileLink(owner.Language), siteInfo.SupportAddress);
             Result<Notification> result = Notification.Create(
                 type,
                 NotificationChannel.Email,
@@ -47,5 +47,18 @@ internal sealed class ProviderOwnerNotifier(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private EmailLink CreateProfileLink(Language language)
+    {
+        string label = language switch
+        {
+            Language.Sr => "Otvorite profil",
+            Language.En => "Open your profile",
+            Language.Ru => "Открыть профиль",
+            _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unsupported language")
+        };
+
+        return new EmailLink(label, siteInfo.GetPanelProfileUrl(language));
     }
 }

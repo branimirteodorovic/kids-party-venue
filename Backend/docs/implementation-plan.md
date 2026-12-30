@@ -187,8 +187,9 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 
 ### 2.6 Email templates
 - One HTML layout with a plain-text version, and templates in Serbian (Latin), English and Russian for review results and a profile being hidden, blocked or restored.
-- Every email links to the provider panel and names a support address, which also receives the replies.
-- **2.6b** Email confirmation: a link sent after registration. A profile can be submitted for review only once its owner's email is confirmed.
+- Every email about a profile links to the provider panel, and every email names a support address, which also receives the replies.
+- **2.6b** Email confirmation: a link sent after registration, which can be sent again. A profile can be submitted for review only once one of its owners has a confirmed email; unclaimed profiles have no owner and aren't affected.
+- **2.6c** Password reset: `POST /auth/forgot-password` emails a link and answers the same whether or not the account exists; `POST /auth/reset-password` sets the new password and ends every session of the user. Uses the tokens and the layout of 2.6 and 2.6b.
 
 ### 2.7 Provider invitations
 - Hashed invitation tokens valid for 7 days, sent through the outbox, with revoke and resend.

@@ -10,4 +10,7 @@ public interface ISiteInfo
 
     /// <summary>The page in the provider panel where owners edit their profile.</summary>
     string GetPanelProfileUrl(Language language);
+
+    /// <summary>The page that confirms an email address with the token in its URL.</summary>
+    string GetEmailConfirmationUrl(Language language, Guid userId, string token);
 }

@@ -1,4 +1,6 @@
-﻿using KidsPartyVenue.Infrastructure.Database;
+﻿using KidsPartyVenue.Application.Notifications.EmailConfirmation;
+using KidsPartyVenue.Infrastructure.Database;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,7 +22,13 @@ internal static class IdentityExtensions
             })
             .AddRoles<Role>()
             .AddEntityFrameworkStores<KidsPartyVenueDbContext>()
-            .AddSignInManager();
+            .AddSignInManager()
+            // Signs the tokens in emailed links
+            .AddTokenProvider<DataProtectorTokenProvider<User>>(TokenOptions.DefaultProvider);
+
+        services.AddDataProtection();
+        services.Configure<DataProtectionTokenProviderOptions>(options =>
+            options.TokenLifespan = TimeSpan.FromHours(EmailConfirmationRules.LinkLifetimeHours));
 
         return services;
     }

@@ -9,5 +9,6 @@ public enum NotificationType
     ProviderPendingChangesReturned,
     ProviderHidden,
     ProviderBlocked,
-    ProviderRestored
+    ProviderRestored,
+    EmailConfirmation
 }

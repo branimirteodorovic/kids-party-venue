@@ -3,6 +3,7 @@ using KidsPartyVenue.Application.Abstractions.Data;
 using KidsPartyVenue.Application.Abstractions.Localization;
 using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Messaging;
+using KidsPartyVenue.Application.Notifications.EmailConfirmation;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Users;
 
@@ -11,6 +12,7 @@ namespace KidsPartyVenue.Application.Users.Register;
 internal sealed class RegisterUserCommandHandler(
     IIdentityService identityService,
     IUserProfileRepository userProfileRepository,
+    IEmailConfirmationNotifier emailConfirmationNotifier,
     IUnitOfWork unitOfWork,
     ILanguageContext languageContext,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<RegisterUserCommand, Guid>
@@ -30,7 +32,7 @@ internal sealed class RegisterUserCommandHandler(
             return Result.Failure<Guid>(profileResult.Error);
         }
 
-        // The account, its role and the profile are created together or not at all
+        // The account, its role, the profile and the confirmation email are created together or not at all
         await using ITransaction transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
         Result registerResult = await identityService.RegisterAsync(userId, command.Email, command.Password, cancellationToken);
@@ -40,6 +42,13 @@ internal sealed class RegisterUserCommandHandler(
         }
 
         userProfileRepository.Insert(profileResult.Value);
+
+        Result emailResult = await emailConfirmationNotifier.AddAsync(
+            userId, profileResult.Value.PreferredLanguage, cancellationToken);
+        if (emailResult.IsFailure)
+        {
+            return Result.Failure<Guid>(emailResult.Error);
+        }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
