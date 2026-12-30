@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using KidsPartyVenue.Infrastructure.Identity;
 using KidsPartyVenue.IntegrationTests.Abstractions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace KidsPartyVenue.IntegrationTests.Users;
 
@@ -74,6 +75,44 @@ public sealed class RefreshTests(IntegrationTestWebAppFactory factory) : BaseInt
 
         (await GetRefreshTokenAsync(tokenA)).RevokedAtUtc.Should().NotBeNull();
         (await GetRefreshTokenAsync(tokenB)).RevokedAtUtc.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LogoutAndReuse_ShouldRevokeTheNewToken_WhenARefreshIsSavingIt(bool logout)
+    {
+        // Arrange: A -> B, and a refresh that has saved B -> C but isn't committed yet
+        LoggedInUser user = await HttpClient.RegisterAndLoginAsync(Faker);
+        string tokenA = user.RefreshToken;
+        string tokenB = (await HttpClient.RefreshAsync(tokenA)).GetRefreshTokenCookie()!;
+        RefreshToken current = await GetRefreshTokenAsync(tokenB);
+        var next = new RefreshToken
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = user.UserId,
+            FamilyId = current.FamilyId,
+            TokenHash = UserRequests.HashRefreshToken(Guid.NewGuid().ToString()),
+            CreatedAtUtc = DateTime.UtcNow,
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(1)
+        };
+        await using IDbContextTransaction refresh = await DbContext.Database.BeginTransactionAsync();
+        await DbContext.Database.ExecuteSqlAsync($"SELECT 1 FROM identity.users WHERE id = {user.UserId} FOR SHARE");
+        await DbContext.RefreshTokens.Where(t => t.Id == current.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, DateTime.UtcNow));
+        DbContext.RefreshTokens.Add(next);
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        Task<HttpResponseMessage> request = logout ? HttpClient.LogoutAsync(tokenB) : HttpClient.RefreshAsync(tokenA);
+        await WaitUntilBlockedAsync(request);
+        await refresh.CommitAsync();
+        HttpResponseMessage response = await request;
+
+        // Assert
+        response.StatusCode.Should().Be(logout ? HttpStatusCode.NoContent : HttpStatusCode.Unauthorized);
+        (await DbContext.RefreshTokens.AsNoTracking().Where(t => t.FamilyId == current.FamilyId).ToListAsync())
+            .Should().HaveCount(3).And.OnlyContain(t => t.RevokedAtUtc != null);
     }
 
     [Fact]

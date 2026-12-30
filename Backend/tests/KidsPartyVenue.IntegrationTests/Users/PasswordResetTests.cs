@@ -449,25 +449,6 @@ public sealed partial class PasswordResetTests(IntegrationTestWebAppFactory fact
         DbContext.Notifications.Where(n => n.RecipientUserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.CreatedAtUtc, n => n.CreatedAtUtc - by));
 
-    /// <summary>Waits until the request is stuck on a lock that the test's transaction holds.</summary>
-    private async Task WaitUntilBlockedAsync(Task request)
-    {
-        for (int i = 0; i < 200; i++)
-        {
-            int waiting = (await DbContext.Database
-                .SqlQuery<int>($"SELECT count(*)::int FROM pg_locks WHERE NOT granted").ToListAsync()).Single();
-            if (waiting > 0)
-            {
-                return;
-            }
-
-            request.IsCompleted.Should().BeFalse("the request should wait for the lock");
-            await Task.Delay(50);
-        }
-
-        throw new TimeoutException("The request never waited for the lock");
-    }
-
     [GeneratedRegex(@"&token=(\S+)")]
     private static partial Regex TokenInLink();
 

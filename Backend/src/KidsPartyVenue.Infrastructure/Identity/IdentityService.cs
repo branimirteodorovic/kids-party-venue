@@ -216,14 +216,13 @@ internal sealed class IdentityService(
     {
         string hash = Hash(refreshToken);
 
-        Guid? familyId = await dbContext.RefreshTokens
-            .Where(t => t.TokenHash == hash)
-            .Select(t => (Guid?)t.FamilyId)
-            .SingleOrDefaultAsync(cancellationToken);
+        RefreshToken? token = await dbContext.RefreshTokens
+            .AsNoTracking()
+            .SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
 
-        if (familyId is not null)
+        if (token is not null)
         {
-            await RevokeFamilyAsync(familyId.Value, dateTimeProvider.UtcNow, cancellationToken);
+            await RevokeFamilyAsync(token, dateTimeProvider.UtcNow, cancellationToken);
         }
 
         // Logout is idempotent: an unknown or already revoked token still ends the session
@@ -246,7 +245,7 @@ internal sealed class IdentityService(
         if (current.RevokedAtUtc is not null)
         {
             // An old token was presented again: theft or a client bug, so end the whole family
-            int revokedCount = await RevokeFamilyAsync(current.FamilyId, nowUtc, cancellationToken);
+            int revokedCount = await RevokeFamilyAsync(current, nowUtc, cancellationToken);
             if (revokedCount > 0)
             {
                 logger.LogWarning("Refresh token reuse detected for {UserId} in family {FamilyId}", current.UserId, current.FamilyId);
@@ -281,7 +280,7 @@ internal sealed class IdentityService(
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            // Another request rotated the same token at the same moment, or a password reset revoked it before the user was read
+            // Another request rotated the same token at the same moment, or a logout or password reset revoked it
             logger.LogWarning(ex, "Refresh token {TokenId} was rotated or revoked concurrently", current.Id);
             return Result.Failure<AuthTokens>(UserErrors.InvalidRefreshToken);
         }
@@ -293,7 +292,7 @@ internal sealed class IdentityService(
 
     /// <summary>
     /// Saves the refresh token that was added. Returns false, saving nothing, when the password was reset after the user was
-    /// read: the lock makes a reset and a new session wait for each other. A reset that finished before the user was read has
+    /// read: the lock makes a new session and a reset or logout wait for each other. A reset that finished before the user was read has
     /// changed the row of the token being refreshed, so that save throws <see cref="DbUpdateConcurrencyException"/>.
     /// </summary>
     private async Task<bool> TrySaveSessionAsync(User user, CancellationToken cancellationToken)
@@ -334,10 +333,21 @@ internal sealed class IdentityService(
 
     private static string FromLinkToken(string token) => Convert.ToBase64String(Base64Url.DecodeFromChars(token));
 
-    private Task<int> RevokeFamilyAsync(Guid familyId, DateTime nowUtc, CancellationToken cancellationToken) =>
-        dbContext.RefreshTokens
-            .Where(t => t.FamilyId == familyId && t.RevokedAtUtc == null)
+    /// <summary>Ends the session the token belongs to, and returns how many tokens were still active.</summary>
+    private async Task<int> RevokeFamilyAsync(RefreshToken token, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Waits for a refresh that is saving the family's next token, so that token is revoked too
+        await dbContext.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM identity.users WHERE id = {token.UserId} FOR NO KEY UPDATE", cancellationToken);
+        int revokedCount = await dbContext.RefreshTokens
+            .Where(t => t.FamilyId == token.FamilyId && t.RevokedAtUtc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, nowUtc), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return revokedCount;
+    }
 
     private (string RawToken, RefreshToken Token) CreateRefreshToken(Guid userId, Guid familyId, DateTime nowUtc)
     {

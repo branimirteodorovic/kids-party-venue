@@ -1,4 +1,5 @@
-﻿using Bogus;
+﻿using AwesomeAssertions;
+using Bogus;
 using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Infrastructure.Database;
@@ -55,6 +56,25 @@ public abstract class BaseIntegrationTest : IDisposable
             .GetRequiredService<IQueryHandler<TQuery, TResult>>();
 
         return await handler.Handle(query, CancellationToken.None);
+    }
+
+    /// <summary>Waits until the request is stuck on a lock that the test's transaction holds.</summary>
+    protected async Task WaitUntilBlockedAsync(Task request)
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            int waiting = (await DbContext.Database
+                .SqlQuery<int>($"SELECT count(*)::int FROM pg_locks WHERE NOT granted").ToListAsync()).Single();
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            request.IsCompleted.Should().BeFalse("the request should wait for the lock");
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("The request never waited for the lock");
     }
 
     protected async Task CleanDatabaseAsync()
