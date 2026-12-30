@@ -186,12 +186,13 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - The first email: a profile was approved, in plain text. The others come with 2.6.
 
 ### 2.6 Email templates
-- Templates in Serbian (Latin), English and Russian for invitations, review results, and a profile being hidden, blocked or restored.
-- An invitation's language is chosen when the admin sends it; after the claim, the owner's preferred language applies.
+- One HTML layout with a plain-text version, and templates in Serbian (Latin), English and Russian for review results and a profile being hidden, blocked or restored.
+- Every email links to the provider panel and names a support address, which also receives the replies.
 - **2.6b** Email confirmation: a link sent after registration. A profile can be submitted for review only once its owner's email is confirmed.
 
 ### 2.7 Provider invitations
 - Hashed invitation tokens valid for 7 days, sent through the outbox, with revoke and resend.
+- The invitation email uses the layout from 2.6. Its language is chosen when the admin sends it; after the claim, the owner's preferred language applies.
 - Opening the link is recorded, so the admin sees which invitations were never opened. Until the SMS and Viber channels exist (P2.5), the admin can copy the link and send it by hand.
 
 ### 2.8 Claim
@@ -383,6 +384,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - A hardened VPS with Docker Compose: API, PostGIS, Seq and Caddy (automatic HTTPS).
 - The CI publishes the API and migrator images to GHCR, then deploys over SSH and runs migrations as a separate step.
 - Forwarded headers, persisted Data Protection keys, and R2 media storage (3.4).
+- The site's domain, an email provider with its domain records, and a mailbox for the support address (2.6).
 
 ### 8.1 Data retention
 - Anonymize parent contact data on old inquiries.

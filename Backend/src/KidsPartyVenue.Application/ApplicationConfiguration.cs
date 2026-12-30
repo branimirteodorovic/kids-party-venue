@@ -48,6 +48,7 @@ public static class ApplicationConfiguration
         services.AddScoped<IProviderSlugGenerator, ProviderSlugGenerator>();
         services.AddScoped<IProviderPlaceLookup, ProviderPlaceLookup>();
         services.AddScoped<IProviderOwnerLookup, ProviderOwnerLookup>();
+        services.AddScoped<IProviderOwnerNotifier, ProviderOwnerNotifier>();
 
         // Error messages stay in English; the frontend translates errors by code
         ValidatorOptions.Global.LanguageManager.Enabled = false;

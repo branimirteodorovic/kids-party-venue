@@ -27,6 +27,8 @@ public sealed class EmailOptionsTests
     [InlineData("Email:FromAddress", "")]
     [InlineData("Email:FromAddress", "not-an-address")]
     [InlineData("Email:UserName", "mailer")]
+    [InlineData("Email:SupportAddress", "")]
+    [InlineData("Email:SupportAddress", "not-an-address")]
     public void Validation_ShouldFail_WhenConfigurationIsIncomplete(string key, string value)
     {
         // Act
@@ -44,7 +46,9 @@ public sealed class EmailOptionsTests
             {
                 ["Email:Host"] = "smtp.example.test",
                 ["Email:Port"] = "587",
-                ["Email:FromAddress"] = "no-reply@example.test"
+                ["Email:FromAddress"] = "no-reply@example.test",
+                ["Email:SupportAddress"] = "support@example.test",
+                ["Site:BaseUrl"] = "https://example.test"
             })
             .AddInMemoryCollection(changes)
             .Build();

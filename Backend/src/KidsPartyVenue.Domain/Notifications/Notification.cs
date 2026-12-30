@@ -30,8 +30,11 @@ public sealed class Notification : Entity
 
     public string Subject { get; private set; } = string.Empty;
 
-    /// <summary>Null once sent: it can hold private text that shouldn't stay in the log.</summary>
+    /// <summary>Plain text. Null once sent: it can hold private text that shouldn't stay in the log.</summary>
     public string? Body { get; private set; }
+
+    /// <summary>The same content for channels that show HTML. Null when there is no such version, and once sent.</summary>
+    public string? HtmlBody { get; private set; }
 
     public DateTime CreatedAtUtc { get; private set; }
 
@@ -45,6 +48,7 @@ public sealed class Notification : Entity
         Language language,
         string subject,
         string body,
+        string? htmlBody,
         DateTime createdAtUtc)
     {
         string trimmedAddress = address?.Trim() ?? string.Empty;
@@ -91,6 +95,7 @@ public sealed class Notification : Entity
             Language = language,
             Subject = singleLineSubject,
             Body = body,
+            HtmlBody = string.IsNullOrWhiteSpace(htmlBody) ? null : htmlBody,
             CreatedAtUtc = createdAtUtc
         };
         notification.Raise(new NotificationCreatedDomainEvent(notification.Id, createdAtUtc));
@@ -98,7 +103,7 @@ public sealed class Notification : Entity
         return notification;
     }
 
-    /// <summary>Records that the channel accepted it, and removes the body.</summary>
+    /// <summary>Records that the channel accepted it, and removes both versions of the body.</summary>
     public Result MarkSent(DateTime utcNow)
     {
         if (SentAtUtc is not null)
@@ -108,6 +113,7 @@ public sealed class Notification : Entity
 
         SentAtUtc = utcNow;
         Body = null;
+        HtmlBody = null;
 
         return Result.Success();
     }

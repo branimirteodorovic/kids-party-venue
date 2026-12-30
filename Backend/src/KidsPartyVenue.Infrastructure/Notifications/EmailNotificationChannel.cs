@@ -8,7 +8,7 @@ using MimeKit;
 
 namespace KidsPartyVenue.Infrastructure.Notifications;
 
-/// <summary>Sends plain-text emails over SMTP, with a new connection for each.</summary>
+/// <summary>Sends emails over SMTP, with a new connection for each.</summary>
 internal sealed class EmailNotificationChannel(
     IOptions<EmailOptions> options,
     ILogger<EmailNotificationChannel> logger) : INotificationChannel
@@ -67,12 +67,23 @@ internal sealed class EmailNotificationChannel(
             // The same for every attempt, so a mail program can recognize a repeated email
             MessageId = $"{message.NotificationId:N}@{from.Domain}",
             Subject = message.Subject,
-            Body = new TextPart("plain") { Text = message.Body }
+            Body = CreateBody(message)
         };
         email.From.Add(from);
+        email.ReplyTo.Add(new MailboxAddress(null, _options.SupportAddress));
         email.To.Add(new MailboxAddress(null, message.Address));
 
         return email;
+    }
+
+    private static MimeEntity CreateBody(NotificationMessage message)
+    {
+        var text = new TextPart("plain") { Text = message.Body };
+
+        // Mail programs show the last version they support, so HTML comes second
+        return message.HtmlBody is null
+            ? text
+            : new MultipartAlternative(text, new TextPart("html") { Text = message.HtmlBody });
     }
 
     private static SecureSocketOptions ToSocketOptions(EmailSecurity security) =>

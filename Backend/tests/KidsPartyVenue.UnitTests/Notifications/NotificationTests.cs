@@ -17,7 +17,7 @@ public sealed class NotificationTests
 
         // Act
         Result<Notification> result = Notification.Create(
-            NotificationType.ProviderApproved, NotificationChannel.Email, userId, " ana@example.test ", Language.Ru, "Naslov", "Tekst", Now);
+            NotificationType.ProviderApproved, NotificationChannel.Email, userId, " ana@example.test ", Language.Ru, "Naslov", "Tekst", "<p>Tekst</p>", Now);
 
         // Assert
         Notification notification = result.Value;
@@ -26,6 +26,7 @@ public sealed class NotificationTests
         notification.Language.Should().Be(Language.Ru);
         notification.Subject.Should().Be("Naslov");
         notification.Body.Should().Be("Tekst");
+        notification.HtmlBody.Should().Be("<p>Tekst</p>");
         notification.CreatedAtUtc.Should().Be(Now);
         notification.SentAtUtc.Should().BeNull();
         notification.DomainEvents.Should().Equal(new NotificationCreatedDomainEvent(notification.Id, Now));
@@ -72,7 +73,7 @@ public sealed class NotificationTests
     }
 
     [Fact]
-    public void MarkSent_ShouldSetTimeAndRemoveBody()
+    public void MarkSent_ShouldSetTimeAndRemoveBothBodies()
     {
         // Arrange
         Notification notification = Create().Value;
@@ -84,6 +85,7 @@ public sealed class NotificationTests
         result.IsSuccess.Should().BeTrue();
         notification.SentAtUtc.Should().Be(Now.AddMinutes(1));
         notification.Body.Should().BeNull();
+        notification.HtmlBody.Should().BeNull();
     }
 
     [Fact]
@@ -103,5 +105,5 @@ public sealed class NotificationTests
 
     private static Result<Notification> Create(
         string address = "ana@example.test", string subject = "Naslov", string body = "Tekst", Language language = Language.Sr) =>
-        Notification.Create(NotificationType.ProviderApproved, NotificationChannel.Email, null, address, language, subject, body, Now);
+        Notification.Create(NotificationType.ProviderApproved, NotificationChannel.Email, null, address, language, subject, body, "<p>Tekst</p>", Now);
 }

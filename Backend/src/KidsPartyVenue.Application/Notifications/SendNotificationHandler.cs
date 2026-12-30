@@ -25,7 +25,7 @@ internal sealed class SendNotificationHandler(
 
         INotificationChannel channel = channels.Single(c => c.Channel == notification.Channel);
         await channel.SendAsync(
-            new NotificationMessage(notification.Id, notification.Address, notification.Subject, body),
+            new NotificationMessage(notification.Id, notification.Address, notification.Subject, body, notification.HtmlBody),
             cancellationToken);
 
         Result result = notification.MarkSent(dateTimeProvider.UtcNow);

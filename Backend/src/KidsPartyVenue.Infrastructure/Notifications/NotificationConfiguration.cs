@@ -10,9 +10,15 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
 {
     public void Configure(EntityTypeBuilder<Notification> builder)
     {
-        builder.ToTable("notifications", table => table.HasCheckConstraint(
-            "ck_notifications_body_until_sent",
-            "(body IS NULL) = (sent_at_utc IS NOT NULL)"));
+        builder.ToTable("notifications", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_notifications_body_until_sent",
+                "(body IS NULL) = (sent_at_utc IS NOT NULL)");
+            table.HasCheckConstraint(
+                "ck_notifications_html_body_until_sent",
+                "html_body IS NULL OR sent_at_utc IS NULL");
+        });
         builder.HasKey(n => n.Id);
         builder.Property(n => n.Id).ValueGeneratedNever();
 

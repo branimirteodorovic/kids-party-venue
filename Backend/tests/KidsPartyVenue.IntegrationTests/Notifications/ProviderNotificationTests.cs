@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using KidsPartyVenue.Application;
 using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Notifications;
+using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Localization;
 using KidsPartyVenue.Domain.Notifications;
 using KidsPartyVenue.Domain.Providers;
@@ -14,12 +15,17 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace KidsPartyVenue.IntegrationTests.Notifications;
 
 /// <summary>From a stored domain event to the channel, with the real handlers and a channel that records.</summary>
 public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory factory) : ProviderEditorTestBase(factory), IAsyncLifetime
 {
+    private const string Reason = "Reason <1>";
+    private const string RestoredFromBlocked = "RestoredFromBlocked";
+    private const string RestoredFromHidden = "RestoredFromHidden";
+
     private static readonly DateTime Start = new(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
 
     private readonly IntegrationTestWebAppFactory _factory = factory;
@@ -75,8 +81,65 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
         logged.CreatedAtUtc.Should().Be(Start);
         logged.SentAtUtc.Should().Be(Start);
         logged.Body.Should().BeNull();
+        logged.HtmlBody.Should().BeNull();
         (await DbContext.OutboxMessages.AsNoTracking().ToListAsync()).Should().HaveCount(3)
             .And.OnlyContain(m => m.ProcessedAtUtc != null);
+    }
+
+    public static TheoryData<string, NotificationType, string, string> Decisions => new()
+    {
+        { nameof(ProviderApprovedDomainEvent), NotificationType.ProviderApproved, "is approved", "approved it" },
+        { nameof(ProviderChangesRequestedDomainEvent), NotificationType.ProviderChangesRequested, "needs changes", $"> {Reason}" },
+        { nameof(ProviderPendingChangesApprovedDomainEvent), NotificationType.ProviderPendingChangesApproved, "are approved", "new text is now" },
+        { nameof(ProviderPendingChangesReturnedDomainEvent), NotificationType.ProviderPendingChangesReturned, "need corrections", $"> {Reason}" },
+        { nameof(ProviderHiddenDomainEvent), NotificationType.ProviderHidden, "is hidden", $"> {Reason}" },
+        { nameof(ProviderBlockedDomainEvent), NotificationType.ProviderBlocked, "is blocked", $"> {Reason}" },
+        { RestoredFromBlocked, NotificationType.ProviderRestored, "no longer blocked", "go through our review" },
+        { RestoredFromHidden, NotificationType.ProviderRestored, "no longer hidden", "see it again" }
+    };
+
+    [Theory]
+    [MemberData(nameof(Decisions))]
+    public async Task Decision_ShouldEmailTheOwner_WithReasonAndLink(string decision, NotificationType type, string subject, string body)
+    {
+        // Arrange
+        LoggedInUser owner = await HttpClient.RegisterAndLoginAsync(Faker, preferredLanguage: "en");
+        Provider provider = await CreateOwnedProviderAsync(owner);
+        await AddMessageAsync(CreateEvent(decision, provider.Id));
+
+        // Act
+        await ProcessAsync();
+
+        // Assert
+        NotificationMessage sent = _channel.Sent.Should().ContainSingle().Subject;
+        sent.Address.Should().Be(owner.Request.Email);
+        sent.Subject.Should().Contain(provider.Name).And.Contain(subject);
+        sent.Body.Should().Contain(provider.Name).And.Contain(body)
+            .And.Contain("http://localhost:4200/en/panel/profil")
+            .And.Contain("support@kidspartyvenue.localhost");
+        sent.HtmlBody.Should().Contain("http://localhost:4200/en/panel/profil").And.NotContain("<1>");
+        Notification logged = await GetNotificationAsync(owner);
+        logged.Type.Should().Be(type);
+        logged.Language.Should().Be(Language.En);
+        logged.SentAtUtc.Should().Be(Start);
+    }
+
+    [Fact]
+    public async Task Database_ShouldRejectHtmlBody_OnceSent()
+    {
+        // Arrange
+        LoggedInUser owner = await HttpClient.RegisterAndLoginAsync(Faker);
+        Provider provider = await CreateOwnedProviderAsync(owner);
+        await AddApprovalAsync(provider.Id);
+        await ProcessAsync();
+
+        // Act
+        Func<Task> act = () => DbContext.Notifications.Where(n => n.RecipientUserId == owner.UserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.HtmlBody, "<p>Tekst</p>"));
+
+        // Assert
+        (await act.Should().ThrowAsync<PostgresException>())
+            .Which.ConstraintName.Should().Be("ck_notifications_html_body_until_sent");
     }
 
     [Fact]
@@ -103,6 +166,7 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
         sentByFirstRun.Should().Equal(reachable.Request.Email);
         afterFailure.SentAtUtc.Should().BeNull();
         afterFailure.Body.Should().NotBeNullOrEmpty();
+        afterFailure.HtmlBody.Should().NotBeNullOrEmpty();
         OutboxMessage failed = waiting.Should().ContainSingle().Subject;
         failed.Type.Should().Be(nameof(NotificationCreatedDomainEvent));
         failed.Attempts.Should().Be(1);
@@ -181,10 +245,24 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
             HttpMethod.Post, $"admin/providers/{providerId}/approve", new { version }, await AdminTokenAsync()));
     }
 
+    private static IDomainEvent CreateEvent(string decision, Guid providerId) =>
+        decision switch
+        {
+            nameof(ProviderApprovedDomainEvent) => new ProviderApprovedDomainEvent(providerId, Start),
+            nameof(ProviderChangesRequestedDomainEvent) => new ProviderChangesRequestedDomainEvent(providerId, Reason, Start),
+            nameof(ProviderPendingChangesApprovedDomainEvent) => new ProviderPendingChangesApprovedDomainEvent(providerId, Start),
+            nameof(ProviderPendingChangesReturnedDomainEvent) => new ProviderPendingChangesReturnedDomainEvent(providerId, Reason, Start),
+            nameof(ProviderHiddenDomainEvent) => new ProviderHiddenDomainEvent(providerId, Reason, Start),
+            nameof(ProviderBlockedDomainEvent) => new ProviderBlockedDomainEvent(providerId, Reason, Start),
+            RestoredFromBlocked => new ProviderRestoredDomainEvent(providerId, true, Start),
+            RestoredFromHidden => new ProviderRestoredDomainEvent(providerId, false, Start),
+            _ => throw new ArgumentOutOfRangeException(nameof(decision), decision, "Unknown decision")
+        };
+
     /// <summary>The message an approval writes, which <c>OutboxTests</c> covers.</summary>
     private Task AddApprovalAsync(Guid providerId) => AddMessageAsync(new ProviderApprovedDomainEvent(providerId, Start));
 
-    private async Task AddMessageAsync(Domain.IDomainEvent domainEvent)
+    private async Task AddMessageAsync(IDomainEvent domainEvent)
     {
         DbContext.OutboxMessages.Add(new OutboxMessage
         {

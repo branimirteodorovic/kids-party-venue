@@ -32,29 +32,45 @@ public sealed class EmailNotificationChannelTests : IAsyncLifetime
     [Theory]
     [InlineData("Profil „Čarobna žurka“ je odobren", "Zdravo,\n\npregledali smo profil i odobrili ga: šđčćž ŠĐČĆŽ.\n\nSlavljenik.rs")]
     [InlineData("Профиль «Чаробна журка» одобрен", "Здравствуйте!\n\nМы проверили профиль и одобрили его.\n\nSlavljenik.rs")]
-    public async Task SendAsync_ShouldDeliverPlainTextEmail(string subject, string body)
+    public async Task SendAsync_ShouldDeliverBothVersions(string subject, string body)
     {
         // Arrange
         EmailNotificationChannel channel = CreateChannel(_mailpit.Hostname, _mailpit.GetMappedPublicPort(SmtpPort));
-        var message = new NotificationMessage(Guid.CreateVersion7(), "ana@example.test", subject, body);
+        string html = $"<!DOCTYPE html><html><body><p>{subject}</p></body></html>";
+        var message = new NotificationMessage(Guid.CreateVersion7(), "ana@example.test", subject, body, html);
 
         // Act
         await channel.SendAsync(message, CancellationToken.None);
 
         // Assert
-        using var http = new HttpClient
-        {
-            BaseAddress = new Uri($"http://{_mailpit.Hostname}:{_mailpit.GetMappedPublicPort(HttpPort)}/api/v1/")
-        };
-        MailpitList list = (await http.GetFromJsonAsync<MailpitList>("messages"))!;
-        string id = list.Messages.Should().ContainSingle().Subject.ID;
-        MailpitMessage received = (await http.GetFromJsonAsync<MailpitMessage>($"message/{id}"))!;
+        MailpitMessage received = await GetReceivedAsync();
+        string source = await GetSourceAsync(received.ID);
+        source.Should().Contain("multipart/alternative");
+        source.IndexOf("text/plain", StringComparison.Ordinal).Should().BePositive()
+            .And.BeLessThan(source.IndexOf("text/html", StringComparison.Ordinal));
         received.From.Should().Be(new MailpitAddress("Slavljenik.rs", "no-reply@example.test"));
         received.To.Should().ContainSingle().Which.Address.Should().Be("ana@example.test");
         received.Subject.Should().Be(subject);
         received.Text.ReplaceLineEndings("\n").TrimEnd().Should().Be(body);
-        received.HTML.Should().BeEmpty();
+        received.HTML.Trim().Should().Be(html);
+        received.ReplyTo.Should().ContainSingle().Which.Address.Should().Be("support@example.test");
         received.MessageID.Should().Be($"{message.NotificationId:N}@example.test");
+    }
+
+    [Fact]
+    public async Task SendAsync_ShouldDeliverPlainText_WhenThereIsNoHtml()
+    {
+        // Arrange
+        EmailNotificationChannel channel = CreateChannel(_mailpit.Hostname, _mailpit.GetMappedPublicPort(SmtpPort));
+
+        // Act
+        await channel.SendAsync(
+            new NotificationMessage(Guid.CreateVersion7(), "ana@example.test", "Naslov", "Tekst", null), CancellationToken.None);
+
+        // Assert
+        MailpitMessage received = await GetReceivedAsync();
+        received.Text.TrimEnd().Should().Be("Tekst");
+        received.HTML.Should().BeEmpty();
     }
 
     [Fact]
@@ -62,7 +78,7 @@ public sealed class EmailNotificationChannelTests : IAsyncLifetime
     {
         // Arrange
         EmailNotificationChannel channel = CreateChannel(_mailpit.Hostname, _mailpit.GetMappedPublicPort(SmtpPort));
-        var message = new NotificationMessage(Guid.CreateVersion7(), "ana@refused.test", "Naslov", "Tekst");
+        var message = new NotificationMessage(Guid.CreateVersion7(), "ana@refused.test", "Naslov", "Tekst", null);
 
         // Act
         Func<Task> act = () => channel.SendAsync(message, CancellationToken.None);
@@ -83,10 +99,30 @@ public sealed class EmailNotificationChannelTests : IAsyncLifetime
 
         // Act
         Func<Task> act = () => channel.SendAsync(
-            new NotificationMessage(Guid.CreateVersion7(), "ana@example.test", "Naslov", "Tekst"), CancellationToken.None);
+            new NotificationMessage(Guid.CreateVersion7(), "ana@example.test", "Naslov", "Tekst", null), CancellationToken.None);
 
         // Assert
         await act.Should().ThrowAsync<TimeoutException>().WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    private HttpClient CreateHttpClient() =>
+        new() { BaseAddress = new Uri($"http://{_mailpit.Hostname}:{_mailpit.GetMappedPublicPort(HttpPort)}/api/v1/") };
+
+    /// <summary>The email as it was sent, headers and parts included.</summary>
+    private async Task<string> GetSourceAsync(string id)
+    {
+        using HttpClient http = CreateHttpClient();
+
+        return await http.GetStringAsync($"message/{id}/raw");
+    }
+
+    private async Task<MailpitMessage> GetReceivedAsync()
+    {
+        using HttpClient http = CreateHttpClient();
+        MailpitList list = (await http.GetFromJsonAsync<MailpitList>("messages"))!;
+        string id = list.Messages.Should().ContainSingle().Subject.ID;
+
+        return (await http.GetFromJsonAsync<MailpitMessage>($"message/{id}"))!;
     }
 
     private static EmailNotificationChannel CreateChannel(string host, int port, int timeoutSeconds = 15) =>
@@ -98,6 +134,7 @@ public sealed class EmailNotificationChannelTests : IAsyncLifetime
                 Security = EmailSecurity.None,
                 FromAddress = "no-reply@example.test",
                 FromName = "Slavljenik.rs",
+                SupportAddress = "support@example.test",
                 TimeoutSeconds = timeoutSeconds
             }),
             NullLogger<EmailNotificationChannel>.Instance);
@@ -109,5 +146,5 @@ public sealed class EmailNotificationChannelTests : IAsyncLifetime
     private sealed record MailpitAddress(string Name, string Address);
 
     private sealed record MailpitMessage(
-        string MessageID, MailpitAddress From, List<MailpitAddress> To, string Subject, string Text, string HTML);
+        string ID, string MessageID, MailpitAddress From, List<MailpitAddress> To, List<MailpitAddress> ReplyTo, string Subject, string Text, string HTML);
 }

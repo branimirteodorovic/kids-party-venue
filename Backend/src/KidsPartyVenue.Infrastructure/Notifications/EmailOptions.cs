@@ -17,6 +17,9 @@ public sealed class EmailOptions : IValidatableObject
     [Required, EmailAddress] public string FromAddress { get; init; } = string.Empty;
     public string? FromName { get; init; }
 
+    /// <summary>Gets the replies, because nobody reads the sender's address. Also shown in the emails.</summary>
+    [Required, EmailAddress] public string SupportAddress { get; init; } = string.Empty;
+
     /// <summary>For one email in total, connecting included.</summary>
     [Range(1, 60)] public int TimeoutSeconds { get; init; } = 15;
 

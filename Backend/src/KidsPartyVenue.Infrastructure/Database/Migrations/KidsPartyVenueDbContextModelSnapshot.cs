@@ -1512,6 +1512,10 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("HtmlBody")
+                        .HasColumnType("text")
+                        .HasColumnName("html_body");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(2)
@@ -1547,6 +1551,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.ToTable("notifications", null, t =>
                         {
                             t.HasCheckConstraint("ck_notifications_body_until_sent", "(body IS NULL) = (sent_at_utc IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_notifications_html_body_until_sent", "html_body IS NULL OR sent_at_utc IS NULL");
                         });
                 });
 
