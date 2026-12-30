@@ -14,10 +14,13 @@ public sealed class CleanUpOutboxJobTests(IntegrationTestWebAppFactory factory) 
         // Arrange
         DateTime cutoff = Start.AddDays(-30);
         DateTime longAgo = Start.AddYears(-1);
-        await AddAsync(longAgo, m => m.MarkProcessed(cutoff.AddSeconds(-1)));
+        Guid deleted = await AddAsync(longAgo, m => m.MarkProcessed(cutoff.AddSeconds(-1)));
         Guid recentlyProcessed = await AddAsync(longAgo, m => m.MarkProcessed(cutoff));
         Guid waiting = await AddAsync(longAgo, _ => { });
         Guid failed = await AddAsync(longAgo, m => m.Fail("Broken", longAgo));
+        await AddHandledAsync(deleted, FirstHandlerName);
+        await AddHandledAsync(waiting, FirstHandlerName);
+        await AddHandledAsync(failed, FirstHandlerName);
         using IServiceScope scope = BuildServices().CreateScope();
         CleanUpOutboxJob job = ActivatorUtilities.CreateInstance<CleanUpOutboxJob>(scope.ServiceProvider);
 
@@ -27,6 +30,8 @@ public sealed class CleanUpOutboxJobTests(IntegrationTestWebAppFactory factory) 
         // Assert
         (await DbContext.OutboxMessages.Select(m => m.Id).ToListAsync())
             .Should().BeEquivalentTo([recentlyProcessed, waiting, failed]);
+        (await DbContext.HandledOutboxMessages.Select(h => h.OutboxMessageId).ToListAsync())
+            .Should().BeEquivalentTo([waiting, failed]);
     }
 
     private async Task<Guid> AddAsync(DateTime occurredAtUtc, Action<OutboxMessage> change)

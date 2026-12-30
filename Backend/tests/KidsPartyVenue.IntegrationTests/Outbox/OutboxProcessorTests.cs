@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using KidsPartyVenue.Domain.Cities;
+using KidsPartyVenue.Domain.Geography;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Infrastructure.Database;
 using KidsPartyVenue.Infrastructure.Outbox;
@@ -6,6 +8,7 @@ using KidsPartyVenue.IntegrationTests.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace KidsPartyVenue.IntegrationTests.Outbox;
 
@@ -272,8 +275,318 @@ public sealed class OutboxProcessorTests(IntegrationTestWebAppFactory factory) :
         (await GetMessageAsync(id)).LastError.Should().Be("InvalidOperationException: Name \uFFFD");
     }
 
+    [Fact]
+    public async Task Process_ShouldRunOnlyTheFailedHandler_OnRetry()
+    {
+        // Arrange
+        bool isBroken = true;
+        int failingCalls = 0;
+        OutboxProcessor processor = CreateProcessor(
+            Record,
+            (_, _, _) =>
+            {
+                failingCalls++;
+
+                return isBroken ? throw new InvalidOperationException("Broken") : Task.CompletedTask;
+            });
+        Guid id = await AddMessageAsync("Provera");
+
+        // Act
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+        List<HandledOutboxMessage> afterFailure =
+            await DbContext.HandledOutboxMessages.AsNoTracking().Where(h => h.OutboxMessageId == id).ToListAsync();
+        isBroken = false;
+        UtcNow = Start.AddMinutes(1);
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        afterFailure.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new HandledOutboxMessage { OutboxMessageId = id, Handler = FirstHandlerName, HandledAtUtc = Start });
+        _handled.Should().Equal("Provera");
+        failingCalls.Should().Be(2);
+        (await GetHandledByAsync(id)).Should().Equal(FirstHandlerName, SecondHandlerName);
+        (await GetMessageAsync(id)).ProcessedAtUtc.Should().Be(UtcNow);
+    }
+
+    [Fact]
+    public async Task Process_ShouldRollBackSavedChanges_WhenHandlerThrowsAfterSaving()
+    {
+        // Arrange
+        Guid saved = Guid.CreateVersion7();
+        bool isBroken = true;
+        OutboxProcessor processor = CreateProcessor(async (_, services, _) =>
+        {
+            await SaveMarkerAsync(services, saved);
+            if (isBroken)
+            {
+                throw new InvalidOperationException("Broken");
+            }
+        });
+        Guid id = await AddMessageAsync("Provera");
+
+        // Act
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+        bool savedByFailure = await ExistsAsync(saved);
+        List<string> handledByFailure = await GetHandledByAsync(id);
+        isBroken = false;
+        UtcNow = Start.AddMinutes(1);
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        savedByFailure.Should().BeFalse();
+        handledByFailure.Should().BeEmpty();
+        (await ExistsAsync(saved)).Should().BeTrue();
+        (await GetHandledByAsync(id)).Should().Equal(FirstHandlerName);
+    }
+
+    [Fact]
+    public async Task Process_ShouldRollBackSavedChanges_WhenRecordCannotBeStored()
+    {
+        // Arrange: the swallowed error leaves the transaction broken, so nothing more can be written in it
+        Guid saved = Guid.CreateVersion7();
+        OutboxProcessor processor = CreateProcessor(async (_, services, cancellationToken) =>
+        {
+            await SaveMarkerAsync(services, saved);
+            try
+            {
+                await services.GetRequiredService<KidsPartyVenueDbContext>().Database
+                    .ExecuteSqlAsync($"SELECT 1 / 0", cancellationToken);
+            }
+            catch (PostgresException)
+            {
+            }
+        });
+        Guid id = await AddMessageAsync("Provera");
+
+        // Act
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        (await ExistsAsync(saved)).Should().BeFalse();
+        (await GetHandledByAsync(id)).Should().BeEmpty();
+        OutboxMessage message = await GetMessageAsync(id);
+        message.Attempts.Should().Be(1);
+        message.ProcessedAtUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Process_ShouldNotSaveWhatTheHandlerLeftUnsaved()
+    {
+        // Arrange
+        Guid unsaved = Guid.CreateVersion7();
+        OutboxProcessor processor = CreateProcessor((_, services, _) =>
+        {
+            services.GetRequiredService<KidsPartyVenueDbContext>().OutboxMessages.Add(CreateMarker(unsaved));
+
+            return Task.CompletedTask;
+        });
+        Guid id = await AddMessageAsync("Provera");
+
+        // Act
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        (await ExistsAsync(unsaved)).Should().BeFalse();
+        (await GetHandledByAsync(id)).Should().Equal(FirstHandlerName);
+    }
+
+    [Fact]
+    public async Task Process_ShouldMarkProcessedWithoutRunning_WhenEveryHandlerHasARecord()
+    {
+        // Arrange: what a crash leaves behind when it hits before the outcome is saved
+        OutboxProcessor processor = CreateProcessor(Record, Record);
+        Guid id = await AddMessageAsync("Provera");
+        await AddHandledAsync(id, FirstHandlerName);
+        await AddHandledAsync(id, SecondHandlerName);
+
+        // Act
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        _handled.Should().BeEmpty();
+        (await GetMessageAsync(id)).ProcessedAtUtc.Should().Be(Start);
+    }
+
+    [Fact]
+    public async Task Process_ShouldContinueWithTheSecondHandler_AfterAShutdown()
+    {
+        // Arrange
+        using var shutdown = new CancellationTokenSource();
+        int secondCalls = 0;
+        OutboxProcessor processor = CreateProcessor(
+            Record,
+            async (_, _, cancellationToken) =>
+            {
+                secondCalls++;
+                if (secondCalls == 1)
+                {
+                    await shutdown.CancelAsync();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+            });
+        Guid id = await AddMessageAsync("Provera");
+
+        // Act
+        Func<Task> cancelledRun = () => processor.ProcessDueMessagesAsync(shutdown.Token);
+        await cancelledRun.Should().ThrowAsync<OperationCanceledException>();
+        List<string> handledByCancelledRun = await GetHandledByAsync(id);
+        OutboxMessage afterCancelledRun = await GetMessageAsync(id);
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        handledByCancelledRun.Should().Equal(FirstHandlerName);
+        afterCancelledRun.Attempts.Should().Be(0);
+        afterCancelledRun.ProcessedAtUtc.Should().BeNull();
+        _handled.Should().Equal("Provera");
+        secondCalls.Should().Be(2);
+        (await GetMessageAsync(id)).ProcessedAtUtc.Should().Be(Start);
+    }
+
+    [Fact]
+    public async Task Process_ShouldKeepTheRecord_WhenShutdownComesAsTheHandlerFinishes()
+    {
+        // Arrange
+        using var shutdown = new CancellationTokenSource();
+        OutboxProcessor processor = CreateProcessor((_, _, _) => shutdown.CancelAsync());
+        Guid id = await AddMessageAsync("Provera");
+
+        // Act: the run may still throw when it looks for the next message
+        try
+        {
+            await processor.ProcessDueMessagesAsync(shutdown.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        // Assert
+        (await GetHandledByAsync(id)).Should().Equal(FirstHandlerName);
+        (await GetMessageAsync(id)).ProcessedAtUtc.Should().Be(Start);
+    }
+
+    [Fact]
+    public async Task Process_ShouldRunOnlyHandlersWithoutARecord_WhenRequeuedByHand()
+    {
+        // Arrange
+        bool isBroken = true;
+        int failingCalls = 0;
+        OutboxProcessor processor = CreateProcessor(
+            Record,
+            (_, _, _) =>
+            {
+                failingCalls++;
+
+                return isBroken ? throw new InvalidOperationException("Broken") : Task.CompletedTask;
+            });
+        Guid id = await AddMessageAsync("Provera");
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            await processor.ProcessDueMessagesAsync(CancellationToken.None);
+            UtcNow = UtcNow.AddDays(1);
+        }
+
+        DateTime? failedAtUtc = (await GetMessageAsync(id)).FailedAtUtc;
+        isBroken = false;
+
+        // Act: the statement documented in Backend/CLAUDE.md
+        await DbContext.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE outbox_messages
+            SET failed_at_utc = NULL, attempts = 0, next_attempt_at_utc = NULL
+            WHERE id = {id} AND failed_at_utc IS NOT NULL
+            """);
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        failedAtUtc.Should().NotBeNull();
+        _handled.Should().Equal("Provera");
+        failingCalls.Should().Be(7);
+        (await GetMessageAsync(id)).ProcessedAtUtc.Should().Be(UtcNow);
+    }
+
+    [Fact]
+    public async Task Process_ShouldHandleEachMessage_WhenEventsAreIdentical()
+    {
+        // Arrange
+        OutboxProcessor processor = CreateProcessor(Record);
+        var domainEvent = new ProviderBlockedDomainEvent(Guid.CreateVersion7(), "Provera", Start);
+        for (int i = 0; i < 2; i++)
+        {
+            await AddMessageAsync(CreateMessage(
+                DomainEventSerializer.GetTypeName(domainEvent), DomainEventSerializer.Serialize(domainEvent), Start));
+        }
+
+        // Act
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        _handled.Should().Equal("Provera", "Provera");
+    }
+
+    [Fact]
+    public async Task Process_ShouldStoreTheHandlersOwnEventsOnce_WhenItIsRetried()
+    {
+        // Arrange: the handler blocks a new provider, which raises an event, and fails after saving the first time
+        City city = await DbContext.Cities.SingleAsync(c => c.Slug == "beograd");
+        Provider? provider = null;
+        bool isBroken = true;
+        OutboxProcessor processor = CreateProcessor(async (domainEvent, services, cancellationToken) =>
+        {
+            if (domainEvent.Reason != "start")
+            {
+                return;
+            }
+
+            provider = Provider.Create(
+                $"provider-{Guid.CreateVersion7():N}", Faker.Company.CompanyName(), ProviderCategory.Venue, null,
+                Faker.Address.StreetAddress(), city.Id, null, cityHasDistricts: false,
+                GeoCoordinate.Create(44.8125, 20.4612).Value, null, isClaimed: false, Start).Value;
+            provider.Block("raised", Start).IsSuccess.Should().BeTrue();
+            KidsPartyVenueDbContext context = services.GetRequiredService<KidsPartyVenueDbContext>();
+            context.Providers.Add(provider);
+            await context.SaveChangesAsync(cancellationToken);
+            if (isBroken)
+            {
+                throw new InvalidOperationException("Broken");
+            }
+        });
+        Guid id = await AddMessageAsync("start");
+
+        // Act
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+        int messagesAfterFailure = await DbContext.OutboxMessages.CountAsync();
+        isBroken = false;
+        UtcNow = Start.AddMinutes(1);
+        await processor.ProcessDueMessagesAsync(CancellationToken.None);
+
+        // Assert
+        messagesAfterFailure.Should().Be(1);
+        OutboxMessage raised = await DbContext.OutboxMessages.AsNoTracking().SingleAsync(m => m.Id != id);
+        DomainEventSerializer.Deserialize(raised.Type, raised.Content)
+            .Should().Be(new ProviderBlockedDomainEvent(provider!.Id, "raised", Start));
+        (await DbContext.Providers.AnyAsync(p => p.Id == provider.Id)).Should().BeTrue();
+    }
+
     private OutboxProcessor CreateProcessor(params TestHandler[] handlers) =>
         BuildServices(handlers).GetRequiredService<OutboxProcessor>();
+
+    /// <summary>A row a handler can write; it counts as failed, so the processor leaves it alone.</summary>
+    private static OutboxMessage CreateMarker(Guid id)
+    {
+        var marker = new OutboxMessage { Id = id, Type = "Marker", OccurredAtUtc = Start };
+        marker.Fail("Marker", Start);
+
+        return marker;
+    }
+
+    private static async Task SaveMarkerAsync(IServiceProvider services, Guid id)
+    {
+        KidsPartyVenueDbContext context = services.GetRequiredService<KidsPartyVenueDbContext>();
+        context.OutboxMessages.Add(CreateMarker(id));
+        await context.SaveChangesAsync();
+    }
+
+    private async Task<bool> ExistsAsync(Guid id) => await DbContext.OutboxMessages.AnyAsync(m => m.Id == id);
 
     private Task Record(ProviderBlockedDomainEvent domainEvent, IServiceProvider services, CancellationToken cancellationToken) =>
         Add(_handled, domainEvent.Reason);

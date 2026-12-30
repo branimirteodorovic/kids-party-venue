@@ -55,6 +55,8 @@ docker compose logs -f kidspartyvenue.api
   WHERE id = '<message id>' AND failed_at_utc IS NOT NULL;
   ```
 
+  Handlers that already succeeded for it are recorded in `handled_outbox_messages` and are skipped. To run one again, delete its row there first.
+
 - Migrations: use the `backend-db-migration` skill. Never hand-edit files in `Database/Migrations` (a hook blocks this).
 - New plan step: use the `backend-write-spec` skill first and don't write code until the spec in `docs/specs/` is approved.
 - New use case: use the `backend-add-vertical-slice` skill. Before committing, run the `backend-arch-reviewer` agent.

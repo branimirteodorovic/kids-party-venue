@@ -47,6 +47,23 @@ public sealed class OutboxRegistrationTests(IntegrationTestWebAppFactory factory
         descriptor.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
 
+    [Fact]
+    public void EventHandlers_ShouldHaveUniqueNamesPerEvent()
+    {
+        // Act: the processor records handled messages under the class name
+        IEnumerable<string> duplicates = typeof(ApplicationConfiguration).Assembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .SelectMany(type => type.GetInterfaces()
+                .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>))
+                .Select(i => (Event: i.GetGenericArguments()[0], type.Name)))
+            .GroupBy(handler => handler)
+            .Where(group => group.Count() > 1)
+            .Select(group => $"{group.Key.Event.Name}: {group.Key.Name}");
+
+        // Assert
+        duplicates.Should().BeEmpty();
+    }
+
     private sealed class ScannedHandler : IDomainEventHandler<ProviderApprovedDomainEvent>
     {
         public Task Handle(ProviderApprovedDomainEvent domainEvent, CancellationToken cancellationToken) => Task.CompletedTask;

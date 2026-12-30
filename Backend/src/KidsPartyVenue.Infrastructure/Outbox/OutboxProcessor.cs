@@ -12,7 +12,7 @@ namespace KidsPartyVenue.Infrastructure.Outbox;
 
 /// <summary>
 /// Passes waiting outbox messages to the handlers of their event. A message's row stays locked while its handlers run, so
-/// parallel runs skip it and a crash releases it.
+/// parallel runs skip it and a crash releases it. A handler that succeeded isn't run again when the message is retried.
 /// </summary>
 internal sealed class OutboxProcessor(
     IServiceScopeFactory scopeFactory,
@@ -46,7 +46,7 @@ internal sealed class OutboxProcessor(
             return false;
         }
 
-        await HandleAsync(message, cancellationToken);
+        await HandleAsync(context, message, cancellationToken);
 
         // The handlers are done, so a shutdown now shouldn't lose the result and run them again
         await context.SaveChangesAsync(CancellationToken.None);
@@ -59,7 +59,8 @@ internal sealed class OutboxProcessor(
     {
         DateTime utcNow = dateTimeProvider.UtcNow;
 
-        // FromSql sends the interpolated value as a parameter
+        // FromSql sends the interpolated value as a parameter. The lock is NO KEY because a plain FOR UPDATE would block the
+        // foreign key check when a handler's record is inserted on another connection.
         List<OutboxMessage> messages = await context.OutboxMessages
             .FromSql($"""
                 SELECT *
@@ -69,7 +70,7 @@ internal sealed class OutboxProcessor(
                   AND (next_attempt_at_utc IS NULL OR next_attempt_at_utc <= {utcNow})
                 ORDER BY occurred_at_utc, id
                 LIMIT 1
-                FOR UPDATE SKIP LOCKED
+                FOR NO KEY UPDATE SKIP LOCKED
                 """)
             .ToListAsync(cancellationToken);
 
@@ -77,7 +78,8 @@ internal sealed class OutboxProcessor(
     }
 
     /// <summary>Runs the message's handlers and records the outcome on it.</summary>
-    private async Task HandleAsync(OutboxMessage message, CancellationToken cancellationToken)
+    private async Task HandleAsync(
+        KidsPartyVenueDbContext context, OutboxMessage message, CancellationToken cancellationToken)
     {
         IDomainEvent domainEvent;
         try
@@ -93,9 +95,14 @@ internal sealed class OutboxProcessor(
             return;
         }
 
+        HashSet<string> alreadyHandledBy = await context.HandledOutboxMessages
+            .Where(h => h.OutboxMessageId == message.Id)
+            .Select(h => h.Handler)
+            .ToHashSetAsync(cancellationToken);
+
         List<Exception> exceptions = await (Task<List<Exception>>)DispatchMethod
             .MakeGenericMethod(domainEvent.GetType())
-            .Invoke(this, [domainEvent, cancellationToken])!;
+            .Invoke(this, [message.Id, domainEvent, alreadyHandledBy, cancellationToken])!;
 
         if (exceptions.Count == 0)
         {
@@ -120,8 +127,9 @@ internal sealed class OutboxProcessor(
         }
     }
 
-    /// <summary>Runs every handler, each in its own scope, and returns what they threw.</summary>
-    private async Task<List<Exception>> DispatchAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken)
+    /// <summary>Runs every handler that hasn't succeeded yet, each in its own scope, and returns what they threw.</summary>
+    private async Task<List<Exception>> DispatchAsync<TEvent>(
+        Guid messageId, TEvent domainEvent, HashSet<string> alreadyHandledBy, CancellationToken cancellationToken)
         where TEvent : IDomainEvent
     {
         List<Exception> exceptions = [];
@@ -136,9 +144,9 @@ internal sealed class OutboxProcessor(
                     scope.ServiceProvider.GetServices<IDomainEventHandler<TEvent>>().ToArray();
                 handlerCount = handlers.Length;
 
-                if (i < handlerCount)
+                if (i < handlerCount && !alreadyHandledBy.Contains(handlers[i].GetType().Name))
                 {
-                    await handlers[i].Handle(domainEvent, cancellationToken);
+                    await RunHandlerAsync(scope.ServiceProvider, handlers[i], messageId, domainEvent, cancellationToken);
                 }
             }
             // During a shutdown nothing is recorded, and the message is simply taken again later
@@ -149,6 +157,31 @@ internal sealed class OutboxProcessor(
         }
 
         return exceptions;
+    }
+
+    /// <summary>Runs the handler and records its success in one transaction, so its changes and the record go together.</summary>
+    private async Task RunHandlerAsync<TEvent>(
+        IServiceProvider services,
+        IDomainEventHandler<TEvent> handler,
+        Guid messageId,
+        TEvent domainEvent,
+        CancellationToken cancellationToken)
+        where TEvent : IDomainEvent
+    {
+        KidsPartyVenueDbContext context = services.GetRequiredService<KidsPartyVenueDbContext>();
+        await using IDbContextTransaction transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        await handler.Handle(domainEvent, cancellationToken);
+
+        // Not SaveChanges, which would also save what the handler left unsaved. No cancellation from here on: the handler is
+        // done, so a shutdown now shouldn't run it again.
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO handled_outbox_messages (outbox_message_id, handler, handled_at_utc)
+            VALUES ({messageId}, {handler.GetType().Name}, {dateTimeProvider.UtcNow})
+            """,
+            CancellationToken.None);
+        await transaction.CommitAsync(CancellationToken.None);
     }
 
     /// <summary>Types and messages only; the log has the stack trace.</summary>

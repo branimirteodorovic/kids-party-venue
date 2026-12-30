@@ -33,6 +33,8 @@ public class KidsPartyVenueDbContext(DbContextOptions<KidsPartyVenueDbContext> o
 
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
 
+    public DbSet<HandledOutboxMessage> HandledOutboxMessages { get; set; }
+
     /// <summary>
     /// The save handlers call. A row that changed after it was loaded becomes <see cref="ConcurrencyConflictException"/>,
     /// so Application never sees EF types; code here that saves the context directly still gets EF's exception.

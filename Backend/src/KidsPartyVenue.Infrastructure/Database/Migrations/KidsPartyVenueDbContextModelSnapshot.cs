@@ -2290,6 +2290,27 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.ToTable("users", "identity");
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Infrastructure.Outbox.HandledOutboxMessage", b =>
+                {
+                    b.Property<Guid>("OutboxMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("outbox_message_id");
+
+                    b.Property<string>("Handler")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("handler");
+
+                    b.Property<DateTime>("HandledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handled_at_utc");
+
+                    b.HasKey("OutboxMessageId", "Handler")
+                        .HasName("pk_handled_outbox_messages");
+
+                    b.ToTable("handled_outbox_messages", (string)null);
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Infrastructure.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4318,6 +4339,16 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Infrastructure.Outbox.HandledOutboxMessage", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Infrastructure.Outbox.OutboxMessage", null)
+                        .WithMany()
+                        .HasForeignKey("OutboxMessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_handled_outbox_messages_outbox_messages_outbox_message_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

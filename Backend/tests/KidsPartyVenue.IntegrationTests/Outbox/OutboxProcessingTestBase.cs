@@ -16,6 +16,9 @@ public abstract class OutboxProcessingTestBase(IntegrationTestWebAppFactory fact
 {
     protected static readonly DateTime Start = new(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc);
 
+    protected const string FirstHandlerName = nameof(FirstHandler);
+    protected const string SecondHandlerName = nameof(SecondHandler);
+
     private readonly IntegrationTestWebAppFactory _factory = factory;
     private readonly TestClock _clock = new() { UtcNow = Start };
     private ServiceProvider? _services;
@@ -36,7 +39,10 @@ public abstract class OutboxProcessingTestBase(IntegrationTestWebAppFactory fact
         }
     }
 
-    /// <summary>The real infrastructure on the test database, with these handlers for <see cref="ProviderBlockedDomainEvent"/>.</summary>
+    /// <summary>
+    /// The real infrastructure on the test database, with up to two handlers for <see cref="ProviderBlockedDomainEvent"/>.
+    /// They get a class each, because a handled message is recorded under the class name.
+    /// </summary>
     protected IServiceProvider BuildServices(params TestHandler[] handlers)
     {
         IConfiguration configuration = _factory.Services.GetRequiredService<IConfiguration>();
@@ -46,10 +52,15 @@ public abstract class OutboxProcessingTestBase(IntegrationTestWebAppFactory fact
         services.AddSingleton<IDateTimeProvider>(_clock);
         services.AddInfrastructure(configuration, configuration.GetConnectionString("Database")!);
 
-        foreach (TestHandler handler in handlers)
+        handlers.Length.Should().BeLessThanOrEqualTo(2, "there are two handler classes");
+        if (handlers.Length > 0)
         {
-            services.AddScoped<IDomainEventHandler<ProviderBlockedDomainEvent>>(
-                provider => new DelegateHandler(provider, handler));
+            services.AddScoped<IDomainEventHandler<ProviderBlockedDomainEvent>>(provider => new FirstHandler(provider, handlers[0]));
+        }
+
+        if (handlers.Length > 1)
+        {
+            services.AddScoped<IDomainEventHandler<ProviderBlockedDomainEvent>>(provider => new SecondHandler(provider, handlers[1]));
         }
 
         _services.Should().BeNull("a test builds its services once");
@@ -87,15 +98,35 @@ public abstract class OutboxProcessingTestBase(IntegrationTestWebAppFactory fact
     protected async Task<OutboxMessage> GetMessageAsync(Guid id) =>
         await DbContext.OutboxMessages.AsNoTracking().SingleAsync(m => m.Id == id);
 
+    protected async Task<List<string>> GetHandledByAsync(Guid messageId) =>
+        await DbContext.HandledOutboxMessages
+            .Where(h => h.OutboxMessageId == messageId)
+            .OrderBy(h => h.Handler)
+            .Select(h => h.Handler)
+            .ToListAsync();
+
+    /// <summary>Records, as the processor would, that a handler succeeded for a message.</summary>
+    protected async Task AddHandledAsync(Guid messageId, string handler)
+    {
+        DbContext.HandledOutboxMessages.Add(
+            new HandledOutboxMessage { OutboxMessageId = messageId, Handler = handler, HandledAtUtc = Start });
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+    }
+
     protected delegate Task TestHandler(
         ProviderBlockedDomainEvent domainEvent, IServiceProvider services, CancellationToken cancellationToken);
 
-    private sealed class DelegateHandler(IServiceProvider services, TestHandler handler)
+    private abstract class DelegateHandler(IServiceProvider services, TestHandler handler)
         : IDomainEventHandler<ProviderBlockedDomainEvent>
     {
         public Task Handle(ProviderBlockedDomainEvent domainEvent, CancellationToken cancellationToken) =>
             handler(domainEvent, services, cancellationToken);
     }
+
+    private sealed class FirstHandler(IServiceProvider services, TestHandler handler) : DelegateHandler(services, handler);
+
+    private sealed class SecondHandler(IServiceProvider services, TestHandler handler) : DelegateHandler(services, handler);
 
     private sealed class TestClock : IDateTimeProvider
     {
