@@ -1,4 +1,4 @@
-﻿using KidsPartyVenue.Application.Notifications.EmailConfirmation;
+﻿using KidsPartyVenue.Application.Notifications;
 using KidsPartyVenue.Infrastructure.Database;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -28,7 +28,7 @@ internal static class IdentityExtensions
 
         services.AddDataProtection();
         services.Configure<DataProtectionTokenProviderOptions>(options =>
-            options.TokenLifespan = TimeSpan.FromHours(EmailConfirmationRules.LinkLifetimeHours));
+            options.TokenLifespan = TimeSpan.FromHours(AccountEmailRules.LinkLifetimeHours));
 
         return services;
     }

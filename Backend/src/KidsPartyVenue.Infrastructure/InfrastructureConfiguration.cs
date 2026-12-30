@@ -51,10 +51,10 @@ public static class InfrastructureConfiguration
         services.TryAddSingleton<IDateTimeProvider, DateTimeProvider>();
 
         // One data source (connection pool) shared by Dapper, EF Core and the health check
-        NpgsqlDataSource npgsqlDataSource = new NpgsqlDataSourceBuilder(databaseConnectionString)
+        // Created by the container, which then closes the connections when the host stops
+        services.TryAddSingleton(_ => new NpgsqlDataSourceBuilder(databaseConnectionString)
             .UseNetTopologySuite()
-            .Build();
-        services.TryAddSingleton(npgsqlDataSource);
+            .Build());
         services.TryAddScoped<IDbConnectionFactory, DbConnectionFactory>();
 
         // Scoped like the context, so each request's interceptors see only their own pending rows
@@ -63,7 +63,7 @@ public static class InfrastructureConfiguration
         services.AddDbContext<KidsPartyVenueDbContext>((serviceProvider, options) =>
             options
                 .UseNpgsql(
-                    npgsqlDataSource,
+                    serviceProvider.GetRequiredService<NpgsqlDataSource>(),
                     npgsqlOptions => npgsqlOptions.UseNetTopologySuite())
                 .UseSnakeCaseNamingConvention()
                 .AddInterceptors(

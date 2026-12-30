@@ -6,6 +6,7 @@ using KidsPartyVenue.Infrastructure.Authentication;
 using KidsPartyVenue.Infrastructure.Database;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Buffers.Text;
@@ -83,23 +84,22 @@ internal sealed class IdentityService(
         return Result.Success();
     }
 
-    public async Task<Result<EmailConfirmationToken>> CreateEmailConfirmationTokenAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<EmailedToken>> CreateEmailConfirmationTokenAsync(Guid userId, CancellationToken cancellationToken)
     {
         User? user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null)
         {
-            return Result.Failure<EmailConfirmationToken>(UserErrors.NotFound);
+            return Result.Failure<EmailedToken>(UserErrors.NotFound);
         }
 
         if (user.EmailConfirmed)
         {
-            return Result.Failure<EmailConfirmationToken>(UserErrors.EmailAlreadyConfirmed);
+            return Result.Failure<EmailedToken>(UserErrors.EmailAlreadyConfirmed);
         }
 
         string token = await userManager.GenerateEmailConfirmationTokenAsync(user);
 
-        // Identity's token is Base64, whose + and / are easily damaged in a link
-        return new EmailConfirmationToken(user.Email!, Base64Url.EncodeToString(Convert.FromBase64String(token)));
+        return new EmailedToken(user.Email!, ToLinkToken(token));
     }
 
     public async Task<Result> ConfirmEmailAsync(Guid userId, string token, CancellationToken cancellationToken)
@@ -110,7 +110,7 @@ internal sealed class IdentityService(
             return Result.Failure(UserErrors.InvalidConfirmationToken);
         }
 
-        IdentityResult result = await userManager.ConfirmEmailAsync(user, Convert.ToBase64String(Base64Url.DecodeFromChars(token)));
+        IdentityResult result = await userManager.ConfirmEmailAsync(user, FromLinkToken(token));
         if (result.Succeeded)
         {
             return Result.Success();
@@ -121,6 +121,64 @@ internal sealed class IdentityService(
             && await dbContext.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.EmailConfirmed, cancellationToken);
 
         return confirmedMeanwhile ? Result.Success() : Result.Failure(UserErrors.InvalidConfirmationToken);
+    }
+
+    public async Task<Guid?> FindUserIdAsync(string email, CancellationToken cancellationToken)
+    {
+        User? user = await userManager.FindByEmailAsync(email.Trim());
+
+        return user?.Id;
+    }
+
+    public async Task<Result<EmailedToken>> CreatePasswordResetTokenAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        User? user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return Result.Failure<EmailedToken>(UserErrors.NotFound);
+        }
+
+        string token = await userManager.GeneratePasswordResetTokenAsync(user);
+
+        return new EmailedToken(user.Email!, ToLinkToken(token));
+    }
+
+    public async Task<Result> ResetPasswordAsync(Guid userId, string token, string password, CancellationToken cancellationToken)
+    {
+        if (!Base64Url.IsValid(token))
+        {
+            return Result.Failure(UserErrors.InvalidPasswordResetToken);
+        }
+
+        // Waits for logins and refreshes that are saving a session, so the sessions revoked below include theirs
+        List<User> users = await dbContext.Users
+            .FromSql($"SELECT * FROM identity.users WHERE id = {userId} FOR NO KEY UPDATE")
+            .ToListAsync(cancellationToken);
+        User? user = users.SingleOrDefault();
+        if (user is null)
+        {
+            return Result.Failure(UserErrors.InvalidPasswordResetToken);
+        }
+
+        // Saved together with the password, and only if the token and the password are valid
+        user.EmailConfirmed = true;
+        user.LockoutEnd = null;
+        user.AccessFailedCount = 0;
+
+        IdentityResult result = await userManager.ResetPasswordAsync(user, FromLinkToken(token), password);
+        if (!result.Succeeded)
+        {
+            return Result.Failure(result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken))
+                ? UserErrors.InvalidPasswordResetToken
+                : ToValidationError(result.Errors));
+        }
+
+        DateTime nowUtc = dateTimeProvider.UtcNow;
+        await dbContext.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, nowUtc), cancellationToken);
+
+        return Result.Success();
     }
 
     public async Task<Result<AuthTokens>> LoginAsync(string email, string password, CancellationToken cancellationToken)
@@ -146,7 +204,10 @@ internal sealed class IdentityService(
         (string rawToken, RefreshToken refreshToken) = CreateRefreshToken(user.Id, Guid.CreateVersion7(), dateTimeProvider.UtcNow);
 
         dbContext.RefreshTokens.Add(refreshToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        if (!await TrySaveSessionAsync(user, cancellationToken))
+        {
+            return Result.Failure<AuthTokens>(UserErrors.InvalidCredentials);
+        }
 
         return Result.Success(new AuthTokens(accessToken, accessTokenExpiresAtUtc, rawToken, refreshToken.ExpiresAtUtc));
     }
@@ -213,18 +274,43 @@ internal sealed class IdentityService(
 
         try
         {
-            await dbContext.SaveChangesAsync(cancellationToken);
+            if (!await TrySaveSessionAsync(user, cancellationToken))
+            {
+                return Result.Failure<AuthTokens>(UserErrors.InvalidRefreshToken);
+            }
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            // Another request rotated the same token at the same moment
-            logger.LogWarning(ex, "Refresh token {TokenId} was rotated concurrently", current.Id);
+            // Another request rotated the same token at the same moment, or a password reset revoked it before the user was read
+            logger.LogWarning(ex, "Refresh token {TokenId} was rotated or revoked concurrently", current.Id);
             return Result.Failure<AuthTokens>(UserErrors.InvalidRefreshToken);
         }
 
         (string accessToken, DateTime accessTokenExpiresAtUtc) = tokenProvider.CreateAccessToken(user);
 
         return Result.Success(new AuthTokens(accessToken, accessTokenExpiresAtUtc, rawToken, next.ExpiresAtUtc));
+    }
+
+    /// <summary>
+    /// Saves the refresh token that was added. Returns false, saving nothing, when the password was reset after the user was
+    /// read: the lock makes a reset and a new session wait for each other. A reset that finished before the user was read has
+    /// changed the row of the token being refreshed, so that save throws <see cref="DbUpdateConcurrencyException"/>.
+    /// </summary>
+    private async Task<bool> TrySaveSessionAsync(User user, CancellationToken cancellationToken)
+    {
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        List<string?> securityStamps = await dbContext.Database
+            .SqlQuery<string?>($"SELECT security_stamp FROM identity.users WHERE id = {user.Id} FOR SHARE")
+            .ToListAsync(cancellationToken);
+        if (securityStamps.SingleOrDefault() != user.SecurityStamp)
+        {
+            return false;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return true;
     }
 
     private static Error MapCreateUserErrors(IEnumerable<IdentityError> identityErrors)
@@ -237,8 +323,16 @@ internal sealed class IdentityService(
             return UserErrors.EmailTaken;
         }
 
-        return new ValidationError([.. errors.Select(e => Error.Problem($"Users.{e.Code}", e.Description))]);
+        return ToValidationError(errors);
     }
+
+    private static ValidationError ToValidationError(IEnumerable<IdentityError> errors) =>
+        new([.. errors.Select(e => Error.Problem($"Users.{e.Code}", e.Description))]);
+
+    // Identity's tokens are Base64, whose + and / are easily damaged in a link
+    private static string ToLinkToken(string token) => Base64Url.EncodeToString(Convert.FromBase64String(token));
+
+    private static string FromLinkToken(string token) => Convert.ToBase64String(Base64Url.DecodeFromChars(token));
 
     private Task<int> RevokeFamilyAsync(Guid familyId, DateTime nowUtc, CancellationToken cancellationToken) =>
         dbContext.RefreshTokens

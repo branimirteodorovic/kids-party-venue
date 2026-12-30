@@ -43,7 +43,7 @@ public sealed partial class EmailConfirmationTests(IntegrationTestWebAppFactory 
     public async Task Register_ShouldCreateNoAccount_WhenTheEmailCannotBeStored()
     {
         // Arrange
-        WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
+        await using WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
                 services.AddScoped<INotificationRepository, ThrowingNotificationRepository>()));
         using HttpClient client = CreateClient(failingFactory);
@@ -125,7 +125,7 @@ public sealed partial class EmailConfirmationTests(IntegrationTestWebAppFactory 
     public async Task Confirm_ShouldFail_WhenTokenHasExpired()
     {
         // Arrange: a lifetime that is over as soon as the token exists
-        WebApplicationFactory<Program> expiringFactory = _factory.WithWebHostBuilder(builder =>
+        await using WebApplicationFactory<Program> expiringFactory = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
                 services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromMinutes(-1))));
         using HttpClient client = CreateClient(expiringFactory);
@@ -254,7 +254,7 @@ public sealed partial class EmailConfirmationTests(IntegrationTestWebAppFactory 
         LoggedInUser user = await HttpClient.RegisterAndLoginAsync(Faker);
         string token = await GetTokenAsync(user.UserId);
         var channel = new RecordingChannel();
-        WebApplicationFactory<Program> sendingFactory = _factory.WithWebHostBuilder(builder =>
+        await using WebApplicationFactory<Program> sendingFactory = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<INotificationChannel>();

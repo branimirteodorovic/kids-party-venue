@@ -108,7 +108,7 @@ public sealed class RegisterProviderTests(IntegrationTestWebAppFactory factory) 
     public async Task RegisterProvider_ShouldSaveNothing_WhenProviderInsertFails()
     {
         // Arrange: the role is saved before the provider, inside the same transaction
-        WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
+        await using WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
                 services.AddScoped<IProviderRepository, ThrowingProviderRepository>()));
         using HttpClient client = failingFactory.CreateClient(new WebApplicationFactoryClientOptions

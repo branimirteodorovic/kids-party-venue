@@ -75,7 +75,7 @@ public sealed class RegisterTests(IntegrationTestWebAppFactory factory) : BaseIn
     public async Task Register_ShouldCreateNoRecords_WhenProfileInsertFails()
     {
         // Arrange: the Identity user and its role are saved before the profile, inside the same transaction
-        WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
+        await using WebApplicationFactory<Program> failingFactory = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
                 services.AddScoped<IUserProfileRepository, ThrowingUserProfileRepository>()));
         using HttpClient client = failingFactory.CreateClient(new WebApplicationFactoryClientOptions

@@ -2,6 +2,7 @@ using KidsPartyVenue.Application.Abstractions.Authentication;
 using KidsPartyVenue.Application.Abstractions.Data;
 using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Messaging;
+using KidsPartyVenue.Application.Notifications;
 using KidsPartyVenue.Application.Notifications.EmailConfirmation;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Notifications;
@@ -37,8 +38,7 @@ internal sealed class ResendConfirmationEmailCommandHandler(
         DateTime utcNow = dateTimeProvider.UtcNow;
         IReadOnlyList<DateTime> sentToday = await notificationRepository.GetCreationTimesAsync(
             profile.Id, NotificationType.EmailConfirmation, utcNow.AddDays(-1), cancellationToken);
-        if (sentToday.Count >= EmailConfirmationRules.MaxEmailsPerDay
-            || sentToday.Any(createdAtUtc => createdAtUtc > utcNow - EmailConfirmationRules.MinInterval))
+        if (AccountEmailRules.IsLimitReached(sentToday, utcNow))
         {
             // The new email was only added, never saved
             return Result.Failure(UserErrors.ConfirmationEmailLimit);

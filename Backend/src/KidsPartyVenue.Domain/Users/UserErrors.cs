@@ -10,6 +10,7 @@ public static class UserErrors
     public static readonly Error NotFound = Error.NotFound("Users.NotFound", "User is not found");
     public static readonly Error IdentityIdMalformed = Error.Validation("Users.IdentityIdMalformed", "IdentityId is malformed");
     public static readonly Error InvalidConfirmationToken = Error.Validation("Users.InvalidConfirmationToken", "The confirmation link is invalid or has expired");
+    public static readonly Error InvalidPasswordResetToken = Error.Validation("Users.InvalidPasswordResetToken", "The password reset link is invalid, was already used or has expired");
     public static readonly Error EmailAlreadyConfirmed = Error.Conflict("Users.EmailAlreadyConfirmed", "The email is already confirmed");
     public static readonly Error ConfirmationEmailLimit = Error.Conflict("Users.ConfirmationEmailLimit", "A confirmation email was sent recently or too many times today; try again later");
     public static readonly Error FullNameRequired = Error.Validation("Users.FullNameRequired", "Full name is required");

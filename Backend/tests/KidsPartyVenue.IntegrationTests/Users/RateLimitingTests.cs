@@ -17,12 +17,14 @@ public sealed class RateLimitingTests(IntegrationTestWebAppFactory factory) : Ba
     [InlineData("auth/register")]
     [InlineData("auth/login")]
     [InlineData("auth/refresh")]
+    [InlineData("auth/forgot-password")]
+    [InlineData("auth/reset-password")]
     public async Task Auth_ShouldReturn429_WhenRateLimitExceeded(string path)
     {
         // Arrange
         const int permitLimit = 3;
 
-        WebApplicationFactory<Program> limitedFactory = _factory.WithWebHostBuilder(builder =>
+        await using WebApplicationFactory<Program> limitedFactory = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
                 services.PostConfigure<AuthRateLimitOptions>(options => options.PermitLimit = permitLimit)));
         using HttpClient client = limitedFactory.CreateClient(new WebApplicationFactoryClientOptions
@@ -47,6 +49,8 @@ public sealed class RateLimitingTests(IntegrationTestWebAppFactory factory) : Ba
     {
         "auth/register" => UserRequests.NewRegisterRequest(Faker),
         "auth/login" => new LoginRequest(UserRequests.NewEmail(), "password1"),
+        "auth/forgot-password" => new { email = UserRequests.NewEmail() },
+        "auth/reset-password" => new { userId = Guid.CreateVersion7(), token = "token", password = "password1" },
         _ => new { }
     };
 }

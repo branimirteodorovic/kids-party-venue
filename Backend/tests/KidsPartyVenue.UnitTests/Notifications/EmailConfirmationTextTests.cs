@@ -16,7 +16,7 @@ public sealed class EmailConfirmationTextTests
 
         // Assert
         texts.Should().AllSatisfy(text =>
-            text.Paragraphs.Should().HaveCount(3).And.ContainSingle(p => p.Contains($" {EmailConfirmationRules.LinkLifetimeHours} ")));
+            text.Paragraphs.Should().HaveCount(3).And.ContainSingle(p => p.Contains($" {AccountEmailRules.LinkLifetimeHours} ")));
         texts.Select(text => text.Subject).Should().OnlyHaveUniqueItems();
         texts.SelectMany(text => text.Paragraphs).Should().OnlyHaveUniqueItems();
         labels.Should().OnlyHaveUniqueItems();

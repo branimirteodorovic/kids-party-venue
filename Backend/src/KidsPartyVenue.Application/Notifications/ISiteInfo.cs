@@ -13,4 +13,7 @@ public interface ISiteInfo
 
     /// <summary>The page that confirms an email address with the token in its URL.</summary>
     string GetEmailConfirmationUrl(Language language, Guid userId, string token);
+
+    /// <summary>The page that sets a new password with the token in its URL.</summary>
+    string GetPasswordResetUrl(Language language, Guid userId, string token);
 }

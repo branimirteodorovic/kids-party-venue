@@ -14,13 +14,13 @@ internal sealed class EmailConfirmationNotifier(
 {
     public async Task<Result> AddAsync(Guid userId, Language language, CancellationToken cancellationToken)
     {
-        Result<EmailConfirmationToken> tokenResult = await identityService.CreateEmailConfirmationTokenAsync(userId, cancellationToken);
+        Result<EmailedToken> tokenResult = await identityService.CreateEmailConfirmationTokenAsync(userId, cancellationToken);
         if (tokenResult.IsFailure)
         {
             return Result.Failure(tokenResult.Error);
         }
 
-        EmailConfirmationToken token = tokenResult.Value;
+        EmailedToken token = tokenResult.Value;
         NotificationText text = EmailConfirmationText.Create(language);
         var link = new EmailLink(
             EmailConfirmationText.GetLinkLabel(language),
