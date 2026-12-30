@@ -2,6 +2,7 @@
 using FluentValidation;
 using KidsPartyVenue.Application.Behaviors;
 using KidsPartyVenue.Application.Messaging;
+using KidsPartyVenue.Application.Notifications;
 using KidsPartyVenue.Application.Providers;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -46,6 +47,7 @@ public static class ApplicationConfiguration
 
         services.AddScoped<IProviderSlugGenerator, ProviderSlugGenerator>();
         services.AddScoped<IProviderPlaceLookup, ProviderPlaceLookup>();
+        services.AddScoped<IProviderOwnerLookup, ProviderOwnerLookup>();
 
         // Error messages stay in English; the frontend translates errors by code
         ValidatorOptions.Global.LanguageManager.Enabled = false;

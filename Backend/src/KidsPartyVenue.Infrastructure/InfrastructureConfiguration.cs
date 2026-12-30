@@ -23,6 +23,7 @@ using KidsPartyVenue.Infrastructure.Data;
 using KidsPartyVenue.Infrastructure.Database;
 using KidsPartyVenue.Infrastructure.Identity;
 using KidsPartyVenue.Infrastructure.Localization;
+using KidsPartyVenue.Infrastructure.Notifications;
 using KidsPartyVenue.Infrastructure.Offerings;
 using KidsPartyVenue.Infrastructure.Outbox;
 using KidsPartyVenue.Infrastructure.Providers;
@@ -89,6 +90,8 @@ public static class InfrastructureConfiguration
             Expiration = TimeSpan.FromMinutes(configuration.GetValue("Caching:DefaultExpirationInMinutes", 5)) 
         });
         services.TryAddSingleton<ICacheService, CacheService>();
+
+        services.AddNotifications();
 
         services.AddSingleton<OutboxProcessor>();
 

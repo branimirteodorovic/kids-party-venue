@@ -29,6 +29,7 @@ Detailed rules, at the repository root: [backend-architecture.md](../.claude/rul
   - **On the host** (`dotnet run`, VS "http"/"https" profiles): `Host=localhost;Port=5433` (compose maps 5433 to 5432 in the container).
   - **Inside compose**: `docker-compose.yml` overrides it with `ConnectionStrings__Database` pointing at `Host=kidspartyvenue.database;Port=5432`. Environment variables win over appsettings.
 - Database data lives in a bind mount at `.containers/db` (gitignored and dockerignored). Delete that folder to reset the dev database.
+- `Email` holds the SMTP server and the sender. Development sends to Mailpit; elsewhere the API doesn't start until `Email__Host` and `Email__FromAddress` are set (and `Email__Password` with `Email__UserName`).
 - Secrets go in `.env` (gitignored; `.env.example` is committed) or user secrets. Never commit them to appsettings.
 
 ## Commands
@@ -37,7 +38,7 @@ Detailed rules, at the repository root: [backend-architecture.md](../.claude/rul
 Copy-Item .env.example .env                              # first time only; compose reads .env
 dotnet build KidsPartyVenue.slnx
 dotnet test KidsPartyVenue.slnx                          # once test projects exist
-docker compose up -d kidspartyvenue.database kidspartyvenue.seq   # db + Seq, then run the API on the host
+docker compose up -d kidspartyvenue.database kidspartyvenue.seq kidspartyvenue.mailpit   # db + Seq + Mailpit, then run the API on the host
 dotnet run --project src/KidsPartyVenue.API              # uses localhost:5433, logs to localhost:5341
 docker compose up -d --build                             # db (PostGIS) + api + seq + mailpit + pgAdmin
 docker compose logs -f kidspartyvenue.api

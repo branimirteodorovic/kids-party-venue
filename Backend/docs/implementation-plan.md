@@ -183,10 +183,12 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 2.5 Notifications
 - `INotificationChannel`, an email channel (MailKit) and a notification log.
 - Each notification is rendered in its recipient's language.
+- The first email: a profile was approved, in plain text. The others come with 2.6.
 
 ### 2.6 Email templates
 - Templates in Serbian (Latin), English and Russian for invitations, review results, and a profile being hidden, blocked or restored.
 - An invitation's language is chosen when the admin sends it; after the claim, the owner's preferred language applies.
+- **2.6b** Email confirmation: a link sent after registration. A profile can be submitted for review only once its owner's email is confirmed.
 
 ### 2.7 Provider invitations
 - Hashed invitation tokens valid for 7 days, sent through the outbox, with revoke and resend.
@@ -384,6 +386,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 
 ### 8.1 Data retention
 - Anonymize parent contact data on old inquiries.
+- Delete notification log rows (2.5) after 12 months.
 - Delete individual search and engagement events after 18 months; only aggregates are kept.
 
 ### 8.2 Production environment
