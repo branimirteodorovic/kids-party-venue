@@ -26,20 +26,6 @@ internal sealed class SearchProvidersQueryHandler(
     /// <summary>How far from a chosen district's center a venue outside it still counts as nearby.</summary>
     private const int NearbyMeters = 2_500;
 
-    private const string PlaceSql = """
-        SELECT c.id
-        FROM cities c
-        JOIN city_categories cc ON cc.city_id = c.id
-        WHERE c.slug = @City AND cc.category = @Category;
-
-        SELECT d.id
-        FROM districts d
-        JOIN cities c ON c.id = d.city_id
-        WHERE c.slug = @City AND d.slug = ANY(@Districts);
-
-        SELECT id FROM amenities WHERE slug = ANY(@Amenities);
-        """;
-
     // The page is joined to the count, so a page past the end still returns the total, in a row without a venue
     private static readonly string PageSql = $"""
         WITH venues AS (
@@ -177,7 +163,7 @@ internal sealed class SearchProvidersQueryHandler(
     {
         await using DbConnection dbConnection = await dbConnectionFactory.OpenConnectionAsync();
 
-        Result<Place> place = await ResolvePlaceAsync(dbConnection, query, cancellationToken);
+        Result<SearchPlace> place = await SearchPlace.ResolveAsync(dbConnection, query, cancellationToken);
         if (place.IsFailure)
         {
             return new SearchOutcome(null, place.Error);
@@ -220,38 +206,6 @@ internal sealed class SearchProvidersQueryHandler(
         List<ProviderSearchResponse> items = rows.Count == 0 ? [] : await AddDetailsAsync(dbConnection, rows, language, cancellationToken);
 
         return new SearchOutcome(new PagedResponse<ProviderSearchResponse>(items, query.Page, query.PageSize, totalCount), null);
-    }
-
-    private static async Task<Result<Place>> ResolvePlaceAsync(
-        DbConnection dbConnection,
-        SearchProvidersQuery query,
-        CancellationToken cancellationToken)
-    {
-        string[] districts = [.. query.Districts.Distinct()];
-        string[] amenities = [.. query.Amenities.Distinct()];
-
-        await using SqlMapper.GridReader grid = await dbConnection.QueryMultipleAsync(new CommandDefinition(
-            PlaceSql,
-            new { query.City, Category = query.Category.ToString(), Districts = districts, Amenities = amenities },
-            cancellationToken: cancellationToken));
-
-        Guid? cityId = await grid.ReadSingleOrDefaultAsync<Guid?>();
-        Guid[] districtIds = [.. await grid.ReadAsync<Guid>()];
-        Guid[] amenityIds = [.. await grid.ReadAsync<Guid>()];
-
-        if (cityId is not Guid id)
-        {
-            return Result.Failure<Place>(SearchErrors.CategoryNotOpen);
-        }
-
-        if (districtIds.Length != districts.Length)
-        {
-            return Result.Failure<Place>(SearchErrors.UnknownDistrict);
-        }
-
-        return amenityIds.Length != amenities.Length
-            ? Result.Failure<Place>(SearchErrors.UnknownAmenity)
-            : new Place(id, districtIds, amenityIds);
     }
 
     private async Task<List<ProviderSearchResponse>> AddDetailsAsync(
@@ -310,8 +264,6 @@ internal sealed class SearchProvidersQueryHandler(
 
     /// <summary>What a search found, or why it failed. This is what the cache holds.</summary>
     private sealed record SearchOutcome(PagedResponse<ProviderSearchResponse>? Page, Error? Error);
-
-    private sealed record Place(Guid CityId, Guid[] DistrictIds, Guid[] AmenityIds);
 
     private sealed class ResultRow
     {

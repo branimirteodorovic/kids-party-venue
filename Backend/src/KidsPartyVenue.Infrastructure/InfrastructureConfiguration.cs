@@ -84,6 +84,7 @@ public static class InfrastructureConfiguration
         services.AddScoped<ICityRepository, CityRepository>();
         services.AddScoped<IDistrictRepository, DistrictRepository>();
         services.AddScoped<IProviderRepository, ProviderRepository>();
+        services.AddScoped<ISearchLogRepository, SearchLogRepository>();
         services.AddScoped<IProviderInvitationRepository, ProviderInvitationRepository>();
         services.AddSingleton<IInvitationTokenService, InvitationTokenService>();
         services.AddScoped<IOfferingRepository, OfferingRepository>();

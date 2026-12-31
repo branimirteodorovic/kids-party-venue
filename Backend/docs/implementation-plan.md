@@ -233,9 +233,9 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 3.7 Ranking, caching and search log
 - **3.7a** Ranking by relevance, profile completeness and recent activity. The paid plan joins the score with 6.2 and the rating with P2.4. No sponsored results in the MVP; they come later (P2.18).
 - **3.7b** Short-lived cached result pages, keyed by the request language too, and invalidated when a category opens or closes in a city.
-- **3.7c** An asynchronous, anonymous search log: city, category, requested date and part of day, days ahead, districts, guest counts, child age, filters, interface language and result count, with zero-result searches flagged.
-  - Searches are logged only when a parent runs a search, not on every filter change or page.
-  - A random session ID that isn't linked to a user or inquiry counts repeated searches once. Whether to keep it, and how to store it, is decided during implementation.
+- **3.7c** An anonymous search log, written by its own request after the results are shown: city, category, districts, guest counts, age groups, filters, interface language and result count, where 0 marks a search that found nothing. The requested date, part of day and days ahead join it with 4.9. The text of a search is never stored.
+  - The browser logs a search once its results have stayed unchanged for 5 seconds, or when the parent opens a venue, not on every filter change or page.
+  - A random search ID lets the browser update the entry when the parent refines the search; a search that found nothing is kept as it was. There is no session ID, so a parent's separate searches can't be connected.
 
 ### 3.8 Engagement events
 - Anonymous events per provider: search impression (with position), profile view, slot click, inquiry started and inquiry sent.
@@ -287,6 +287,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 4.9 Search by date
 - Search (3.5) for a date and part of day: venues with an open slot that day come first, with those slots; the others follow with their next free day within three weeks.
 - With a date, the price estimate and filters use the weekend price on Saturday and Sunday.
+- The search log (3.7c) gets the requested date, part of day and days ahead.
 - A single date is in the MVP, because parents search for their party's date; several days stay in P2.1.
 
 ---

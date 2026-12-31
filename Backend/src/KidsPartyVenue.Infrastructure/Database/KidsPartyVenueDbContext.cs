@@ -33,6 +33,8 @@ public class KidsPartyVenueDbContext(DbContextOptions<KidsPartyVenueDbContext> o
 
     public DbSet<Offering> Offerings { get; set; }
 
+    public DbSet<SearchLogEntry> SearchLogEntries { get; set; }
+
     public DbSet<Notification> Notifications { get; set; }
 
     public DbSet<AuditEntry> AuditEntries { get; set; }

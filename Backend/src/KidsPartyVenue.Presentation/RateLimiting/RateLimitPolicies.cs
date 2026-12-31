@@ -1,7 +1,8 @@
-﻿namespace KidsPartyVenue.Presentation.RateLimiting;
+namespace KidsPartyVenue.Presentation.RateLimiting;
 
 public static class RateLimitPolicies
 {
     public const string Auth = "auth";
     public const string Uploads = "uploads";
+    public const string SearchLog = "search-log";
 }

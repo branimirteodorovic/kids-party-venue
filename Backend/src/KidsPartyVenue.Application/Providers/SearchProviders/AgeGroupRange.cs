@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Venues;
 
 namespace KidsPartyVenue.Application.Providers.SearchProviders;

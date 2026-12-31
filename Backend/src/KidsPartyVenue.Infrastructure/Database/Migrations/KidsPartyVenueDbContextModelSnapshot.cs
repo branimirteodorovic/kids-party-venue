@@ -2243,6 +2243,109 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.ToTable("provider_questions", (string)null);
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.SearchLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("Adults")
+                        .HasColumnType("integer")
+                        .HasColumnName("adults");
+
+                    b.PrimitiveCollection<string[]>("Ages")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("ages");
+
+                    b.PrimitiveCollection<Guid[]>("AmenityIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("amenity_ids");
+
+                    b.Property<decimal?>("Budget")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("budget");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("category");
+
+                    b.Property<int?>("Children")
+                        .HasColumnType("integer")
+                        .HasColumnName("children");
+
+                    b.Property<Guid>("CityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("city_id");
+
+                    b.PrimitiveCollection<Guid[]>("DistrictIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("district_ids");
+
+                    b.Property<bool>("HasText")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_text");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("language");
+
+                    b.Property<bool>("OwnCake")
+                        .HasColumnType("boolean")
+                        .HasColumnName("own_cake");
+
+                    b.Property<bool>("OwnFood")
+                        .HasColumnType("boolean")
+                        .HasColumnName("own_food");
+
+                    b.Property<decimal?>("PricePerChildFrom")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_per_child_from");
+
+                    b.Property<decimal?>("PricePerChildTo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_per_child_to");
+
+                    b.Property<int>("ResultCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("result_count");
+
+                    b.Property<Guid>("SearchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("search_id");
+
+                    b.Property<DateTime>("SearchedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("searched_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_search_log_entries");
+
+                    b.HasIndex("CityId")
+                        .HasDatabaseName("ix_search_log_entries_city_id");
+
+                    b.HasIndex("SearchId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_search_log_entries_search_id");
+
+                    b.HasIndex("SearchedAtUtc")
+                        .HasDatabaseName("ix_search_log_entries_searched_at_utc");
+
+                    b.ToTable("search_log_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_search_log_entries_result_count", "result_count >= 0");
+                        });
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Domain.Users.UserProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4581,6 +4684,16 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_provider_questions_providers_provider_id");
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.SearchLogEntry", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Cities.City", null)
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_search_log_entries_cities_city_id");
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Domain.Users.UserProfile", b =>
