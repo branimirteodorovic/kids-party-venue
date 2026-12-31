@@ -13,8 +13,8 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
     {
         ProblemDetails problemDetails;
 
-        // In Development, minimal APIs throw on an unreadable request (bad JSON, an unknown enum value)
-        // instead of answering 400 themselves; keep the answer the same in every environment
+        // Minimal APIs throw on an unreadable request (bad JSON, an unknown enum value, a missing file), because
+        // Program.cs turns on ThrowOnBadRequest
         if (exception is BadHttpRequestException)
         {
             logger.LogWarning(exception, "Bad request");
