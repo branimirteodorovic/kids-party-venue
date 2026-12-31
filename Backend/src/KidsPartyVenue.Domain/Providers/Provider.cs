@@ -551,6 +551,25 @@ public sealed class Provider : Entity
         return Result.Success();
     }
 
+    /// <summary>The invited owner takes over an unclaimed profile. Its status and contents stay as they are.</summary>
+    public Result Claim(Guid userId, DateTime utcNow)
+    {
+        if (IsClaimed)
+        {
+            return Result.Failure(ProviderErrors.AlreadyClaimed);
+        }
+
+        Result result = AddMember(userId, ProviderMemberRole.Owner, utcNow);
+        if (result.IsFailure)
+        {
+            return result;
+        }
+
+        ClaimedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
     /// <summary>
     /// Removes a member, unless they are the only owner. It sets <see cref="UpdatedAtUtc"/>, so two owners removing each
     /// other at the same time can't both succeed and leave the provider without one.

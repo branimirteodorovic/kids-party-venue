@@ -197,7 +197,9 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Opening the link is recorded, so the admin sees which invitations were never opened. Until the SMS and Viber channels exist (P2.5), the admin can create an invitation without an email address, copy its link and send it by hand.
 
 ### 2.8 Claim
-- `POST /claim` validates the token, creates or links the user, adds them as Owner and marks the provider claimed.
+- `POST /claim/register` creates an account from an invitation link, and `POST /claim` uses the account of the logged-in user. Both add the user as Owner and mark the provider claimed.
+- An emailed invitation confirms the owner's address; with a link sent by hand, the owner gets the confirmation email (2.6b).
+- The claim page shows the profile's main facts before the claim.
 
 ---
 
@@ -335,7 +337,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ## Milestone 6 — Billing
 
 ### 6.1 Plans and subscriptions
-- Plans with features: Free, with no end, and Pro monthly and yearly. A new provider starts on a Pro trial when its profile is first published, so drafts and profiles waiting for review don't use it up. One trial per provider.
+- Plans with features: Free, with no end, and Pro monthly and yearly. A new provider starts on a Pro trial when its profile is first published or when its owner claims it, whichever is later, so drafts, profiles waiting for review and unclaimed profiles don't use it up. One trial per provider.
 - The subscription lifecycle `Trial → Active → PastDue → Expired` with a 7-day grace period. An expired subscription leaves the provider on Free, and the profile stays public. Cancellation means no renewal.
 - Promo codes, and at most one current subscription per provider.
 

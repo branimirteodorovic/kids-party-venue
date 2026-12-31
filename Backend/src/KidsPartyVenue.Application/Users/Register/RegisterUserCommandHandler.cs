@@ -35,7 +35,8 @@ internal sealed class RegisterUserCommandHandler(
         // The account, its role, the profile and the confirmation email are created together or not at all
         await using ITransaction transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        Result registerResult = await identityService.RegisterAsync(userId, command.Email, command.Password, cancellationToken);
+        Result registerResult = await identityService.RegisterAsync(
+            userId, command.Email, command.Password, emailConfirmed: false, cancellationToken);
         if (registerResult.IsFailure)
         {
             return Result.Failure<Guid>(registerResult.Error);

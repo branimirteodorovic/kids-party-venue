@@ -4,5 +4,6 @@ namespace KidsPartyVenue.Application.Invitations.OpenInvitation;
 public enum OpenedInvitationStatus
 {
     Active,
-    Expired
+    Expired,
+    Claimed
 }

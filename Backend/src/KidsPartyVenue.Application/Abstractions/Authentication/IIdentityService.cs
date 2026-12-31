@@ -4,8 +4,12 @@ namespace KidsPartyVenue.Application.Abstractions.Authentication;
 
 public interface IIdentityService
 {
-    /// <summary>Creates the login account with the Parent role. Profile data lives in <c>UserProfile</c>.</summary>
-    Task<Result> RegisterAsync(Guid userId, string email, string password, CancellationToken cancellationToken);
+    /// <summary>
+    /// Creates the login account with the Parent role. Profile data lives in <c>UserProfile</c>. The email counts as
+    /// confirmed only when the caller already knows that the user reads its mail.
+    /// </summary>
+    Task<Result> RegisterAsync(
+        Guid userId, string email, string password, bool emailConfirmed, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gives the user the ProviderMember role, keeping their other roles. A user who has it already is left as is. It
@@ -18,6 +22,12 @@ public interface IIdentityService
 
     /// <summary>Returns the same error for an unknown user and any bad token. A valid token can be used again.</summary>
     Task<Result> ConfirmEmailAsync(Guid userId, string token, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Confirms the user's email if it is the address an invitation they used was sent to; otherwise changes nothing. It
+    /// writes straight to the database, so the caller runs it inside its transaction, after other changes to the account.
+    /// </summary>
+    Task ConfirmInvitedEmailAsync(Guid userId, string invitedEmail, CancellationToken cancellationToken);
 
     Task<Guid?> FindUserIdAsync(string email, CancellationToken cancellationToken);
 

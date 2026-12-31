@@ -1,4 +1,5 @@
 using KidsPartyVenue.Domain.Localization;
+using KidsPartyVenue.Domain.Providers;
 
 namespace KidsPartyVenue.Domain.Invitations;
 
@@ -38,6 +39,9 @@ public sealed class ProviderInvitation : Entity
     /// <summary>When an admin revoked it or a newer invitation replaced it.</summary>
     public DateTime? RevokedAtUtc { get; private set; }
 
+    /// <summary>When the owner took over the profile with it.</summary>
+    public DateTime? ClaimedAtUtc { get; private set; }
+
     public static Result<ProviderInvitation> Create(
         Guid providerId, string tokenHash, string? email, Language language, Guid invitedByUserId, DateTime utcNow)
     {
@@ -67,10 +71,17 @@ public sealed class ProviderInvitation : Entity
         };
     }
 
-    /// <summary>An invitation that expired before it was revoked or replaced stays expired.</summary>
+    /// <summary>
+    /// An invitation that expired before it was revoked or replaced stays expired, and a claimed one stays claimed.
+    /// </summary>
     public static InvitationStatus GetStatus(
-        DateTime expiresAtUtc, DateTime? openedAtUtc, DateTime? revokedAtUtc, DateTime utcNow)
+        DateTime expiresAtUtc, DateTime? openedAtUtc, DateTime? revokedAtUtc, DateTime? claimedAtUtc, DateTime utcNow)
     {
+        if (claimedAtUtc is not null)
+        {
+            return InvitationStatus.Claimed;
+        }
+
         if (expiresAtUtc <= (revokedAtUtc ?? utcNow))
         {
             return InvitationStatus.Expired;
@@ -84,7 +95,8 @@ public sealed class ProviderInvitation : Entity
         return openedAtUtc is null ? InvitationStatus.Sent : InvitationStatus.Opened;
     }
 
-    public InvitationStatus GetStatus(DateTime utcNow) => GetStatus(ExpiresAtUtc, OpenedAtUtc, RevokedAtUtc, utcNow);
+    public InvitationStatus GetStatus(DateTime utcNow) =>
+        GetStatus(ExpiresAtUtc, OpenedAtUtc, RevokedAtUtc, ClaimedAtUtc, utcNow);
 
     /// <summary>Records the first opening. A revoked or replaced link counts as unknown, even if it had expired before.</summary>
     public Result Open(DateTime utcNow)
@@ -99,9 +111,33 @@ public sealed class ProviderInvitation : Entity
         return Result.Success();
     }
 
+    /// <summary>Uses up the link, which works once.</summary>
+    public Result Claim(DateTime utcNow)
+    {
+        if (RevokedAtUtc is not null)
+        {
+            return Result.Failure(InvitationErrors.InvalidToken);
+        }
+
+        if (ClaimedAtUtc is not null)
+        {
+            return Result.Failure(ProviderErrors.AlreadyClaimed);
+        }
+
+        if (GetStatus(utcNow) == InvitationStatus.Expired)
+        {
+            return Result.Failure(InvitationErrors.Expired);
+        }
+
+        OpenedAtUtc ??= utcNow;
+        ClaimedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
     public Result Revoke(DateTime utcNow)
     {
-        if (GetStatus(utcNow) is InvitationStatus.Revoked or InvitationStatus.Expired)
+        if (GetStatus(utcNow) is InvitationStatus.Revoked or InvitationStatus.Expired or InvitationStatus.Claimed)
         {
             return Result.Failure(InvitationErrors.NotActive);
         }

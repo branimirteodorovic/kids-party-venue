@@ -108,6 +108,44 @@ public sealed class ProviderMembershipTests
     }
 
     [Fact]
+    public void Claim_ShouldAddTheOwner_AndKeepTheStatus()
+    {
+        // Arrange
+        Provider provider = CreateProvider();
+        Guid userId = Guid.CreateVersion7();
+
+        // Act
+        Result result = provider.Claim(userId, UtcNow);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        provider.IsClaimed.Should().BeTrue();
+        provider.ClaimedAtUtc.Should().Be(UtcNow);
+        provider.UpdatedAtUtc.Should().Be(UtcNow);
+        provider.Status.Should().Be(ProviderStatus.Draft);
+        ProviderMember member = provider.Members.Should().ContainSingle().Subject;
+        member.UserId.Should().Be(userId);
+        member.Role.Should().Be(ProviderMemberRole.Owner);
+    }
+
+    [Fact]
+    public void Claim_ShouldFail_AndChangeNothing_WhenAlreadyClaimed()
+    {
+        // Arrange
+        Provider provider = CreateProvider();
+        Guid owner = Guid.CreateVersion7();
+        provider.Claim(owner, CreatedAtUtc);
+
+        // Act
+        Result result = provider.Claim(Guid.CreateVersion7(), UtcNow);
+
+        // Assert
+        result.Error.Should().Be(ProviderErrors.AlreadyClaimed);
+        provider.ClaimedAtUtc.Should().Be(CreatedAtUtc);
+        provider.Members.Should().ContainSingle().Which.UserId.Should().Be(owner);
+    }
+
+    [Fact]
     public void RemoveMember_ShouldFail_WhenUserIsNotAMember()
     {
         // Arrange

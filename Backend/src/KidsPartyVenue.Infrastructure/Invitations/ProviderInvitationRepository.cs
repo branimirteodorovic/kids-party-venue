@@ -12,6 +12,12 @@ internal sealed class ProviderInvitationRepository(KidsPartyVenueDbContext conte
     public Task<ProviderInvitation?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken) =>
         context.ProviderInvitations.SingleOrDefaultAsync(i => i.TokenHash == tokenHash, cancellationToken);
 
+    public Task<Guid?> GetProviderIdByTokenHashAsync(string tokenHash, CancellationToken cancellationToken) =>
+        context.ProviderInvitations
+            .Where(i => i.TokenHash == tokenHash)
+            .Select(i => (Guid?)i.ProviderId)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public Task<ProviderInvitation?> GetCurrentAsync(Guid providerId, CancellationToken cancellationToken) =>
         context.ProviderInvitations.SingleOrDefaultAsync(
             i => i.ProviderId == providerId && i.RevokedAtUtc == null, cancellationToken);

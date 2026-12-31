@@ -22,13 +22,15 @@ internal sealed class IdentityService(
     KidsPartyVenueDbContext dbContext,
     ILogger<IdentityService> logger) : IIdentityService
 {
-    public async Task<Result> RegisterAsync(Guid userId, string email, string password, CancellationToken cancellationToken)
+    public async Task<Result> RegisterAsync(
+        Guid userId, string email, string password, bool emailConfirmed, CancellationToken cancellationToken)
     {
         var user = new User
         {
             Id = userId,
             Email = email.Trim(),
             UserName = email.Trim(),
+            EmailConfirmed = emailConfirmed,
             CreatedAtUtc = dateTimeProvider.UtcNow
         };
 
@@ -119,6 +121,20 @@ internal sealed class IdentityService(
             && await dbContext.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.EmailConfirmed, cancellationToken);
 
         return confirmedMeanwhile ? Result.Success() : Result.Failure(UserErrors.InvalidConfirmationToken);
+    }
+
+    public async Task ConfirmInvitedEmailAsync(Guid userId, string invitedEmail, CancellationToken cancellationToken)
+    {
+        string? normalizedEmail = userManager.NormalizeEmail(invitedEmail.Trim());
+        // The new stamp makes a request that loaded the user earlier fail instead of undoing the confirmation
+        string concurrencyStamp = Guid.NewGuid().ToString();
+        await dbContext.Users
+            .Where(u => u.Id == userId && u.NormalizedEmail == normalizedEmail && !u.EmailConfirmed)
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(u => u.EmailConfirmed, true)
+                    .SetProperty(u => u.ConcurrencyStamp, concurrencyStamp),
+                cancellationToken);
     }
 
     public async Task<Guid?> FindUserIdAsync(string email, CancellationToken cancellationToken)

@@ -219,7 +219,9 @@ public sealed partial class ProviderInvitationTests(IntegrationTestWebAppFactory
 
         // Assert
         ProviderInvitationResponse listed = (await ListAsync(providerId)).Single();
-        first.Should().Be(new OpenInvitationResponse(name, OpenedInvitationStatus.Active, listed.ExpiresAtUtc));
+        first.ProviderName.Should().Be(name);
+        first.Status.Should().Be(OpenedInvitationStatus.Active);
+        first.ExpiresAtUtc.Should().Be(listed.ExpiresAtUtc);
         openedFirst.Should().NotBeNull();
         listed.OpenedAtUtc.Should().Be(openedFirst);
         listed.Status.Should().Be(InvitationStatus.Opened);

@@ -12,6 +12,8 @@ internal sealed class OpenInvitationCommandHandler(
     IProviderInvitationRepository invitationRepository,
     IProviderRepository providerRepository,
     IInvitationTokenService tokenService,
+    IIdentityService identityService,
+    IInvitedProfileLookup profileLookup,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<OpenInvitationCommand, OpenInvitationResponse>
 {
@@ -39,10 +41,24 @@ internal sealed class OpenInvitationCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        OpenedInvitationStatus status = invitation.GetStatus(utcNow) == InvitationStatus.Expired
-            ? OpenedInvitationStatus.Expired
-            : OpenedInvitationStatus.Active;
+        OpenedInvitationStatus status = invitation.GetStatus(utcNow) switch
+        {
+            InvitationStatus.Claimed => OpenedInvitationStatus.Claimed,
+            InvitationStatus.Expired => OpenedInvitationStatus.Expired,
+            _ => OpenedInvitationStatus.Active
+        };
+        if (status != OpenedInvitationStatus.Active)
+        {
+            return new OpenInvitationResponse(
+                provider.Name, status, invitation.ExpiresAtUtc, Email: null, EmailHasAccount: false, Profile: null);
+        }
 
-        return new OpenInvitationResponse(provider.Name, status, invitation.ExpiresAtUtc);
+        // Only the holder of a working link learns whether the invited address has an account
+        bool emailHasAccount = invitation.Email is not null
+            && await identityService.FindUserIdAsync(invitation.Email, cancellationToken) is not null;
+        InvitedProfileResponse profile = await profileLookup.GetAsync(provider.Id, cancellationToken);
+
+        return new OpenInvitationResponse(
+            provider.Name, status, invitation.ExpiresAtUtc, invitation.Email, emailHasAccount, profile);
     }
 }

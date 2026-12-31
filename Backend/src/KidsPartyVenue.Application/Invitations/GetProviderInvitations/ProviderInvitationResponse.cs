@@ -18,4 +18,6 @@ public sealed record ProviderInvitationResponse
 
     /// <summary>When it was revoked or replaced; also set on an expired one that was replaced.</summary>
     public DateTime? RevokedAtUtc { get; init; }
+
+    public DateTime? ClaimedAtUtc { get; init; }
 }

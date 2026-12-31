@@ -6,5 +6,6 @@ public enum InvitationStatus
     Sent,
     Opened,
     Expired,
-    Revoked
+    Revoked,
+    Claimed
 }

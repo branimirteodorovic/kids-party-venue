@@ -1,6 +1,8 @@
 ﻿using System.Reflection;
 using FluentValidation;
 using KidsPartyVenue.Application.Behaviors;
+using KidsPartyVenue.Application.Invitations;
+using KidsPartyVenue.Application.Invitations.OpenInvitation;
 using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Application.Notifications;
 using KidsPartyVenue.Application.Notifications.EmailConfirmation;
@@ -51,6 +53,8 @@ public static class ApplicationConfiguration
         services.AddScoped<IProviderOwnerLookup, ProviderOwnerLookup>();
         services.AddScoped<IProviderOwnerNotifier, ProviderOwnerNotifier>();
         services.AddScoped<IEmailConfirmationNotifier, EmailConfirmationNotifier>();
+        services.AddScoped<IInvitationClaimer, InvitationClaimer>();
+        services.AddScoped<IInvitedProfileLookup, InvitedProfileLookup>();
 
         // Error messages stay in English; the frontend translates errors by code
         ValidatorOptions.Global.LanguageManager.Enabled = false;

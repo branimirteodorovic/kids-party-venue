@@ -36,7 +36,8 @@ internal sealed class GetProviderInvitationsQueryHandler(
                 created_at_utc AS {nameof(InvitationRow.CreatedAtUtc)},
                 expires_at_utc AS {nameof(InvitationRow.ExpiresAtUtc)},
                 opened_at_utc AS {nameof(InvitationRow.OpenedAtUtc)},
-                revoked_at_utc AS {nameof(InvitationRow.RevokedAtUtc)}
+                revoked_at_utc AS {nameof(InvitationRow.RevokedAtUtc)},
+                claimed_at_utc AS {nameof(InvitationRow.ClaimedAtUtc)}
             FROM provider_invitations
             WHERE provider_id = @ProviderId
             ORDER BY created_at_utc DESC, id DESC
@@ -52,11 +53,13 @@ internal sealed class GetProviderInvitationsQueryHandler(
                 Id = r.Id,
                 Email = r.Email,
                 Language = LanguageCodes.FromCode(r.Language),
-                Status = ProviderInvitation.GetStatus(r.ExpiresAtUtc, r.OpenedAtUtc, r.RevokedAtUtc, utcNow),
+                Status = ProviderInvitation.GetStatus(
+                    r.ExpiresAtUtc, r.OpenedAtUtc, r.RevokedAtUtc, r.ClaimedAtUtc, utcNow),
                 CreatedAtUtc = r.CreatedAtUtc,
                 ExpiresAtUtc = r.ExpiresAtUtc,
                 OpenedAtUtc = r.OpenedAtUtc,
-                RevokedAtUtc = r.RevokedAtUtc
+                RevokedAtUtc = r.RevokedAtUtc,
+                ClaimedAtUtc = r.ClaimedAtUtc
             })
             .ToList();
     }
@@ -70,5 +73,6 @@ internal sealed class GetProviderInvitationsQueryHandler(
         public DateTime ExpiresAtUtc { get; init; }
         public DateTime? OpenedAtUtc { get; init; }
         public DateTime? RevokedAtUtc { get; init; }
+        public DateTime? ClaimedAtUtc { get; init; }
     }
 }

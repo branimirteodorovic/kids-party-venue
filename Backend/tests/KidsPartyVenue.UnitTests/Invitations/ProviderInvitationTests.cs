@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Invitations;
 using KidsPartyVenue.Domain.Localization;
+using KidsPartyVenue.Domain.Providers;
 
 namespace KidsPartyVenue.UnitTests.Invitations;
 
@@ -174,6 +175,71 @@ public sealed class ProviderInvitationTests
         working.GetStatus(Expiry.AddDays(30)).Should().Be(InvitationStatus.Revoked);
         expired.RevokedAtUtc.Should().Be(Expiry.AddDays(1));
         expired.GetStatus(Expiry.AddDays(30)).Should().Be(InvitationStatus.Expired);
+    }
+
+    [Fact]
+    public void Claim_ShouldWorkOnce_UntilJustBeforeTheExpiry()
+    {
+        // Arrange
+        ProviderInvitation invitation = NewInvitation();
+        DateTime lastMoment = Expiry.AddTicks(-1);
+
+        // Act
+        Result first = invitation.Claim(lastMoment);
+        Result second = invitation.Claim(Expiry.AddDays(1));
+
+        // Assert
+        first.IsSuccess.Should().BeTrue();
+        second.Error.Should().Be(ProviderErrors.AlreadyClaimed);
+        invitation.ClaimedAtUtc.Should().Be(lastMoment);
+        invitation.OpenedAtUtc.Should().Be(lastMoment);
+        invitation.GetStatus(Expiry.AddDays(30)).Should().Be(InvitationStatus.Claimed);
+    }
+
+    [Fact]
+    public void Claim_ShouldKeepTheEarlierOpening()
+    {
+        // Arrange
+        ProviderInvitation invitation = NewInvitation();
+        invitation.Open(Now.AddHours(1));
+
+        // Act
+        invitation.Claim(Now.AddHours(2));
+
+        // Assert
+        invitation.OpenedAtUtc.Should().Be(Now.AddHours(1));
+    }
+
+    [Fact]
+    public void Claim_ShouldFail_WhenExpiredOrRevoked()
+    {
+        // Arrange
+        ProviderInvitation expired = NewInvitation();
+        ProviderInvitation revoked = NewInvitation();
+        revoked.Revoke(Now);
+        ProviderInvitation replacedAfterExpiry = NewInvitation();
+        replacedAfterExpiry.Replace(Expiry.AddDays(1));
+
+        // Act & Assert
+        expired.Claim(Expiry).Error.Should().Be(InvitationErrors.Expired);
+        revoked.Claim(Now).Error.Should().Be(InvitationErrors.InvalidToken);
+        replacedAfterExpiry.Claim(Expiry.AddDays(2)).Error.Should().Be(InvitationErrors.InvalidToken);
+        expired.ClaimedAtUtc.Should().BeNull();
+        revoked.ClaimedAtUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public void Revoke_ShouldFail_AndOpenShouldWork_WhenClaimed()
+    {
+        // Arrange
+        ProviderInvitation invitation = NewInvitation();
+        invitation.Claim(Now);
+
+        // Act & Assert
+        invitation.Revoke(Now.AddHours(1)).Error.Should().Be(InvitationErrors.NotActive);
+        invitation.Open(Expiry.AddDays(1)).IsSuccess.Should().BeTrue();
+        invitation.RevokedAtUtc.Should().BeNull();
+        invitation.OpenedAtUtc.Should().Be(Now);
     }
 
     private static ProviderInvitation NewInvitation() =>
