@@ -7,12 +7,12 @@ namespace KidsPartyVenue.Infrastructure.Storage;
 /// <summary>Keeps the files in a folder on the disk, for development.</summary>
 internal sealed class LocalFileStorage : IFileStorage
 {
-    private readonly string _baseUrl;
+    private readonly MediaOptions _options;
 
     public LocalFileStorage(IOptions<MediaOptions> options, IHostEnvironment environment)
     {
-        _baseUrl = options.Value.BaseUrl.Trim().TrimEnd('/');
-        RootPath = Path.GetFullPath(options.Value.LocalPath, environment.ContentRootPath);
+        _options = options.Value;
+        RootPath = Path.GetFullPath(_options.LocalPath, environment.ContentRootPath);
         Directory.CreateDirectory(RootPath);
     }
 
@@ -55,12 +55,7 @@ internal sealed class LocalFileStorage : IFileStorage
         return Task.CompletedTask;
     }
 
-    public string GetUrl(string key)
-    {
-        StorageKey.ThrowIfInvalid(key);
-
-        return $"{_baseUrl}/{key}";
-    }
+    public string GetUrl(string key) => _options.GetUrl(key);
 
     private string GetPath(string key)
     {

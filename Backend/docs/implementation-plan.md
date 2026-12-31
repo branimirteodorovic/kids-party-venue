@@ -218,7 +218,8 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 
 ### 3.4 R2 storage
 - An S3-compatible implementation for Cloudflare R2, served from a custom media domain through the Cloudflare CDN.
-- Used only on servers, so it's built together with staging (8.0).
+- Deleting a photo also clears it from the CDN.
+- Used only on servers: the code comes now, and the Cloudflare setup and the check against the real R2 with staging (8.0).
 
 ### 3.5 Search with filters
 - Dapper search within one city, by category, districts (venues just outside the chosen districts are included through a PostGIS radius and marked as nearby), number of children (parents pick a range: up to 15, 16–25, 26–35, 36+), adults (optional), age groups (up to 3, 4–6, 7–10, 11+), price per child from and to, total budget, amenities, and the answers "own cake" and "own food and drinks" (1.6b), with paging.
@@ -386,7 +387,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Set up before production, or earlier once someone else needs a running environment.
 - A hardened VPS with Docker Compose: API, PostGIS, Seq and Caddy (automatic HTTPS).
 - The CI publishes the API and migrator images to GHCR, then deploys over SSH and runs migrations as a separate step.
-- Forwarded headers, persisted Data Protection keys, and R2 media storage (3.4).
+- Forwarded headers, persisted Data Protection keys, and the Cloudflare setup for R2 media storage, with a bucket in the EU (checklist in the [3.4 spec](specs/3.4-r2-storage.md)).
 - The site's domain, an email provider with its domain records, and a mailbox for the support address (2.6).
 
 ### 8.1 Data retention
@@ -448,7 +449,7 @@ Phase 1 (Milestones 0–8) is the MVP. Everything below comes after it.
 ## Dependencies
 
 ```
-0.0 ─┬─> 0.1 / 0.2 tests ──> 0.4 CI ──> 8.0 staging (+ 3.4 R2) ──> 8.2 production
+0.0 ─┬─> 0.1 / 0.2 tests ──> 0.4 CI ──> 8.0 staging (+ R2 setup) ──> 8.2 production
      ├─> 0.3 local environment
      ├─> 0.5 background jobs ──> M2 outbox and email ──> 2.7 invitations
      └─> 0.6 identity ──> 1.8 admin create

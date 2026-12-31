@@ -30,7 +30,7 @@ Detailed rules, at the repository root: [backend-architecture.md](../.claude/rul
   - **Inside compose**: `docker-compose.yml` overrides it with `ConnectionStrings__Database` pointing at `Host=kidspartyvenue.database;Port=5432`. Environment variables win over appsettings.
 - Database data lives in a bind mount at `.containers/db` (gitignored and dockerignored). Delete that folder to reset the dev database.
 - `Email` holds the SMTP server and the sender. Development sends to Mailpit; elsewhere the API doesn't start until `Email__Host` and `Email__FromAddress` are set (and `Email__Password` with `Email__UserName`). `Email__SupportAddress` (replies and the footer) and `Site__BaseUrl` (the public site, for links in emails) are required too.
-- `Media` holds the folder with uploaded photos (`Media__LocalPath`, a relative path starts at the API's content root) and their public address (`Media__BaseUrl`). The API serves the files at `/media`. In development they live in `.containers/media`, shared by the host and compose; delete that folder together with the database.
+- `Media` says where uploaded photos are kept (`Media__Storage`: `Local` or `R2`, no default) and their public address (`Media__BaseUrl`). `R2`, for servers, needs every setting under `Media__R2__`, and the Cloudflare CDN serves the files. `Local`, for development, needs a folder (`Media__LocalPath`, a relative path starts at the API's content root), and the API serves the files at `/media`; they live in `.containers/media`, shared by the host and compose; delete that folder together with the database.
 - Secrets go in `.env` (gitignored; `.env.example` is committed) or user secrets. Never commit them to appsettings.
 
 ## Commands

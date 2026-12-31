@@ -36,6 +36,7 @@ public sealed class BadRequestTests(IntegrationTestWebAppFactory factory) : Base
             .UseSetting("Email:FromAddress", "no-reply@example.test")
             .UseSetting("Email:SupportAddress", "support@example.test")
             .UseSetting("Site:BaseUrl", "https://example.test")
+            .UseSetting("Media:Storage", "Local")
             .UseSetting("Media:BaseUrl", "https://media.example.test"));
         using HttpClient client = host.CreateClient(new WebApplicationFactoryClientOptions
         {

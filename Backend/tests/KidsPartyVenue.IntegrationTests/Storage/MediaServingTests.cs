@@ -3,12 +3,15 @@ using AwesomeAssertions;
 using KidsPartyVenue.Application.Abstractions.Storage;
 using KidsPartyVenue.Infrastructure.Storage;
 using KidsPartyVenue.IntegrationTests.Abstractions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace KidsPartyVenue.IntegrationTests.Storage;
 
 public sealed class MediaServingTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTest(factory)
 {
+    private readonly IntegrationTestWebAppFactory _factory = factory;
     private readonly IFileStorage _storage = factory.Services.GetRequiredService<IFileStorage>();
     private readonly string _rootPath = factory.Services.GetRequiredService<LocalFileStorage>().RootPath;
 
@@ -92,6 +95,33 @@ public sealed class MediaServingTests(IntegrationTestWebAppFactory factory) : Ba
         {
             File.Delete(outsidePath);
         }
+    }
+
+    [Fact]
+    public async Task Get_ShouldReturnNotFound_WhenFilesAreInR2()
+    {
+        // Arrange
+        string key = await SaveAsync([1]);
+        string unusedPath = Path.Combine(_rootPath, "..", $"unused-{Guid.NewGuid()}");
+        await using WebApplicationFactory<Program> host = _factory.WithWebHostBuilder(builder => builder
+            .UseSetting("Media:Storage", "R2")
+            .UseSetting("Media:LocalPath", unusedPath)
+            .UseSetting("Media:BaseUrl", "https://media.example.test")
+            .UseSetting("Media:R2:ServiceUrl", "https://r2.example.test")
+            .UseSetting("Media:R2:Bucket", "media")
+            .UseSetting("Media:R2:AccessKeyId", "id")
+            .UseSetting("Media:R2:SecretAccessKey", "secret")
+            .UseSetting("Media:R2:ZoneId", "zone")
+            .UseSetting("Media:R2:PurgeToken", "token"));
+        using HttpClient client = host.CreateClient();
+
+        // Act
+        HttpResponseMessage response = await client.GetAsync($"/media/{key}");
+
+        // Assert
+        ShouldBeNotFound(response);
+        host.Services.GetRequiredService<IFileStorage>().Should().BeOfType<R2FileStorage>();
+        Directory.Exists(unusedPath).Should().BeFalse();
     }
 
     private static void ShouldBeNotFound(HttpResponseMessage response, string path = "")
