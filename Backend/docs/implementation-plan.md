@@ -231,12 +231,11 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - A `text` parameter on the 3.5 search, over the name, area label and description: a generated `tsvector` column with a GIN index and `websearch_to_tsquery`. Diacritics and Cyrillic are normalized with PostgreSQL's built-in functions (`đ`, `dj` and `d` are equal), and Serbian word forms match.
 
 ### 3.7 Ranking, caching and search log
-- Ranking by relevance, paid plan, profile completeness, recent activity and rating.
-- No sponsored results in the MVP; they come later (P2.18).
-- Short-lived cached result pages, keyed by the request language too, and invalidated when a category opens or closes in a city.
-- An asynchronous, anonymous search log: city, category, requested date and part of day, days ahead, districts, guest counts, child age, filters, interface language and result count, with zero-result searches flagged.
-- Searches are logged only when a parent runs a search, not on every filter change or page.
-- A random session ID that isn't linked to a user or inquiry counts repeated searches once. Whether to keep it, and how to store it, is decided during implementation.
+- **3.7a** Ranking by relevance, profile completeness and recent activity. The paid plan joins the score with 6.2 and the rating with P2.4. No sponsored results in the MVP; they come later (P2.18).
+- **3.7b** Short-lived cached result pages, keyed by the request language too, and invalidated when a category opens or closes in a city.
+- **3.7c** An asynchronous, anonymous search log: city, category, requested date and part of day, days ahead, districts, guest counts, child age, filters, interface language and result count, with zero-result searches flagged.
+  - Searches are logged only when a parent runs a search, not on every filter change or page.
+  - A random session ID that isn't linked to a user or inquiry counts repeated searches once. Whether to keep it, and how to store it, is decided during implementation.
 
 ### 3.8 Engagement events
 - Anonymous events per provider: search impression (with position), profile view, slot click, inquiry started and inquiry sent.
@@ -345,7 +344,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Promo codes, and at most one current subscription per provider.
 
 ### 6.2 Feature access
-- `IFeatureAccess`, cached and invalidated on subscription changes, and used in search ranking.
+- `IFeatureAccess`, cached and invalidated on subscription changes, and added to the search ranking score (3.7a).
 - Free: the profile, inquiries, the calendar and free slots in search. Pro, the trial included: offers (P2.15), the website calendar (P2.6), statistics (P2.7) and better ranking (3.7). Suggestions (P3.7) need a paid plan; the trial doesn't include them.
 
 ### 6.3 Invoices
@@ -418,7 +417,7 @@ Phase 1 (Milestones 0–8) is the MVP. Everything below comes after it.
 |---|---|
 | P2.1 | Search across several days (a date range); a single date is in the MVP (4.9) |
 | P2.2 | Party request: one parent request creates inquiries to several providers in one transaction (after P2.11) |
-| P2.4 | Verified reviews through a one-time link after a completed booking, admin moderation, public provider replies, aggregate rating. The rating shown is the average of the last 12 months, or of all time when that period has fewer than 5 reviews; the all-time average is shown next to it when it differs. The provider's Google Maps rating, refreshed daily, is shown apart from our own reviews |
+| P2.4 | Verified reviews through a one-time link after a completed booking, admin moderation, public provider replies, aggregate rating, which joins the search ranking score (3.7a). The rating shown is the average of the last 12 months, or of all time when that period has fewer than 5 reviews; the all-time average is shown next to it when it differs. The provider's Google Maps rating, refreshed daily, is shown apart from our own reviews |
 | P2.5 | SMS and Viber Business notification channels, also for invitations (2.7), and a button on the expired invitation page that sends the owner a new link |
 | P2.6 | Embeddable provider calendar with the free slots, for the provider's own website or Instagram (Pro) |
 | P2.7 | Provider statistics by month: profile views, inquiries, bookings and the share of inquiries that became bookings (Pro) |

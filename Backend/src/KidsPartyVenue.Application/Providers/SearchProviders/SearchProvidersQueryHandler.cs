@@ -2,6 +2,7 @@ using System.Data.Common;
 using Dapper;
 using KidsPartyVenue.Application.Abstractions.Localization;
 using KidsPartyVenue.Application.Abstractions.Storage;
+using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Application.Lookups;
 using KidsPartyVenue.Application.Messaging;
@@ -17,7 +18,8 @@ namespace KidsPartyVenue.Application.Providers.SearchProviders;
 internal sealed class SearchProvidersQueryHandler(
     IDbConnectionFactory dbConnectionFactory,
     ILanguageContext languageContext,
-    IFileStorage fileStorage) : IQueryHandler<SearchProvidersQuery, PagedResponse<ProviderSearchResponse>>
+    IFileStorage fileStorage,
+    IDateTimeProvider dateTimeProvider) : IQueryHandler<SearchProvidersQuery, PagedResponse<ProviderSearchResponse>>
 {
     /// <summary>How far from a chosen district's center a venue outside it still counts as nearby.</summary>
     private const int NearbyMeters = 2_500;
@@ -41,7 +43,9 @@ internal sealed class SearchProvidersQueryHandler(
         WITH venues AS (
             SELECT
                 p.*,
-                cardinality(@DistrictIds) > 0 AND (p.district_id = ANY(@DistrictIds)) IS NOT TRUE AS is_nearby
+                cardinality(@DistrictIds) > 0 AND (p.district_id = ANY(@DistrictIds)) IS NOT TRUE AS is_nearby,
+                CASE WHEN @Text IS NOT NULL THEN ts_rank(p.search_vector, {ProviderTextSql.Query}) END AS text_rank,
+                {ProviderRankingSql.LastChange} AS last_change_at_utc
             FROM providers p
             WHERE p.city_id = @CityId
               AND p.category = @Category
@@ -63,18 +67,10 @@ internal sealed class SearchProvidersQueryHandler(
                       SELECT 1 FROM districts d
                       WHERE d.id = ANY(@DistrictIds) AND ST_DWithin(p.location, d.center, @NearbyMeters)))
         ),
-        matches AS MATERIALIZED (
+        matches AS (
             SELECT
                 v.*,
-                offer.id AS offering_id, offer.pricing_model, offer.price, offer.duration_minutes, offer.total,
-                row_number() OVER (
-                    ORDER BY
-                        CASE WHEN @SortByPrice THEN offer.total END NULLS LAST,
-                        v.is_nearby,
-                        CASE WHEN @Text IS NOT NULL THEN ts_rank(v.search_vector, {ProviderTextSql.Query}) END DESC,
-                        v.created_at_utc DESC,
-                        v.id DESC
-                ) AS rank
+                offer.id AS offering_id, offer.pricing_model, offer.price, offer.duration_minutes, offer.total
             FROM venues v
             LEFT JOIN LATERAL (
                 SELECT o.id, o.pricing_model, o.price, o.duration_minutes, {OfferingSql.WeekdayTotal} AS total
@@ -92,6 +88,19 @@ internal sealed class SearchProvidersQueryHandler(
             WHERE offer.id IS NOT NULL
                OR (NOT @HasPriceFilter AND NOT EXISTS (
                    SELECT 1 FROM offerings o WHERE o.provider_id = v.id AND o.archived_at_utc IS NULL))
+        ),
+        ranked AS MATERIALIZED (
+            SELECT
+                s.*,
+                row_number() OVER (
+                    ORDER BY
+                        CASE WHEN @SortByPrice THEN s.total END NULLS LAST,
+                        s.is_nearby,
+                        s.score DESC,
+                        s.created_at_utc DESC,
+                        s.id DESC
+                ) AS rank
+            FROM (SELECT p.*, {ProviderRankingSql.Score} AS score FROM matches p) s
         )
         SELECT
             total.count AS {nameof(ResultRow.TotalCount)},
@@ -111,8 +120,8 @@ internal sealed class SearchProvidersQueryHandler(
             m.price AS {nameof(ResultRow.Price)},
             m.duration_minutes AS {nameof(ResultRow.DurationMinutes)},
             m.total AS {nameof(ResultRow.Total)}
-        FROM (SELECT count(*)::int AS count FROM matches) total
-        LEFT JOIN matches m ON m.rank > @Offset AND m.rank <= @Offset + @PageSize
+        FROM (SELECT count(*)::int AS count FROM ranked) total
+        LEFT JOIN ranked m ON m.rank > @Offset AND m.rank <= @Offset + @PageSize
         ORDER BY m.rank;
         """;
 
@@ -172,6 +181,7 @@ internal sealed class SearchProvidersQueryHandler(
                     query.Budget,
                     query.HasPriceFilter,
                     SortByPrice = query.Sort == ProviderSort.Price,
+                    dateTimeProvider.UtcNow,
                     Offset = (query.Page - 1L) * query.PageSize,
                     query.PageSize
                 },

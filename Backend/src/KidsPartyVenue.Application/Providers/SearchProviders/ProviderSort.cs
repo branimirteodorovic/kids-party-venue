@@ -3,7 +3,8 @@ namespace KidsPartyVenue.Application.Providers.SearchProviders;
 public enum ProviderSort
 {
     /// <summary>
-    /// Chosen districts before nearby venues, then the best match for the text, then the newest profile, until ranking (3.7).
+    /// Chosen districts before nearby venues, then the highest score (relevance to the text, a complete profile, recent
+    /// activity), then the newest profile.
     /// </summary>
     Recommended,
 

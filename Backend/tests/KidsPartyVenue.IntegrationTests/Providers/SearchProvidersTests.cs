@@ -575,6 +575,181 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
         second.TotalCount.Should().Be(3);
     }
 
+    [Theory]
+    [InlineData("description = 'Opis'", 0, 0, false)]
+    [InlineData("", 6, 0, false)]
+    [InlineData("", 0, 3, false)]
+    [InlineData("", 0, 0, true)]
+    [InlineData("transit_note = 'Bus 7'", 0, 0, false)]
+    [InlineData("parking_note = 'Ispred'", 0, 0, false)]
+    [InlineData(AllAnswers, 0, 0, false)]
+    public async Task Search_ShouldPutAMoreCompleteProfileFirst(string assignments, int photos, int amenities, bool highlight)
+    {
+        // Arrange
+        await AddProfileAsync("Popunjena", assignments, photos, amenities, highlight);
+        await AddVenueAsync("Novija");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchAsync();
+
+        // Assert
+        Names(page).Should().Equal("Popunjena", "Novija");
+    }
+
+    [Theory]
+    [InlineData("", 5, 0)]
+    [InlineData("", 0, 2)]
+    [InlineData("venue_own_cake = 'Free', venue_own_food_and_drinks = 'Free', venue_party = 'Private', venue_card_payment = false", 0, 0)]
+    [InlineData("pending_description = 'Opis', pending_description_set = true, changes_submitted_at_utc = now()", 0, 0)]
+    public async Task Search_ShouldNotCountAPart_WhenItIsNotCompleteOrNotLive(string assignments, int photos, int amenities)
+    {
+        // Arrange
+        await AddProfileAsync("Nepotpuna", assignments, photos, amenities);
+        await AddVenueAsync("Novija");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchAsync();
+
+        // Assert
+        Names(page).Should().Equal("Novija", "Nepotpuna");
+    }
+
+    [Fact]
+    public async Task Search_ShouldNotCountAPhoto_WhenItWaitsForTheAdmin()
+    {
+        // Arrange
+        Guid id = await AddVenueAsync("Slika na cekanju", photos: 6);
+        await DbContext.Database.ExecuteSqlAsync(
+            $"UPDATE provider_media SET is_pending = true WHERE provider_id = {id} AND position = 5");
+        await AddVenueAsync("Novija");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchAsync();
+
+        // Assert
+        Names(page).Should().Equal("Novija", "Slika na cekanju");
+    }
+
+    [Fact]
+    public async Task Search_ShouldPutRecentlyChangedClaimedProfilesFirst()
+    {
+        // Arrange
+        await SetLastChangeAsync(await AddVenueAsync("89 dana"), profileDays: 89, offeringDays: 400);
+        await SetLastChangeAsync(await AddVenueAsync("91 dan"), profileDays: 91, offeringDays: 400);
+        await SetLastChangeAsync(await AddVenueAsync("179 dana"), profileDays: 179, offeringDays: 400);
+        await SetLastChangeAsync(await AddVenueAsync("181 dan"), profileDays: 181, offeringDays: 400);
+        await AddVenueAsync("Nepreuzeta");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchAsync();
+
+        // Assert
+        Names(page).Should().Equal("89 dana", "179 dana", "91 dan", "Nepreuzeta", "181 dan");
+    }
+
+    [Fact]
+    public async Task Search_ShouldCountChangesToActiveOfferingsAsActivity()
+    {
+        // Arrange
+        await SetLastChangeAsync(await AddVenueAsync("Nov paket"), profileDays: 400, offeringDays: 10);
+        Guid archived = await AddVenueAsync("Arhiviran paket", offerings: [PerChild(1000), PerChild(2000)]);
+        await SetLastChangeAsync(archived, profileDays: 400, offeringDays: 400);
+        await DbContext.Database.ExecuteSqlAsync(
+            $"UPDATE offerings SET archived_at_utc = now(), updated_at_utc = now() WHERE provider_id = {archived} AND price = 2000");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchAsync();
+
+        // Assert
+        Names(page).Should().Equal("Nov paket", "Arhiviran paket");
+    }
+
+    [Fact]
+    public async Task Search_ShouldPutAWellFilledUnclaimedProfile_BeforeAPoorActiveOne()
+    {
+        // Arrange
+        await AddProfileAsync("Popunjena", $"description = 'Opis', parking_note = 'Ispred', {AllAnswers}", amenities: 3);
+        await SetLastChangeAsync(await AddVenueAsync("Aktivna"), profileDays: 0, offeringDays: 0);
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchAsync();
+
+        // Assert
+        Names(page).Should().Equal("Popunjena", "Aktivna");
+    }
+
+    [Fact]
+    public async Task Search_ShouldKeepTheNameFirst_AndLetAMuchBetterProfileLiftTheDescription()
+    {
+        // Arrange
+        await AddVenueAsync("Bazen");
+        await SetAsync(await AddVenueAsync("Oblast"), "area_label = 'Bazen'");
+        await AddBestProfileAsync("Opis", "description = 'Imamo i bazen'");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchTextAsync("bazen");
+
+        // Assert
+        Names(page).Should().Equal("Bazen", "Opis", "Oblast");
+    }
+
+    [Fact]
+    public async Task Search_ShouldFollowTheText_WhenTheBetterProfileMatchesInTheAreaLabel()
+    {
+        // Arrange
+        await AddVenueAsync("Bazen");
+        await SetAsync(await AddVenueAsync("Opis"), "description = 'Imamo i bazen'");
+        await AddBestProfileAsync("Oblast", "description = 'Klub', area_label = 'Bazen'");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchTextAsync("bazen");
+
+        // Assert
+        Names(page).Should().Equal("Bazen", "Oblast", "Opis");
+    }
+
+    [Fact]
+    public async Task Search_ShouldOrderByTheProfile_WhenTheTextOnlyExcludesWords()
+    {
+        // Arrange
+        await SetAsync(await AddVenueAsync("Popunjena"), "description = 'Opis'");
+        await AddVenueAsync("Novija");
+        await AddVenueAsync("Bazen");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchTextAsync("-bazen");
+
+        // Assert
+        Names(page).Should().Equal("Popunjena", "Novija");
+    }
+
+    [Fact]
+    public async Task Search_ShouldUseTheScore_OnlyAfterTheChosenDistrictsAndThePrice()
+    {
+        // Arrange
+        await AddBestProfileAsync("Najbolja blizu", "description = 'Opis'", _far, At(2.4));
+        await SetAsync(await AddVenueAsync("Popunjena"), "description = 'Opis'");
+        await AddVenueAsync("Novija");
+        await AddVenueAsync("Jeftina", offerings: [PerChild(900)]);
+
+        // Act
+        PagedResponse<ProviderSearchResponse> recommended = await SearchAsync("districts=centar&children=20");
+        PagedResponse<ProviderSearchResponse> byPrice = await SearchAsync("districts=centar&children=20&sort=Price");
+        List<string> paged = [];
+        for (int number = 1; number <= 4; number++)
+        {
+            PagedResponse<ProviderSearchResponse> single =
+                await SearchAsync($"districts=centar&children=20&pageSize=1&page={number}");
+            single.TotalCount.Should().Be(4);
+            paged.AddRange(Names(single));
+        }
+
+        // Assert
+        Names(recommended).Should().Equal("Popunjena", "Jeftina", "Novija", "Najbolja blizu");
+        Names(byPrice).Should().Equal("Jeftina", "Popunjena", "Novija", "Najbolja blizu");
+        paged.Should().Equal(Names(recommended));
+    }
+
     /// <summary>A point this many kilometers north of the first district's center.</summary>
     private static GeoCoordinate At(double kilometers) =>
         GeoCoordinate.Create(Latitude + (kilometers * DegreesPerKilometer), Longitude).Value;
@@ -638,6 +813,54 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
         await SetAsync(provider.Id, "status = 'Published'");
 
         return provider.Id;
+    }
+
+    private const string AllAnswers =
+        "venue_own_cake = 'Free', venue_own_food_and_drinks = 'Free', venue_party = 'Private', venue_card_payment = false, venue_own_animator = 'NotAllowed'";
+
+    private async Task<Guid> AddProfileAsync(
+        string name,
+        string assignments,
+        int photos = 0,
+        int amenities = 0,
+        bool highlight = false,
+        District? district = null,
+        GeoCoordinate? location = null)
+    {
+        string[] slugs = ["parking", "trampolina", "dvoriste"];
+        Guid id = await AddVenueAsync(name, district, location, amenities: slugs[..amenities], photos: photos);
+
+        if (assignments.Length > 0)
+        {
+            await SetAsync(id, assignments);
+        }
+
+        if (highlight)
+        {
+            Provider provider = await DbContext.Providers.SingleAsync(p => p.Id == id);
+            await DbContext.Entry(provider).ReloadAsync();
+            provider.ChangeHighlights([new HighlightText("star", "Istaknuto", null)], provider.UpdatedAtUtc).IsSuccess.Should().BeTrue();
+            await DbContext.SaveChangesAsync();
+        }
+
+        return id;
+    }
+
+    /// <summary>A claimed profile with every point for completeness and activity; the assignments must set the description.</summary>
+    private async Task AddBestProfileAsync(string name, string assignments, District? district = null, GeoCoordinate? location = null)
+    {
+        Guid id = await AddProfileAsync(
+            name, $"{assignments}, parking_note = 'Ispred', {AllAnswers}", photos: 6, amenities: 3, highlight: true, district, location);
+        await SetLastChangeAsync(id, profileDays: 0, offeringDays: 0);
+    }
+
+    /// <summary>Claims the profile and moves its last change and its offerings' this many days back.</summary>
+    private async Task SetLastChangeAsync(Guid providerId, int profileDays, int offeringDays)
+    {
+        await DbContext.Database.ExecuteSqlAsync(
+            $"UPDATE providers SET claimed_at_utc = now(), updated_at_utc = now() - make_interval(days => {profileDays}) WHERE id = {providerId}");
+        await DbContext.Database.ExecuteSqlAsync(
+            $"UPDATE offerings SET updated_at_utc = now() - make_interval(days => {offeringDays}) WHERE provider_id = {providerId}");
     }
 
     // Set directly, so these tests stay about search; the assignments are constants of this class
