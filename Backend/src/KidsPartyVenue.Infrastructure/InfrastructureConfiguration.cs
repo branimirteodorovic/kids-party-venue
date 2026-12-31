@@ -23,6 +23,7 @@ using KidsPartyVenue.Infrastructure.Clock;
 using KidsPartyVenue.Infrastructure.Data;
 using KidsPartyVenue.Infrastructure.Database;
 using KidsPartyVenue.Infrastructure.Identity;
+using KidsPartyVenue.Infrastructure.Imaging;
 using KidsPartyVenue.Infrastructure.Invitations;
 using KidsPartyVenue.Infrastructure.Localization;
 using KidsPartyVenue.Infrastructure.Notifications;
@@ -99,6 +100,8 @@ public static class InfrastructureConfiguration
         services.AddNotifications();
 
         services.AddFileStorage();
+
+        services.AddImaging();
 
         services.AddSingleton<OutboxProcessor>();
 

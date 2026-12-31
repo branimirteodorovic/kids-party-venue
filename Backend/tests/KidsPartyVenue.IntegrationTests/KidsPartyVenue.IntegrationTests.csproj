@@ -8,7 +8,13 @@
     <UserSecretsId>9ec3b9ad-fe86-49ba-88f3-99f3e842be54</UserSecretsId>
     <!-- Hangfire.PostgreSql brings in the Dapper.AOT analyzer, which suggests turning AOT on; we don't use it -->
     <NoWarn>$(NoWarn);DAP005</NoWarn>
+    <!-- Magick.NET-Q8-x64 is x64 only, like the servers and the development machines -->
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="Imaging\Files\*.heic" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />

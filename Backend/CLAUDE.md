@@ -7,7 +7,7 @@ ASP.NET Core (.NET 10) API for finding and booking kids' party venues. Single-de
 | Project | Role | References |
 |---|---|---|
 | `src/KidsPartyVenue.Domain` | Entities, value objects, `Result`/`Error` | nothing |
-| `src/KidsPartyVenue.Application` | Commands/queries + handlers, validators, abstractions (`IUnitOfWork`, `IDbConnectionFactory`, `ICacheService`, `IDateTimeProvider`, `IFileStorage`) | Domain |
+| `src/KidsPartyVenue.Application` | Commands/queries + handlers, validators, abstractions (`IUnitOfWork`, `IDbConnectionFactory`, `ICacheService`, `IDateTimeProvider`, `IFileStorage`, `IImageProcessor`) | Domain |
 | `src/KidsPartyVenue.Presentation` | Minimal API endpoints (`IEndpoint`), `ApiResults` | Application |
 | `src/KidsPartyVenue.Infrastructure` | EF Core `KidsPartyVenueDbContext`, Dapper, caching, auth, external services; DI composition (`AddInfrastructure`) | Application, Presentation |
 | `src/KidsPartyVenue.API` | Host: `Program.cs`, middleware, Serilog, health checks, dev-only auto-migrations | Infrastructure |

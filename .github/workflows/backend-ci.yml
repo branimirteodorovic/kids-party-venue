@@ -65,3 +65,9 @@ jobs:
 
       - name: Check that the app user can write to the media folder
         run: docker run --rm --entrypoint sh kidspartyvenue-api:ci -c 'touch /app/media/check'
+
+      - name: Check that the image library has everything it needs
+        run: >
+          docker run --rm --entrypoint sh kidspartyvenue-api:ci -c
+          'deps=$(ldd /app/runtimes/linux-x64/native/Magick.Native-Q8-x64.dll.so 2>&1) && echo "$deps"
+          && ! echo "$deps" | grep "not found"'
