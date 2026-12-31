@@ -1,4 +1,8 @@
+using System.Data.Common;
 using AwesomeAssertions;
+using Dapper;
+using KidsPartyVenue.Application.Data;
+using KidsPartyVenue.Application.Providers;
 using KidsPartyVenue.Domain.Amenities;
 using KidsPartyVenue.Domain.Cities;
 using KidsPartyVenue.Domain.Providers;
@@ -7,6 +11,7 @@ using KidsPartyVenue.Infrastructure.Identity;
 using KidsPartyVenue.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KidsPartyVenue.IntegrationTests.Lookups;
 
@@ -128,6 +133,32 @@ public sealed class LookupSeedTests(IntegrationTestWebAppFactory factory) : Base
         cities.Should().AllSatisfy(c => UrlSlug.FromName(c.Name.Sr).Should().Be(c.Slug));
         districts.Should().AllSatisfy(d => UrlSlug.FromName(d.Name.Sr).Should().Be(d.Slug));
         amenities.Should().AllSatisfy(a => UrlSlug.FromName(a.Name.Sr).Should().Be(a.Slug));
+    }
+
+    [Fact]
+    public async Task SearchText_ShouldUseTheLettersOfSlugs_ForEverySeededName()
+    {
+        // Arrange: the full alphabets too, because the names don't use every letter
+        List<string> names = ["абвгдђежзијклљмнњопрстћуфхцчџш", "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", "abcčćdđefghijklmnoprsštuvzž", "Mike's Mike’s"];
+        names.AddRange([.. names.Select(n => n.ToUpperInvariant())]);
+        names.AddRange((await DbContext.Cities.AsNoTracking().ToListAsync()).SelectMany(c => new[] { c.Name.Sr, c.Name.Ru }).OfType<string>());
+        names.AddRange((await DbContext.Districts.AsNoTracking().ToListAsync()).SelectMany(d => new[] { d.Name.Sr, d.Name.Ru }).OfType<string>());
+        names.AddRange((await DbContext.Amenities.AsNoTracking().ToListAsync()).SelectMany(a => new[] { a.Name.Sr, a.Name.Ru }).OfType<string>());
+
+        // Act
+        using IServiceScope scope = _factory.Services.CreateScope();
+        await using DbConnection connection =
+            await scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>().OpenConnectionAsync();
+        List<string> normalized =
+        [
+            .. await connection.QueryAsync<string>(
+                $"SELECT {ProviderTextSql.Normalize("name")} FROM unnest(@Names) WITH ORDINALITY AS n (name, position) ORDER BY position",
+                new { Names = names.ToArray() })
+        ];
+
+        // Assert
+        normalized.Select(n => string.Concat(n.Where(char.IsLetterOrDigit)))
+            .Should().Equal(names.Select(n => UrlSlug.FromName(n).Replace("-", "").Replace("dj", "d")));
     }
 
     [Fact]

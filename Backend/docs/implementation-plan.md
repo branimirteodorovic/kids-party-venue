@@ -228,7 +228,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Each result has an estimated total for the number of children, from the weekday price of its cheapest fitting offering.
 
 ### 3.6 Full-text search
-- A generated `tsvector` column with a diacritics-insensitive normalization function (`unaccent` and đ→dj; Cyrillic letters are transliterated to Latin first), a GIN index and `websearch_to_tsquery`.
+- A `text` parameter on the 3.5 search, over the name, area label and description: a generated `tsvector` column with a GIN index and `websearch_to_tsquery`. Diacritics and Cyrillic are normalized with PostgreSQL's built-in functions (`đ`, `dj` and `d` are equal), and Serbian word forms match.
 
 ### 3.7 Ranking, caching and search log
 - Ranking by relevance, paid plan, profile completeness, recent activity and rating.
@@ -246,7 +246,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - A parent describes the party in their own words, for example "rođendan za 15 dece od 6 godina, Liman, subota popodne, do 20.000 din". `POST /search/parse` turns the text into the filter set of 3.5. It returns filters only, never providers: the frontend shows them as editable chips and then runs the normal search, so ranking and visibility rules stay in one place.
 - **3.9a** Parser: `IVenueQueryParser` in Application, an Anthropic implementation in Infrastructure (a small, fast model, set in configuration). The text is limited to 300 characters and the city comes from the page, not the text. The prompt gets the open city's district and amenity names, the request language and today's date in Belgrade (to resolve "subota" or "next Saturday"), and nothing else: no provider data and no database access.
 - **3.9b** Validation: structured output (a JSON schema) mapped to the 3.5 filters and checked by the same validator. District and amenity names are matched to lookup data on the server; anything unmatched is dropped. The response also lists the parts of the text that weren't understood, so the frontend can show them.
-- **3.9c** Guardrails: a short timeout. If the model fails, times out or returns invalid output, the endpoint returns an error and the frontend falls back to full-text search (3.6) with the same text. Rate limits per IP, and results cached for a day by normalized text, city, language and date.
+- **3.9c** Guardrails: a short timeout. If the model fails, times out or returns invalid output, the endpoint returns an error, and the frontend keeps the filters already chosen and says the text wasn't understood. It doesn't search with the sentence, because full-text search (3.6) needs every word to match. Rate limits per IP, and results cached for a day by normalized text, city, language and date.
 - **3.9d** Observability and privacy: model, tokens, latency, estimated cost and outcome are logged to Seq. The raw text is never logged or stored, because parents may type names or phone numbers. The search log (3.7) records the parsed filters with the source `natural_language`.
 - **3.9e** Evals: a hand-written set of 50 or more cases in Serbian (Latin and Cyrillic), English and Russian, each with the expected filters, including cases where the right answer is to leave a filter empty. A scorer reports accuracy per filter and per language. Evals run against the real model on demand and before any prompt or model change, not on every push; the results are committed so changes can be compared. Handler tests use a fake parser and run in CI as usual.
 

@@ -18,6 +18,7 @@ internal sealed class SearchProviders : IEndpoint
         app.MapGet("providers/search", async (
             string city,
             ProviderCategory category,
+            string? text,
             int? children,
             int? adults,
             AgeGroup[] ages,
@@ -36,6 +37,7 @@ internal sealed class SearchProviders : IEndpoint
         {
             var query = new SearchProvidersQuery(city, category)
             {
+                Text = text,
                 Children = children,
                 Adults = adults,
                 Ages = ages,

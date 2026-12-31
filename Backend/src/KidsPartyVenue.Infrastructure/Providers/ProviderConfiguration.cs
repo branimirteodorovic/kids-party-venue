@@ -1,3 +1,4 @@
+using KidsPartyVenue.Application.Providers;
 using KidsPartyVenue.Domain.BookingPolicies;
 using KidsPartyVenue.Domain.Cities;
 using KidsPartyVenue.Domain.Phones;
@@ -9,6 +10,7 @@ using KidsPartyVenue.Infrastructure.Geography;
 using KidsPartyVenue.Infrastructure.Phones;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NpgsqlTypes;
 
 namespace KidsPartyVenue.Infrastructure.Providers;
 
@@ -16,6 +18,9 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
 {
     /// <summary>A shadow property mapped to Postgres <c>xmin</c>, so Domain doesn't carry a persistence detail.</summary>
     internal const string VersionProperty = "Version";
+
+    /// <summary>A shadow property too: only search reads it (3.6), and the audit log skips shadow properties.</summary>
+    private const string SearchVectorProperty = "SearchVector";
 
     public void Configure(EntityTypeBuilder<Provider> builder)
     {
@@ -100,6 +105,11 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         builder.Property(p => p.TransitNote).HasMaxLength(Provider.NoteMaxLength);
         builder.Property(p => p.ParkingNote).HasMaxLength(Provider.NoteMaxLength);
         builder.Property(p => p.TourUrl).HasMaxLength(Provider.TourUrlMaxLength);
+
+        // Kept up to date by Postgres; the texts waiting for the admin are other columns, so they can't be found
+        builder.Property<NpgsqlTsVector>(SearchVectorProperty)
+            .HasComputedColumnSql(ProviderTextSql.Vector, stored: true);
+        builder.HasIndex(SearchVectorProperty).HasMethod("gin");
 
         builder.Property(p => p.Phone)
             .HasConversion<PhoneNumberConverter>()

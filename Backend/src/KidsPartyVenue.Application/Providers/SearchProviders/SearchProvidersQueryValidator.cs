@@ -9,6 +9,10 @@ internal sealed class SearchProvidersQueryValidator : AbstractValidator<SearchPr
     {
         RuleFor(q => q.City).NotEmpty();
         RuleFor(q => q.Category).IsInEnum();
+        RuleFor(q => q.Text)
+            .MaximumLength(SearchProvidersQuery.MaxTextLength)
+            // Postgres can't store it, so the query would fail
+            .Must(t => t is null || !t.Contains('\0')).WithMessage("{PropertyName} can't contain a NUL character");
         RuleFor(q => q.Children).InclusiveBetween(1, VenueDetails.GuestLimit);
         RuleFor(q => q.Adults).InclusiveBetween(1, VenueDetails.GuestLimit);
         RuleForEach(q => q.Ages).IsInEnum();

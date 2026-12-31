@@ -375,6 +375,7 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
     [InlineData("budget=20000", "General.Validation")]
     [InlineData("sort=Price", "General.Validation")]
     [InlineData("pageSize=51", "General.Validation")]
+    [InlineData("text=igra%00onica", "General.Validation")]
     [InlineData("districts=centar&districts=liman", "Search.UnknownDistrict")] // liman is in Novi Sad
     [InlineData("amenities=parking&amenities=nepostojeci", "Search.UnknownAmenity")]
     [InlineData("children=mnogo", "General.BadRequest")]
@@ -438,6 +439,140 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
         other.District!.Name.Should().Be(farName);
         other.Cover.Should().BeNull();
         other.Amenities.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Čarobna šuma", "čarobna šuma")]
+    [InlineData("Čarobna šuma", "CAROBNA SUMA")]
+    [InlineData("Čarobna šuma", "Чаробна шума")]
+    [InlineData("Чаробна шума", "carobna suma")]
+    [InlineData("Čarobna šuma", "suma carobna")]
+    [InlineData("Čarobna šuma", "\"carobna suma\"")]
+    [InlineData("Čarobna šuma", "bazen or suma")]
+    [InlineData("Rođendan", "rođendan")]
+    [InlineData("Rođendan", "rodjendan")]
+    [InlineData("Rodjendan", "rođendan")]
+    [InlineData("Rođendan", "rodendan")]
+    [InlineData("Rođendan", "РОЂЕНДАН")]
+    [InlineData("Rođendani", "rodjendan")]
+    [InlineData("Igraonica", "igraonice")]
+    [InlineData("Igraonica u Limanu", "liman")]
+    [InlineData("Mike's Kids", "mikes")]
+    [InlineData("Mike’s Kids", "mike's")]
+    [InlineData("Детская площадка", "detskaja ploscadka")]
+    public async Task Search_ShouldFindTheName_InAnySpellingAndWordForm(string name, string text)
+    {
+        // Arrange
+        await AddVenueAsync(name);
+        await AddVenueAsync("Kockica");
+
+        // Act & Assert
+        Names(await SearchTextAsync(text)).Should().Equal(name);
+    }
+
+    [Theory]
+    [InlineData("carobna kockica")]
+    [InlineData("\"suma carobna\"")]
+    [InlineData("carobna -suma")]
+    [InlineData("carob")]
+    [InlineData("!!!")]
+    public async Task Search_ShouldFindNothing_WhenTheTextDoesNotMatch(string text)
+    {
+        // Arrange
+        await AddVenueAsync("Čarobna šuma");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> page = await SearchTextAsync(text);
+
+        // Assert
+        page.Items.Should().BeEmpty();
+        page.TotalCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Search_ShouldKeepPhrasesInOrder_AndWithinOneField()
+    {
+        // Arrange: "bazen", "mali" and "park" are words the stemmer leaves as they are, so both indexed copies hold them
+        await SetAsync(await AddVenueAsync("Mali bazen"), "area_label = 'Park', description = 'Klub'");
+
+        // Act & Assert
+        Names(await SearchTextAsync("\"mali bazen\"")).Should().Equal("Mali bazen");
+        Names(await SearchTextAsync("\"bazen mali\"")).Should().BeEmpty();
+        Names(await SearchTextAsync("\"bazen park\"")).Should().BeEmpty();
+        Names(await SearchTextAsync("\"park klub\"")).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("  ")]
+    [InlineData("")]
+    public async Task Search_ShouldIgnoreTheText_WhenItIsBlank(string text)
+    {
+        // Arrange
+        await AddVenueAsync("Kockica");
+
+        // Act & Assert
+        Names(await SearchTextAsync(text)).Should().Equal("Kockica");
+    }
+
+    [Theory]
+    [InlineData("\"kockica")]
+    [InlineData("kockica & | ! ( ) : * <-> \\ '")]
+    public async Task Search_ShouldNotFail_WhenTheTextHasSymbols(string text)
+    {
+        // Arrange
+        await AddVenueAsync("Kockica");
+
+        // Act & Assert
+        Names(await SearchTextAsync(text)).Should().Equal("Kockica");
+    }
+
+    [Fact]
+    public async Task Search_ShouldOrderByWhereTheTextIsFound_AfterTheChosenDistricts()
+    {
+        // Arrange: from the best match to the worst, so newest first would turn them around
+        await AddVenueAsync("Bazen", offerings: [PerChild(1000)]);
+        await SetAsync(await AddVenueAsync("Oblast", offerings: [PerChild(900)]), "area_label = 'Bazen'");
+        await SetAsync(await AddVenueAsync("Opis", offerings: [PerChild(1000)]), "description = 'Imamo i bazen'");
+        await AddVenueAsync("Bazen blizu", _far, At(2.4), offerings: [PerChild(1000)]);
+        await AddVenueAsync("Kockica");
+
+        // Act & Assert
+        Names(await SearchTextAsync("bazen", "districts=centar")).Should().Equal("Bazen", "Oblast", "Opis", "Bazen blizu");
+        Names(await SearchTextAsync("bazen", "districts=centar&children=20&sort=Price"))
+            .Should().Equal("Oblast", "Bazen", "Opis", "Bazen blizu");
+    }
+
+    [Fact]
+    public async Task Search_ShouldNeedEveryWord_InAnyOfTheFields()
+    {
+        // Arrange
+        await SetAsync(await AddVenueAsync("Kockica"), "area_label = 'Liman 2', description = 'Igraonica sa trampolinom'");
+        await SetAsync(await AddVenueAsync("Zvezdica"), "area_label = 'Liman 2'");
+
+        // Act & Assert
+        Names(await SearchTextAsync("trampolinom liman kockica")).Should().Equal("Kockica");
+    }
+
+    [Fact]
+    public async Task Search_ShouldCombineTheText_WithFiltersVisibilityAndPaging()
+    {
+        // Arrange
+        await AddVenueAsync("Bazen 1");
+        await AddVenueAsync("Bazen 2");
+        await AddVenueAsync("Bazen 3");
+        await AddVenueAsync("Bazen mali", maxChildren: 10);
+        await SetAsync(await AddVenueAsync("Bazen skriveni"), "hidden_at_utc = now(), hidden_reason = 'Test'");
+        await AddVenueAsync("Kockica");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> first = await SearchTextAsync("bazen", "children=20&pageSize=2");
+        PagedResponse<ProviderSearchResponse> second = await SearchTextAsync("bazen", "children=20&pageSize=2&page=2");
+
+        // Assert
+        Names(first).Should().Equal("Bazen 3", "Bazen 2");
+        Names(second).Should().Equal("Bazen 1");
+        first.TotalCount.Should().Be(3);
+        second.TotalCount.Should().Be(3);
     }
 
     /// <summary>A point this many kilometers north of the first district's center.</summary>
@@ -520,6 +655,9 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
 
         return (await response.Content.ReadFromJsonAsync<PagedResponse<ProviderSearchResponse>>(JsonOptions))!;
     }
+
+    private Task<PagedResponse<ProviderSearchResponse>> SearchTextAsync(string text, string query = "") =>
+        SearchAsync($"text={Uri.EscapeDataString(text)}&{query}");
 
     private static IEnumerable<string> Names(PagedResponse<ProviderSearchResponse> page) => page.Items.Select(i => i.Name);
 

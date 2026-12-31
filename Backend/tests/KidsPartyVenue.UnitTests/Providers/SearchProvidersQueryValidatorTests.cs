@@ -14,6 +14,9 @@ public sealed class SearchProvidersQueryValidatorTests
     public static TheoryData<SearchProvidersQuery> ValidQueries => new()
     {
         Valid,
+        Valid with { Text = "" },
+        Valid with { Text = "  " },
+        Valid with { Text = new string('a', 300) },
         Valid with { Children = 1, Adults = 1 },
         Valid with { Children = 500, Adults = 500 },
         Valid with { Children = 20, PricePerChildFrom = 1, PricePerChildTo = 1, Budget = 1 },
@@ -30,6 +33,8 @@ public sealed class SearchProvidersQueryValidatorTests
     {
         { Valid with { City = "" }, nameof(SearchProvidersQuery.City) },
         { Valid with { Category = (ProviderCategory)99 }, nameof(SearchProvidersQuery.Category) },
+        { Valid with { Text = new string('a', 301) }, nameof(SearchProvidersQuery.Text) },
+        { Valid with { Text = "igra\0onica" }, nameof(SearchProvidersQuery.Text) },
         { Valid with { Children = 0 }, nameof(SearchProvidersQuery.Children) },
         { Valid with { Children = 501 }, nameof(SearchProvidersQuery.Children) },
         { Valid with { Adults = 0 }, nameof(SearchProvidersQuery.Adults) },

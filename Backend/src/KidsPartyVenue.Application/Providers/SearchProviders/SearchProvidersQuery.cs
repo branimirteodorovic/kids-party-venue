@@ -13,6 +13,10 @@ public sealed record SearchProvidersQuery(string City, ProviderCategory Category
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 50;
     public const int MaxListLength = 30;
+    public const int MaxTextLength = 300;
+
+    /// <summary>Words from the name, area label or description, all of them needed; blank is the same as none.</summary>
+    public string? Text { get; init; }
 
     public int? Children { get; init; }
     public int? Adults { get; init; }

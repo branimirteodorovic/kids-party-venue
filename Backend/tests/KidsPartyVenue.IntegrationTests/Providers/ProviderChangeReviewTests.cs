@@ -85,6 +85,27 @@ public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory facto
     }
 
     [Fact]
+    public async Task Search_ShouldFindTheNewTexts_OnlyAfterTheyAreApproved()
+    {
+        // Arrange: words of letters only, unlike any other test's
+        (Guid providerId, LoggedInUser owner) = await PublishedProviderAsync();
+        ProviderForEditingResponse before = await GetAsAdminAsync(providerId);
+        string nameWord = UniqueWord();
+        string descriptionWord = UniqueWord();
+        uint version = await ReadVersionAsync(
+            await EditAsync(before, $"Igraonica {nameWord}", $"Opis {descriptionWord}", owner.AccessToken));
+
+        // Act
+        int whilePending = await CountFoundAsync(nameWord) + await CountFoundAsync(descriptionWord);
+        await ReadVersionAsync(await ApproveChangesAsync(providerId, version));
+
+        // Assert
+        whilePending.Should().Be(0);
+        (await CountFoundAsync(nameWord)).Should().Be(1);
+        (await CountFoundAsync(descriptionWord)).Should().Be(1);
+    }
+
+    [Fact]
     public async Task ApproveChanges_ShouldReturnConflict_WhenVersionIsStale()
     {
         // Arrange: the admin read the set, then the owner changed it again
@@ -317,6 +338,17 @@ public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory facto
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         return (await response.Content.ReadFromJsonAsync<JsonObject>())!["name"]!.GetValue<string>();
+    }
+
+    private static string UniqueWord() =>
+        string.Concat(Guid.NewGuid().ToString("N").Select(c => (char)('g' + Convert.ToInt32(c.ToString(), 16))));
+
+    private async Task<int> CountFoundAsync(string text)
+    {
+        HttpResponseMessage response = await HttpClient.GetAsync($"providers/search?city=novi-sad&category=Venue&text={text}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        return (await response.Content.ReadFromJsonAsync<JsonObject>())!["totalCount"]!.GetValue<int>();
     }
 
     private Task<Guid> GetAdminIdAsync()

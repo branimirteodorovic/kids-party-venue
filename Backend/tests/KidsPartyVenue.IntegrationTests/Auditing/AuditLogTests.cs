@@ -61,7 +61,8 @@ public sealed class AuditLogTests(IntegrationTestWebAppFactory factory) : Provid
         changes["districtId"]!["new"]!.GetValue<Guid>().Should().Be(district.Id);
         changes["location"]!["new"]!["latitude"]!.GetValue<double>().Should().Be(Latitude);
         changes["location"]!["new"]!["longitude"]!.GetValue<double>().Should().Be(Longitude);
-        changes.Should().NotContainKey("updatedAtUtc").And.NotContainKey("id").And.NotContainKey("description");
+        changes.Should().NotContainKey("updatedAtUtc").And.NotContainKey("id").And.NotContainKey("description")
+            .And.NotContainKey("searchVector");
     }
 
     [Fact]

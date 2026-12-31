@@ -37,7 +37,7 @@ internal sealed class SearchProvidersQueryHandler(
         """;
 
     // The page is joined to the count, so a page past the end still returns the total, in a row without a venue
-    private const string PageSql = $"""
+    private static readonly string PageSql = $"""
         WITH venues AS (
             SELECT
                 p.*,
@@ -46,6 +46,7 @@ internal sealed class SearchProvidersQueryHandler(
             WHERE p.city_id = @CityId
               AND p.category = @Category
               AND {ProviderSql.PubliclyVisible}
+              AND (@Text IS NULL OR p.search_vector @@ {ProviderTextSql.Query})
               AND (@Children IS NULL OR p.venue_max_children >= @Children)
               AND (@Adults IS NULL OR p.venue_max_adults IS NULL OR p.venue_max_adults >= @Adults)
               AND (cardinality(@AgesFrom) = 0 OR EXISTS (
@@ -67,7 +68,12 @@ internal sealed class SearchProvidersQueryHandler(
                 v.*,
                 offer.id AS offering_id, offer.pricing_model, offer.price, offer.duration_minutes, offer.total,
                 row_number() OVER (
-                    ORDER BY CASE WHEN @SortByPrice THEN offer.total END NULLS LAST, v.is_nearby, v.created_at_utc DESC, v.id DESC
+                    ORDER BY
+                        CASE WHEN @SortByPrice THEN offer.total END NULLS LAST,
+                        v.is_nearby,
+                        CASE WHEN @Text IS NOT NULL THEN ts_rank(v.search_vector, {ProviderTextSql.Query}) END DESC,
+                        v.created_at_utc DESC,
+                        v.id DESC
                 ) AS rank
             FROM venues v
             LEFT JOIN LATERAL (
@@ -151,6 +157,7 @@ internal sealed class SearchProvidersQueryHandler(
                 {
                     place.Value.CityId,
                     Category = query.Category.ToString(),
+                    Text = string.IsNullOrWhiteSpace(query.Text) ? null : query.Text,
                     query.Children,
                     query.Adults,
                     AgesFrom = ages.Select(a => a.From).ToArray(),

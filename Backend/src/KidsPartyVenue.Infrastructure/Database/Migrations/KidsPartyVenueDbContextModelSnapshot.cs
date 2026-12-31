@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 
 #nullable disable
 
@@ -1956,6 +1957,12 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reviewed_at_utc");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector")
+                        .HasComputedColumnSql("setweight(to_tsvector('simple', replace(regexp_replace(normalize(replace(replace(replace(replace(replace(replace(replace(translate(lower(name), 'абвгдђежзијклмнопрстћуфхцчшйыэđъь''’', 'abvgddezzijklmnoprstcufhccsjied'), 'љ', 'lj'), 'њ', 'nj'), 'џ', 'dz'), 'я', 'ja'), 'ю', 'ju'), 'ё', 'jo'), 'щ', 'sc'), NFKD), '[\\u0300-\\u036f]', '', 'g'), 'dj', 'd')) || '_:1'::tsvector || to_tsvector('serbian', replace(regexp_replace(normalize(replace(replace(replace(replace(replace(replace(replace(translate(lower(name), 'абвгдђежзијклмнопрстћуфхцчшйыэđъь''’', 'abvgddezzijklmnoprstcufhccsjied'), 'љ', 'lj'), 'њ', 'nj'), 'џ', 'dz'), 'я', 'ja'), 'ю', 'ju'), 'ё', 'jo'), 'щ', 'sc'), NFKD), '[\\u0300-\\u036f]', '', 'g'), 'dj', 'd')), 'A') || '_:1'::tsvector || setweight(to_tsvector('simple', replace(regexp_replace(normalize(replace(replace(replace(replace(replace(replace(replace(translate(lower(coalesce(area_label, '')), 'абвгдђежзијклмнопрстћуфхцчшйыэđъь''’', 'abvgddezzijklmnoprstcufhccsjied'), 'љ', 'lj'), 'њ', 'nj'), 'џ', 'dz'), 'я', 'ja'), 'ю', 'ju'), 'ё', 'jo'), 'щ', 'sc'), NFKD), '[\\u0300-\\u036f]', '', 'g'), 'dj', 'd')) || '_:1'::tsvector || to_tsvector('serbian', replace(regexp_replace(normalize(replace(replace(replace(replace(replace(replace(replace(translate(lower(coalesce(area_label, '')), 'абвгдђежзијклмнопрстћуфхцчшйыэđъь''’', 'abvgddezzijklmnoprstcufhccsjied'), 'љ', 'lj'), 'њ', 'nj'), 'џ', 'dz'), 'я', 'ja'), 'ю', 'ju'), 'ё', 'jo'), 'щ', 'sc'), NFKD), '[\\u0300-\\u036f]', '', 'g'), 'dj', 'd')), 'B') || '_:1'::tsvector || setweight(to_tsvector('simple', replace(regexp_replace(normalize(replace(replace(replace(replace(replace(replace(replace(translate(lower(coalesce(description, '')), 'абвгдђежзијклмнопрстћуфхцчшйыэđъь''’', 'abvgddezzijklmnoprstcufhccsjied'), 'љ', 'lj'), 'њ', 'nj'), 'џ', 'dz'), 'я', 'ja'), 'ю', 'ju'), 'ё', 'jo'), 'щ', 'sc'), NFKD), '[\\u0300-\\u036f]', '', 'g'), 'dj', 'd')) || '_:1'::tsvector || to_tsvector('serbian', replace(regexp_replace(normalize(replace(replace(replace(replace(replace(replace(replace(translate(lower(coalesce(description, '')), 'абвгдђежзијклмнопрстћуфхцчшйыэđъь''’', 'abvgddezzijklmnoprstcufhccsjied'), 'љ', 'lj'), 'њ', 'nj'), 'џ', 'dz'), 'я', 'ja'), 'ю', 'ju'), 'ё', 'jo'), 'щ', 'sc'), NFKD), '[\\u0300-\\u036f]', '', 'g'), 'dj', 'd')), 'C')", true);
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2006,6 +2013,11 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_providers_location");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
+
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_providers_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "gin");
 
                     b.HasIndex("Slug")
                         .IsUnique()
