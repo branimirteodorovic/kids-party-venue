@@ -9,7 +9,10 @@ services:
       - Serilog__WriteTo__1__Args__serverUrl=http://kidspartyvenue.seq:5341
       - Authentication__SigningKey=${JWT_SIGNING_KEY}
       - Email__Host=kidspartyvenue.mailpit
+      - Media__BaseUrl=http://localhost:8080/media
       - Seed__AdminPassword=${SEED_ADMIN_PASSWORD:-}
+    volumes:
+      - ./.containers/media:/app/media
     depends_on:
       kidspartyvenue.database:
         condition: service_healthy

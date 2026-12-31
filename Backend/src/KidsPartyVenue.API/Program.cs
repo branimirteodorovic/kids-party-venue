@@ -12,6 +12,7 @@ using Npgsql;
 using Serilog;
 using Scalar.AspNetCore;
 using KidsPartyVenue.Infrastructure.BackgroundJobs;
+using KidsPartyVenue.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -57,6 +58,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseForwardedHeaders();
+
+// Before request logging, so photos don't fill the log
+app.UseLocalMedia();
 
 app.UseBackgroundJobsDashboard(app.Configuration);
 app.RegisterRecurringJobs();

@@ -58,6 +58,10 @@ jobs:
           context: Backend
           file: Backend/src/KidsPartyVenue.API/Dockerfile
           push: false
+          load: true
           tags: kidspartyvenue-api:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Check that the app user can write to the media folder
+        run: docker run --rm --entrypoint sh kidspartyvenue-api:ci -c 'touch /app/media/check'

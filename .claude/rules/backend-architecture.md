@@ -10,7 +10,7 @@ The KidsPartyVenue backend (`Backend/`) is a single deployable with clean-archit
 ## Layer dependencies
 
 - **Domain** depends on nothing: no EF Core, no ASP.NET, no NetTopologySuite unless a geo type is truly part of the model. Prefer plain coordinates or a value object in Domain, and map them to `Point` in Infrastructure.
-- **Application** depends on Domain only. It defines the abstractions (`IUnitOfWork`, `IDbConnectionFactory`, `ICacheService`, `IDateTimeProvider`, and later `IGeocoder` and `IVenueQueryParser`), and Infrastructure implements them.
+- **Application** depends on Domain only. It defines the abstractions (`IUnitOfWork`, `IDbConnectionFactory`, `ICacheService`, `IDateTimeProvider`, `IFileStorage`, and later `IGeocoder` and `IVenueQueryParser`), and Infrastructure implements them.
 - **Presentation** depends on Application (and so on Domain). It never depends on Infrastructure.
 - **Infrastructure** depends on Application and Presentation. It is where everything is wired together (`InfrastructureConfiguration.AddInfrastructure`). EF configurations, Dapper, HybridCache, external HTTP clients (geocoding, Anthropic) and auth all live here.
 - **API** is the host only: `Program.cs`, middleware, health checks, and migration-on-startup in Development. No business logic.

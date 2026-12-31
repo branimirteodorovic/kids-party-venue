@@ -29,6 +29,7 @@ using KidsPartyVenue.Infrastructure.Notifications;
 using KidsPartyVenue.Infrastructure.Offerings;
 using KidsPartyVenue.Infrastructure.Outbox;
 using KidsPartyVenue.Infrastructure.Providers;
+using KidsPartyVenue.Infrastructure.Storage;
 using KidsPartyVenue.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -96,6 +97,8 @@ public static class InfrastructureConfiguration
         services.TryAddSingleton<ICacheService, CacheService>();
 
         services.AddNotifications();
+
+        services.AddFileStorage();
 
         services.AddSingleton<OutboxProcessor>();
 

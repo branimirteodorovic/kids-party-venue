@@ -13,10 +13,13 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
         .WithPassword("postgres")
         .Build();
 
+    private readonly string _mediaPath = Path.Combine(Path.GetTempPath(), $"kids-party-venue-media-{Guid.NewGuid()}");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         Environment.SetEnvironmentVariable("ConnectionStrings__Database", _dbContainer.GetConnectionString());
         Environment.SetEnvironmentVariable("BackgroundJobs__ServerEnabled", "false");
+        Environment.SetEnvironmentVariable("Media__LocalPath", _mediaPath);
         // Tests share one client IP, so the default limit would cause spurious 429s
         Environment.SetEnvironmentVariable("RateLimiting__Auth__PermitLimit", "100000");
         // Lets the development seeder create the admin; Identity needs a digit and a lowercase letter
@@ -37,5 +40,10 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
     public new async Task DisposeAsync()
     {
         await _dbContainer.StopAsync();
+
+        if (Directory.Exists(_mediaPath))
+        {
+            Directory.Delete(_mediaPath, recursive: true);
+        }
     }
 }
