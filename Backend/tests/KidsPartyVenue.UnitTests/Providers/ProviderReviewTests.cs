@@ -166,6 +166,7 @@ public sealed class ProviderReviewTests
         // Arrange
         Provider provider = CreateProvider(category: ProviderCategory.Catering);
         provider.ChangeBookingPolicy(Policy, UtcNow);
+        provider.AddPhotos(UtcNow);
 
         // Act
         Result result = provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: false, Later);
@@ -344,6 +345,7 @@ public sealed class ProviderReviewTests
         Provider provider = CreateProvider();
         provider.ChangeBookingPolicy(Policy, UtcNow);
         provider.ChangeVenueDetails(CreateVenueDetails(), UtcNow);
+        provider.AddPhotos(UtcNow);
 
         return provider;
     }

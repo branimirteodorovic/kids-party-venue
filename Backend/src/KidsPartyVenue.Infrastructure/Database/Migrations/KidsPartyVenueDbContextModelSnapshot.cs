@@ -1983,7 +1983,7 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                             t.HasCheckConstraint("ck_providers_hidden", "(hidden_at_utc IS NULL) = (hidden_reason IS NULL)");
 
-                            t.HasCheckConstraint("ck_providers_pending_changes", "(changes_submitted_at_utc IS NOT NULL) = (pending_name IS NOT NULL OR pending_description_set)\r\nAND (pending_description IS NULL OR pending_description_set)\r\nAND (changes_returned_at_utc IS NULL OR changes_submitted_at_utc IS NOT NULL)\r\nAND (changes_returned_at_utc IS NULL) = (changes_return_comment IS NULL)");
+                            t.HasCheckConstraint("ck_providers_pending_changes", "(changes_submitted_at_utc IS NOT NULL OR (pending_name IS NULL AND NOT pending_description_set))\r\nAND (pending_description IS NULL OR pending_description_set)\r\nAND (changes_returned_at_utc IS NULL OR changes_submitted_at_utc IS NOT NULL)\r\nAND (changes_returned_at_utc IS NULL) = (changes_return_comment IS NULL)");
 
                             t.HasCheckConstraint("ck_providers_venue_age_range", "venue_min_age <= venue_max_age");
 
@@ -2090,6 +2090,50 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasName("pk_provider_highlights");
 
                     b.ToTable("provider_highlights", (string)null);
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderMedia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("caption");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<bool>("IsPending")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_pending");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id")
+                        .HasName("pk_provider_media");
+
+                    b.HasIndex("ProviderId")
+                        .HasDatabaseName("ix_provider_media_provider_id");
+
+                    b.ToTable("provider_media", (string)null);
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderMember", b =>
@@ -4452,6 +4496,16 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasConstraintName("fk_provider_highlights_providers_provider_id");
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderMedia", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Providers.Provider", null)
+                        .WithMany("Media")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_provider_media_providers_provider_id");
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Domain.Providers.ProviderMember", b =>
                 {
                     b.HasOne("KidsPartyVenue.Domain.Providers.Provider", null)
@@ -4587,6 +4641,8 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.Navigation("Extras");
 
                     b.Navigation("Highlights");
+
+                    b.Navigation("Media");
 
                     b.Navigation("Members");
 

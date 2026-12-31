@@ -249,7 +249,7 @@ public sealed class ProviderDomainEventsTests
         return provider;
     }
 
-    // Ready to submit: it has a booking policy, venue details and a phone
+    // Ready to submit: it has a booking policy, venue details, a phone and photos
     private static Provider Draft()
     {
         Provider provider = Provider.Create(
@@ -257,6 +257,7 @@ public sealed class ProviderDomainEventsTests
             Guid.CreateVersion7(), null, cityHasDistricts: false, Location, Phone, isClaimed: true, UtcNow).Value;
         provider.ChangeBookingPolicy(Policy, UtcNow).IsSuccess.Should().BeTrue();
         provider.ChangeVenueDetails(VenueDetails.Create(30, null, 3, 10).Value, UtcNow).IsSuccess.Should().BeTrue();
+        provider.AddPhotos(UtcNow);
 
         return provider;
     }

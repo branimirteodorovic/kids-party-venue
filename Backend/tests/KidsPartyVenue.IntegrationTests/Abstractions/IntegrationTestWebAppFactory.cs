@@ -22,6 +22,8 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
         Environment.SetEnvironmentVariable("Media__LocalPath", _mediaPath);
         // Tests share one client IP, so the default limit would cause spurious 429s
         Environment.SetEnvironmentVariable("RateLimiting__Auth__PermitLimit", "100000");
+        // The admin uploads for many tests, more than one user may in ten minutes
+        Environment.SetEnvironmentVariable("RateLimiting__Uploads__PermitLimit", "100000");
         // Lets the development seeder create the admin; Identity needs a digit and a lowercase letter
         Environment.SetEnvironmentVariable(
             "Seed__AdminPassword",

@@ -11,20 +11,20 @@ internal static class ProviderPendingChangesApprovedText
             Language.Sr => new NotificationText(
                 $"Izmene profila „{providerName}“ su odobrene",
                 [
-                    $"pregledali smo izmene naziva ili opisa profila „{providerName}“ i odobrili ih.",
-                    "Novi tekst je sada na vašem profilu."
+                    $"pregledali smo izmene naziva, opisa ili fotografija profila „{providerName}“ i odobrili ih.",
+                    "Izmene su sada na vašem profilu."
                 ]),
             Language.En => new NotificationText(
                 $"Changes to your profile “{providerName}” are approved",
                 [
-                    $"We have reviewed the changes to the name or description of the profile “{providerName}” and approved them.",
-                    "The new text is now on your profile."
+                    $"We have reviewed the changes to the name, description or photos of the profile “{providerName}” and approved them.",
+                    "The changes are now on your profile."
                 ]),
             Language.Ru => new NotificationText(
                 $"Изменения в профиле «{providerName}» одобрены",
                 [
-                    $"Мы проверили изменения в названии или описании профиля «{providerName}» и одобрили их.",
-                    "Новый текст уже в вашем профиле."
+                    $"Мы проверили изменения в названии, описании или фотографиях профиля «{providerName}» и одобрили их.",
+                    "Изменения уже в вашем профиле."
                 ]),
             _ => throw new ArgumentOutOfRangeException(nameof(language), language, "Unsupported language")
         };

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AwesomeAssertions;
+using KidsPartyVenue.Application.Abstractions.Data;
 using KidsPartyVenue.Application.Offerings;
 using KidsPartyVenue.Application.Providers;
 using KidsPartyVenue.Application.Providers.CreateProvider;
@@ -60,6 +61,26 @@ public abstract class ProviderEditorTestBase(IntegrationTestWebAppFactory factor
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         return (await response.Content.ReadFromJsonAsync<OfferingVersionResponse>(JsonOptions))!;
+    }
+
+    /// <summary>
+    /// Adds approved photos, by default as many as a review needs (3.3), and returns the new version. Only the rows, so
+    /// tests that don't look at the files stay fast.
+    /// </summary>
+    protected async Task<uint> AddPhotosAsync(Guid providerId, int count = ProviderMedia.MinCountForReview)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        IProviderRepository repository = scope.ServiceProvider.GetRequiredService<IProviderRepository>();
+        Provider provider = (await repository.GetByIdAsync(providerId, CancellationToken.None))!;
+        for (int i = 0; i < count; i++)
+        {
+            provider.AddMedia(Guid.CreateVersion7(), 1600, 1200, requiresReview: false, DateTime.UtcNow)
+                .IsSuccess.Should().BeTrue();
+        }
+
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+
+        return repository.GetVersion(provider);
     }
 
     /// <summary>A valid offering body; a test changes what it checks with a new anonymous object.</summary>

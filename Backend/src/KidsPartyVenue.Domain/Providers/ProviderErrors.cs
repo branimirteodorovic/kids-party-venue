@@ -29,6 +29,10 @@ public static class ProviderErrors
     public static readonly Error TooManyExtras = Error.Validation("Providers.TooManyExtras", $"At most {ProviderExtra.MaxCount} extras can be added");
     public static readonly Error InvalidExtra = Error.Validation("Providers.InvalidExtra", $"Each extra needs a name of 1 to {ProviderExtra.NameMaxLength} characters, different from the others, a note of at most {ProviderExtra.NoteMaxLength} characters and a whole price from 1 to {ProviderExtra.MaxPrice:0}");
     public static readonly Error UnknownExtra = Error.Validation("Providers.UnknownExtra", "An extra ID is not one of this provider's extras");
+    public static readonly Error TooManyMedia = Error.Validation("Providers.TooManyMedia", $"At most {ProviderMedia.MaxCount} photos can be added");
+    public static readonly Error MediaNotFound = Error.NotFound("Providers.MediaNotFound", "The photo is not one of the provider's photos");
+    public static readonly Error MediaMismatch = Error.Conflict("Providers.MediaMismatch", "The list must have each of the provider's current photos exactly once; load it again and repeat the change");
+    public static readonly Error MediaCaptionTooLong = Error.Validation("Providers.MediaCaptionTooLong", $"A photo caption can't be longer than {ProviderMedia.CaptionMaxLength} characters");
     public static readonly Error AmenitiesNotForCategory = Error.Validation("Providers.AmenitiesNotForCategory", "Only venues have amenities");
     public static readonly Error UnknownMemberRole = Error.Validation("Providers.UnknownMemberRole", "Member role is not supported");
     public static readonly Error AlreadyClaimed = Error.Conflict("Providers.AlreadyClaimed", "The provider already has an owner");
@@ -41,6 +45,7 @@ public static class ProviderErrors
     public static readonly Error VenueDetailsRequired = Error.Validation("Providers.VenueDetailsRequired", "Venue details must be set before review");
     public static readonly Error PhoneRequired = Error.Validation("Providers.PhoneRequired", "A phone number must be set before review");
     public static readonly Error OfferingRequired = Error.Validation("Providers.OfferingRequired", "A venue needs at least one offering before review");
+    public static readonly Error PhotosRequired = Error.Validation("Providers.PhotosRequired", $"At least {ProviderMedia.MinCountForReview} photos must be added before review");
     public static readonly Error NotPendingReview = Error.Conflict("Providers.NotPendingReview", "The provider is not waiting for review");
     public static readonly Error InReview = Error.Conflict("Providers.InReview", "The provider can't be changed while it is waiting for review");
     public static readonly Error ReviewNotesRequired = Error.Validation("Providers.ReviewNotesRequired", "Review notes are required");

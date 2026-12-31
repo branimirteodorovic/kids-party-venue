@@ -28,6 +28,7 @@ public sealed class Provider : Entity
     private readonly List<ProviderQuestion> _questions = [];
     private readonly List<ProviderHighlight> _highlights = [];
     private readonly List<ProviderExtra> _extras = [];
+    private readonly List<ProviderMedia> _media = [];
 
     private Provider()
     {
@@ -73,6 +74,9 @@ public sealed class Provider : Entity
 
     /// <summary>Paid add-ons a parent can tick next to any offering, ordered by position; empty until the owner adds some.</summary>
     public IReadOnlyCollection<ProviderExtra> Extras => _extras;
+
+    /// <summary>The photos, ordered by position, the ones waiting for the admin included; the first is the cover.</summary>
+    public IReadOnlyCollection<ProviderMedia> Media => _media;
 
     /// <summary>Null until the provider sets its terms; required before review.</summary>
     public BookingPolicy? BookingPolicy { get; private set; }
@@ -126,16 +130,16 @@ public sealed class Provider : Entity
     /// </summary>
     public bool PendingDescriptionSet { get; private set; }
 
-    /// <summary>When the owner last changed the texts waiting for the admin; null when nothing is waiting.</summary>
+    /// <summary>When the owner last changed the texts or photos waiting for the admin; null when nothing is waiting.</summary>
     public DateTime? ChangesSubmittedAtUtc { get; private set; }
 
-    /// <summary>When the admin returned the waiting texts to the owner; they stay as the owner's draft until changed.</summary>
+    /// <summary>When the admin returned the waiting changes to the owner; they stay as the owner's draft until changed.</summary>
     public DateTime? ChangesReturnedAtUtc { get; private set; }
 
-    /// <summary>What the admin asked to fix in the returned texts; set exactly while they are returned.</summary>
+    /// <summary>What the admin asked to fix in the returned changes; set exactly while they are returned.</summary>
     public string? ChangesReturnComment { get; private set; }
 
-    public bool HasPendingChanges => PendingName is not null || PendingDescriptionSet;
+    public bool HasPendingChanges => PendingName is not null || PendingDescriptionSet || _media.Exists(m => m.IsPending);
 
     public DateTime CreatedAtUtc { get; private set; }
 
@@ -404,6 +408,114 @@ public sealed class Provider : Entity
         return Result.Success();
     }
 
+    /// <summary>
+    /// Adds a photo whose files are already stored under <paramref name="mediaId"/>, at the end. When
+    /// <paramref name="requiresReview"/> is set (a member uploads it, not an admin) on a published profile, it waits for
+    /// the admin together with the name and description.
+    /// </summary>
+    public Result<ProviderMedia> AddMedia(Guid mediaId, int width, int height, bool requiresReview, DateTime utcNow)
+    {
+        Result allowed = CanAddMedia(Status, _media.Count);
+        if (allowed.IsFailure)
+        {
+            return Result.Failure<ProviderMedia>(allowed.Error);
+        }
+
+        bool isPending = requiresReview && Status == ProviderStatus.Published;
+        ProviderMedia media = ProviderMedia.Create(mediaId, Id, _media.Count, width, height, isPending, utcNow);
+        _media.Add(media);
+        if (isPending)
+        {
+            SubmitPendingChanges(utcNow);
+        }
+
+        UpdatedAtUtc = utcNow;
+
+        return media;
+    }
+
+    /// <summary>Whether a profile in this state takes another photo, also asked before a photo is processed.</summary>
+    public static Result CanAddMedia(ProviderStatus status, int mediaCount)
+    {
+        if (status == ProviderStatus.PendingReview)
+        {
+            return Result.Failure(ProviderErrors.InReview);
+        }
+
+        return mediaCount >= ProviderMedia.MaxCount ? Result.Failure(ProviderErrors.TooManyMedia) : Result.Success();
+    }
+
+    /// <summary>
+    /// Sets the order and the captions of the photos, all of them sent once. Captions are trimmed and blank ones become
+    /// null. Both go live at once, so a photo waiting for the admin keeps waiting.
+    /// </summary>
+    public Result ChangeMedia(IReadOnlyList<MediaCaption> media, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(media);
+
+        if (Status == ProviderStatus.PendingReview)
+        {
+            return Result.Failure(ProviderErrors.InReview);
+        }
+
+        HashSet<Guid> ids = media.Select(m => m.Id).ToHashSet();
+        if (media.Count != _media.Count || !ids.SetEquals(_media.Select(m => m.Id)))
+        {
+            return Result.Failure(ProviderErrors.MediaMismatch);
+        }
+
+        List<MediaCaption> trimmed = media.Select(m => m with { Caption = TrimToNull(m.Caption) }).ToList();
+        if (trimmed.Exists(m => m.Caption?.Length > ProviderMedia.CaptionMaxLength))
+        {
+            return Result.Failure(ProviderErrors.MediaCaptionTooLong);
+        }
+
+        for (int position = 0; position < trimmed.Count; position++)
+        {
+            _media.Find(m => m.Id == trimmed[position].Id)!.Change(position, trimmed[position].Caption);
+        }
+
+        SortMedia();
+        UpdatedAtUtc = utcNow;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Removes a photo at once, a public one included, and closes the gap in the order. Its files are deleted by the
+    /// handler of <see cref="ProviderMediaRemovedDomainEvent"/>.
+    /// </summary>
+    public Result RemoveMedia(Guid mediaId, DateTime utcNow)
+    {
+        if (Status == ProviderStatus.PendingReview)
+        {
+            return Result.Failure(ProviderErrors.InReview);
+        }
+
+        ProviderMedia? media = _media.Find(m => m.Id == mediaId);
+        if (media is null)
+        {
+            return Result.Failure(ProviderErrors.MediaNotFound);
+        }
+
+        _media.Remove(media);
+        SortMedia();
+        for (int position = 0; position < _media.Count; position++)
+        {
+            _media[position].Move(position);
+        }
+
+        if (media.IsPending)
+        {
+            SubmitPendingChanges(utcNow);
+        }
+
+        UpdatedAtUtc = utcNow;
+        Raise(new ProviderMediaRemovedDomainEvent(Id, mediaId, utcNow));
+
+        return Result.Success();
+    }
+
     public Result ChangeBookingPolicy(BookingPolicy policy, DateTime utcNow)
     {
         ArgumentNullException.ThrowIfNull(policy);
@@ -595,8 +707,9 @@ public sealed class Provider : Entity
 
     /// <summary>
     /// Sends a draft, or a profile the admin sent back, to review. It must have a booking policy, venue details (for a
-    /// venue), a phone and, for a venue, an active offering (1.15), checked in that order. Offerings and accounts live
-    /// outside this aggregate, so the caller says what it found. The profile can't be edited until the admin decides.
+    /// venue), a phone, for a venue an active offering (1.15), and enough photos (3.3), checked in that order. Offerings
+    /// and accounts live outside this aggregate, so the caller says what it found. The profile can't be edited until the
+    /// admin decides.
     /// </summary>
     /// <param name="ownersUnconfirmed">The profile has owners, and none of them has confirmed their email (2.6b).</param>
     public Result SubmitForReview(bool ownersUnconfirmed, bool hasActiveOffering, DateTime utcNow)
@@ -634,6 +747,11 @@ public sealed class Provider : Entity
         if (Category == ProviderCategory.Venue && !hasActiveOffering)
         {
             return Result.Failure(ProviderErrors.OfferingRequired);
+        }
+
+        if (_media.Count < ProviderMedia.MinCountForReview)
+        {
+            return Result.Failure(ProviderErrors.PhotosRequired);
         }
 
         Status = ProviderStatus.PendingReview;
@@ -759,7 +877,7 @@ public sealed class Provider : Entity
         return Result.Success();
     }
 
-    /// <summary>Puts the owner's waiting name and description live; the profile's status stays.</summary>
+    /// <summary>Puts the owner's waiting name, description and photos live; the profile's status stays.</summary>
     public Result ApproveChanges(DateTime utcNow)
     {
         if (!HasPendingChanges || ChangesReturnedAtUtc is not null)
@@ -777,6 +895,11 @@ public sealed class Provider : Entity
             Description = PendingDescription;
         }
 
+        foreach (ProviderMedia media in _media)
+        {
+            media.Approve();
+        }
+
         ClearPendingChanges();
         UpdatedAtUtc = utcNow;
         Raise(new ProviderPendingChangesApprovedDomainEvent(Id, utcNow));
@@ -785,8 +908,8 @@ public sealed class Provider : Entity
     }
 
     /// <summary>
-    /// Sends the waiting name and description back to the owner with a comment. They stay as the owner's draft, and the
-    /// owner's next change to them sends them to the admin again.
+    /// Sends the waiting name, description and photos back to the owner with a comment. They stay as the owner's draft,
+    /// and the owner's next change to them sends them to the admin again.
     /// </summary>
     public Result ReturnChanges(string comment, DateTime utcNow)
     {
@@ -831,6 +954,12 @@ public sealed class Provider : Entity
         PendingName = pendingName;
         PendingDescriptionSet = descriptionSet;
         PendingDescription = pendingDescription;
+        SubmitPendingChanges(utcNow);
+    }
+
+    // After any change to the waiting texts or photos: sends what is left to the admin (again), or ends the set
+    private void SubmitPendingChanges(DateTime utcNow)
+    {
         if (HasPendingChanges)
         {
             ChangesSubmittedAtUtc = utcNow;
@@ -843,6 +972,7 @@ public sealed class Provider : Entity
         }
     }
 
+    // The photos carry their own flag, so none may be waiting when this is called
     private void ClearPendingChanges()
     {
         PendingName = null;
@@ -852,6 +982,9 @@ public sealed class Provider : Entity
         ChangesReturnedAtUtc = null;
         ChangesReturnComment = null;
     }
+
+    // Loaded from the database in no particular order
+    private void SortMedia() => _media.Sort((a, b) => a.Position.CompareTo(b.Position));
 
     private static Result<string> CheckHiddenReason(string reason)
     {

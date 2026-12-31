@@ -266,10 +266,11 @@ public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory facto
             HttpMethod.Put, $"providers/{providerId}/venue-details",
             new { maxChildren = 30, minAge = 3, maxAge = 10, (await GetAsAdminAsync(providerId)).Version },
             owner.AccessToken));
-        version = await ReadVersionAsync(await SendAsync(
+        await ReadVersionAsync(await SendAsync(
             HttpMethod.Put, $"providers/{providerId}/booking-policy",
             new { depositType = DepositType.None, finalChildCountDays = 7, version }, owner.AccessToken));
         await AddOfferingAsync(providerId, owner.AccessToken);
+        version = await AddPhotosAsync(providerId);
         version = await ReadVersionAsync(await SendAsync(
             HttpMethod.Post, $"providers/{providerId}/submit", new { version }, owner.AccessToken));
         await ReadVersionAsync(await SendAsync(

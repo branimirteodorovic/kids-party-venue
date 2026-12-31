@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Dapper;
+using KidsPartyVenue.Application.Abstractions.Storage;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Application.Offerings;
@@ -10,7 +11,7 @@ using KidsPartyVenue.Domain.Venues;
 
 namespace KidsPartyVenue.Application.Providers.GetProviderForEditing;
 
-internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbConnectionFactory)
+internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbConnectionFactory, IFileStorage fileStorage)
     : IQueryHandler<GetProviderForEditingQuery, ProviderForEditingResponse>
 {
     // xmin is the row version the update commands compare against; it's cast through text because xid has no cast to bigint
@@ -88,6 +89,11 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         WHERE provider_id = @ProviderId
         ORDER BY position;
 
+        SELECT {ProviderMediaRow.Columns}
+        FROM provider_media
+        WHERE provider_id = @ProviderId
+        ORDER BY position;
+
         {OfferingSql.Active}
         """;
 
@@ -108,6 +114,8 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
         List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
         List<HighlightResponse> highlights = [.. await grid.ReadAsync<HighlightResponse>()];
         List<ExtraResponse> extras = [.. await grid.ReadAsync<ExtraResponse>()];
+        List<EditorMediaResponse> media =
+            [.. (await grid.ReadAsync<ProviderMediaRow>()).Select(m => m.ToEditorResponse(row.Id, fileStorage))];
         List<OfferingResponse> offerings = await OfferingSql.ReadAsync(grid, withVersion: true);
 
         return new ProviderForEditingResponse
@@ -130,6 +138,7 @@ internal sealed class GetProviderForEditingQueryHandler(IDbConnectionFactory dbC
             Highlights = highlights,
             Offerings = offerings,
             Extras = extras,
+            Media = media,
             Status = Enum.Parse<ProviderStatus>(row.Status),
             IsClaimed = row.IsClaimed,
             ReviewNotes = row.ReviewNotes,

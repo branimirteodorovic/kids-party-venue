@@ -34,6 +34,10 @@ public sealed record ProviderForEditingResponse
 
     /// <summary>Paid add-ons a parent can tick next to any offering, in order.</summary>
     public List<ExtraResponse> Extras { get; init; } = [];
+
+    /// <summary>Every photo in order, the ones waiting for the admin included; the first is the cover.</summary>
+    public List<EditorMediaResponse> Media { get; init; } = [];
+
     public ProviderStatus Status { get; init; }
     public bool IsClaimed { get; init; }
 
@@ -52,8 +56,9 @@ public sealed record ProviderForEditingResponse
     public bool IsBlocked { get; init; }
 
     /// <summary>
-    /// The owner's new name and description for the published profile, waiting for the admin or returned with a
-    /// comment; null when there are none. <see cref="Name"/> and <see cref="Description"/> stay the live ones.
+    /// The owner's new name, description and photos for the published profile, waiting for the admin or returned with a
+    /// comment; null when there are none. <see cref="Name"/> and <see cref="Description"/> stay the live ones, and the
+    /// new photos are in <see cref="Media"/>, marked as pending.
     /// </summary>
     public PendingChangesResponse? PendingChanges { get; init; }
 

@@ -32,7 +32,7 @@ internal sealed class ReturnProviderChanges : IEndpoint
 
     internal sealed class Request
     {
-        /// <summary>What the owner should fix in the new name or description; shown in the editor.</summary>
+        /// <summary>What the owner should fix in the new name, description or photos; shown in the editor.</summary>
         public required string Comment { get; init; }
 
         /// <summary>The version from the last read or update.</summary>

@@ -20,10 +20,12 @@ public sealed class BadRequestTests(IntegrationTestWebAppFactory factory) : Base
 
     [Theory]
     [InlineData("Development", "malformed JSON")]
+    [InlineData("Development", "missing file")]
     [InlineData("Production", "malformed JSON")]
     [InlineData("Production", "wrong JSON type")]
     [InlineData("Production", "empty body")]
     [InlineData("Production", "unreadable query value")]
+    [InlineData("Production", "missing file")]
     public async Task UnreadableRequest_ShouldReturnBadRequestWithCode(string environment, string problem)
     {
         // Arrange
@@ -64,6 +66,7 @@ public sealed class BadRequestTests(IntegrationTestWebAppFactory factory) : Base
             "empty body" => Post("auth/login", new StringContent(string.Empty, Encoding.UTF8, "application/json")),
             "unreadable query value" => new HttpRequestMessage(
                 HttpMethod.Delete, $"{provider}/offerings/{Guid.CreateVersion7()}?version=abc"),
+            "missing file" => Post($"{provider}/media", new MultipartFormDataContent { { new StringContent("text"), "other" } }),
             _ => throw new ArgumentOutOfRangeException(nameof(problem))
         };
     }

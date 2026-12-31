@@ -66,10 +66,11 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             table.HasCheckConstraint(
                 "ck_providers_blocked",
                 "NOT is_blocked OR hidden_at_utc IS NOT NULL");
+            // A submit time without a pending text is fine: only photos may be waiting, and those are other rows (3.3)
             table.HasCheckConstraint(
                 "ck_providers_pending_changes",
                 """
-                (changes_submitted_at_utc IS NOT NULL) = (pending_name IS NOT NULL OR pending_description_set)
+                (changes_submitted_at_utc IS NOT NULL OR (pending_name IS NULL AND NOT pending_description_set))
                 AND (pending_description IS NULL OR pending_description_set)
                 AND (changes_returned_at_utc IS NULL OR changes_submitted_at_utc IS NOT NULL)
                 AND (changes_returned_at_utc IS NULL) = (changes_return_comment IS NULL)
@@ -196,6 +197,13 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
             .HasForeignKey(e => e.ProviderId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Extras).AutoInclude();
+
+        // Part of the aggregate, so the limit, the order and the pending set are checked against the real photos
+        builder.HasMany(p => p.Media)
+            .WithOne()
+            .HasForeignKey(m => m.ProviderId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Media).AutoInclude();
 
         builder.HasOne<City>()
             .WithMany()

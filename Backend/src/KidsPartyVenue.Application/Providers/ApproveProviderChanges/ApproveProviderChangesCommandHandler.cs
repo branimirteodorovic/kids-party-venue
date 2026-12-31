@@ -1,7 +1,6 @@
 using KidsPartyVenue.Application.Abstractions.Data;
 using KidsPartyVenue.Application.Caching;
 using KidsPartyVenue.Application.Clock;
-using KidsPartyVenue.Application.Exceptions;
 using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Providers;
@@ -16,7 +15,10 @@ internal sealed class ApproveProviderChangesCommandHandler(
 {
     public async Task<Result<ProviderVersionResponse>> Handle(ApproveProviderChangesCommand command, CancellationToken cancellationToken)
     {
-        Provider? provider = await providerRepository.GetByIdAsync(command.ProviderId, cancellationToken);
+        // The same lock as deleting a photo: this saves the photos before the provider, so without it the two could each
+        // wait for the other
+        await using ITransaction transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        Provider? provider = await providerRepository.GetByIdWithLockAsync(command.ProviderId, cancellationToken);
         if (provider is null)
         {
             return Result.Failure<ProviderVersionResponse>(ProviderErrors.NotFound);
@@ -33,16 +35,10 @@ internal sealed class ApproveProviderChangesCommandHandler(
             return Result.Failure<ProviderVersionResponse>(result.Error);
         }
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyConflictException)
-        {
-            return Result.Failure<ProviderVersionResponse>(ProviderErrors.ConcurrencyConflict);
-        }
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
-        // The new name and description are on the public page now
+        // The new name, description and photos are on the public page now
         await cacheService.RemoveByTagAsync(ProviderCache.Tag(provider.Id), cancellationToken);
 
         return new ProviderVersionResponse(providerRepository.GetVersion(provider));

@@ -367,6 +367,7 @@ public sealed class OutboxTests(IntegrationTestWebAppFactory factory) : Provider
             HttpMethod.Put, $"providers/{providerId}/booking-policy",
             new { depositType = DepositType.None, finalChildCountDays = 7, version }, owner.AccessToken));
         await AddOfferingAsync(providerId, owner.AccessToken);
+        await AddPhotosAsync(providerId);
 
         return providerId;
     }

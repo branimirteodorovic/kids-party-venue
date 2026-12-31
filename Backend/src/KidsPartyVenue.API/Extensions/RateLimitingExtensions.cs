@@ -1,4 +1,5 @@
 ﻿using System.Threading.RateLimiting;
+using KidsPartyVenue.Infrastructure.Authentication;
 using KidsPartyVenue.Presentation.RateLimiting;
 using Microsoft.Extensions.Options;
 
@@ -10,6 +11,11 @@ internal static class RateLimitingExtensions
     {
         services.AddOptions<AuthRateLimitOptions>()
             .BindConfiguration(AuthRateLimitOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<UploadRateLimitOptions>()
+            .BindConfiguration(UploadRateLimitOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -25,6 +31,23 @@ internal static class RateLimitingExtensions
 
                 return RateLimitPartition.GetFixedWindowLimiter(
                     httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limits.PermitLimit,
+                        Window = TimeSpan.FromSeconds(limits.WindowSeconds),
+                        QueueLimit = 0
+                    });
+            });
+
+            options.AddPolicy(RateLimitPolicies.Uploads, httpContext =>
+            {
+                UploadRateLimitOptions limits = httpContext.RequestServices
+                    .GetRequiredService<IOptions<UploadRateLimitOptions>>().Value;
+
+                // Without a user the request ends in 401; the address keeps those apart from each other
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    httpContext.User.FindFirst(CustomClaims.Sub)?.Value
+                        ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = limits.PermitLimit,

@@ -140,6 +140,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
     [InlineData("venue-answers")]
     [InlineData("highlights")]
     [InlineData("extras")]
+    [InlineData("media")]
     public async Task Update_ShouldReturnConflict_WhileProfileIsPendingReview(string section)
     {
         // Arrange
@@ -559,6 +560,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
             HttpMethod.Put, $"providers/{providerId}/venue-details", Details(current.Version), accessToken));
         await ReadVersionAsync(await SendAsync(HttpMethod.Put, $"providers/{providerId}/booking-policy", Policy(version), accessToken));
         await AddOfferingAsync(providerId, accessToken);
+        await AddPhotosAsync(providerId);
     }
 
     private async Task<ProviderForEditingResponse> GetAsOwnerAsync(Guid providerId, string accessToken)
@@ -592,6 +594,7 @@ public sealed class ProviderReviewWorkflowTests(IntegrationTestWebAppFactory fac
             "venue-answers" => new { ownCake = "Free", questions = new List<object>(), current.Version },
             "highlights" => new { highlights = new[] { new { icon = "trees", title = "Dvorište" } }, current.Version },
             "extras" => new { extras = new[] { new { name = "Torta", price = 5000 } }, current.Version },
+            "media" => new { media = current.Media.Select(m => new { m.Id, m.Caption }), current.Version },
             _ => throw new ArgumentOutOfRangeException(nameof(section))
         };
 

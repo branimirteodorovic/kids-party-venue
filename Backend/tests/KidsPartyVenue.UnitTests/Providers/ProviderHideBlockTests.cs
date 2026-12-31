@@ -341,6 +341,7 @@ public sealed class ProviderHideBlockTests
             Guid.CreateVersion7(), null, cityHasDistricts: false, Location, Phone, isClaimed: true, UtcNow).Value;
         provider.ChangeBookingPolicy(Policy, UtcNow);
         provider.ChangeVenueDetails(CreateVenueDetails(), UtcNow);
+        provider.AddPhotos(UtcNow);
 
         if (status == ProviderStatus.Draft)
         {

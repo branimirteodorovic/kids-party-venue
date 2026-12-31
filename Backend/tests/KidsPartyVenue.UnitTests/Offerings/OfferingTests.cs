@@ -6,6 +6,7 @@ using KidsPartyVenue.Domain.Offerings;
 using KidsPartyVenue.Domain.Phones;
 using KidsPartyVenue.Domain.Providers;
 using KidsPartyVenue.Domain.Venues;
+using KidsPartyVenue.UnitTests.Providers;
 
 namespace KidsPartyVenue.UnitTests.Offerings;
 
@@ -419,6 +420,7 @@ public sealed class OfferingTests
         Provider provider = Venue();
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, UtcNow);
         provider.ChangeVenueDetails(VenueDetails.Create(30, null, 3, 10).Value, UtcNow);
+        provider.AddPhotos(UtcNow);
         provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, UtcNow).IsSuccess.Should().BeTrue();
 
         return provider;

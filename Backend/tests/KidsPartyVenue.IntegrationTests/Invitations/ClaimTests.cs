@@ -359,6 +359,7 @@ public sealed partial class ClaimTests(IntegrationTestWebAppFactory factory) : P
         LoggedInUser existing = await HttpClient.RegisterAndLoginAsync(Faker);
         Guid providerId = await CreateProviderAsync();
         await AddOfferingAsync(providerId);
+        await AddPhotosAsync(providerId, count: 2);
         ProviderForEditingResponse provider = await GetAsAdminAsync(providerId);
         City city = await DbContext.Cities.AsNoTracking().SingleAsync(c => c.Id == provider.CityId);
         District district = await DbContext.Districts.AsNoTracking().SingleAsync(d => d.Id == provider.DistrictId);
@@ -384,8 +385,24 @@ public sealed partial class ClaimTests(IntegrationTestWebAppFactory factory) : P
             CityName = city.Name.Get(expectedLanguage),
             DistrictName = district.Name.Get(expectedLanguage),
             MaxChildren = null,
-            OfferingCount = 1
+            OfferingCount = 1,
+            CoverUrl = provider.Media[0].Url800,
+            PhotoCount = 2
         });
+    }
+
+    [Fact]
+    public async Task Open_ShouldReturnNoCover_WhenThereAreNoPhotos()
+    {
+        // Arrange
+        Guid providerId = await CreateProviderAsync();
+
+        // Act
+        OpenInvitationResponse opened = await OpenAsync(await InviteByHandAsync(providerId), "sr");
+
+        // Assert
+        opened.Profile!.CoverUrl.Should().BeNull();
+        opened.Profile.PhotoCount.Should().Be(0);
     }
 
     [Fact]

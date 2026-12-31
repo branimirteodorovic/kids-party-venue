@@ -91,7 +91,7 @@ public sealed class ProviderNotificationTests(IntegrationTestWebAppFactory facto
     {
         { nameof(ProviderApprovedDomainEvent), NotificationType.ProviderApproved, "is approved", "approved it" },
         { nameof(ProviderChangesRequestedDomainEvent), NotificationType.ProviderChangesRequested, "needs changes", $"> {Reason}" },
-        { nameof(ProviderPendingChangesApprovedDomainEvent), NotificationType.ProviderPendingChangesApproved, "are approved", "new text is now" },
+        { nameof(ProviderPendingChangesApprovedDomainEvent), NotificationType.ProviderPendingChangesApproved, "are approved", "changes are now" },
         { nameof(ProviderPendingChangesReturnedDomainEvent), NotificationType.ProviderPendingChangesReturned, "need corrections", $"> {Reason}" },
         { nameof(ProviderHiddenDomainEvent), NotificationType.ProviderHidden, "is hidden", $"> {Reason}" },
         { nameof(ProviderBlockedDomainEvent), NotificationType.ProviderBlocked, "is blocked", $"> {Reason}" },

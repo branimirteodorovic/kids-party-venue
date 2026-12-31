@@ -82,9 +82,10 @@ app.UseSerilogRequestLogging();
 
 app.UseExceptionHandler();
 
-app.UseRateLimiter();
-
 app.UseAuthentication();
+
+// After authentication, because uploads are limited per user
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

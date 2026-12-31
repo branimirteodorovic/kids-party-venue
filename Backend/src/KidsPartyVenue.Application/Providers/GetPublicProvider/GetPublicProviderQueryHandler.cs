@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Dapper;
 using KidsPartyVenue.Application.Abstractions.Localization;
+using KidsPartyVenue.Application.Abstractions.Storage;
 using KidsPartyVenue.Application.Caching;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Application.Lookups;
@@ -18,6 +19,7 @@ namespace KidsPartyVenue.Application.Providers.GetPublicProvider;
 internal sealed class GetPublicProviderQueryHandler(
     IDbConnectionFactory dbConnectionFactory,
     ILanguageContext languageContext,
+    IFileStorage fileStorage,
     ICacheService cacheService) : IQueryHandler<GetPublicProviderQuery, PublicProviderResponse>
 {
     // Any status: the page query below decides visibility, and a slug's provider never changes
@@ -96,6 +98,11 @@ internal sealed class GetPublicProviderQueryHandler(
         WHERE provider_id = @ProviderId
         ORDER BY position;
 
+        SELECT {ProviderMediaRow.Columns}
+        FROM provider_media
+        WHERE provider_id = @ProviderId AND NOT is_pending
+        ORDER BY position;
+
         {OfferingSql.Active}
         """;
 
@@ -166,6 +173,8 @@ internal sealed class GetPublicProviderQueryHandler(
         List<QuestionResponse> questions = [.. await grid.ReadAsync<QuestionResponse>()];
         List<HighlightResponse> highlights = [.. await grid.ReadAsync<HighlightResponse>()];
         List<ExtraResponse> extras = [.. await grid.ReadAsync<ExtraResponse>()];
+        List<MediaResponse> media =
+            [.. (await grid.ReadAsync<ProviderMediaRow>()).Select(m => m.ToResponse(row.Id, fileStorage))];
         List<OfferingResponse> offerings = await OfferingSql.ReadAsync(grid, withVersion: false);
 
         return new PublicProviderResponse
@@ -188,6 +197,7 @@ internal sealed class GetPublicProviderQueryHandler(
             Highlights = highlights,
             Offerings = offerings,
             Extras = extras,
+            Media = media,
             IsClaimed = row.IsClaimed,
             BookingPolicy = row.DepositType is null
                 ? null

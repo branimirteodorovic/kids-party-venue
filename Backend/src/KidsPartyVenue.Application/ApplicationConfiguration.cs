@@ -7,6 +7,7 @@ using KidsPartyVenue.Application.Messaging;
 using KidsPartyVenue.Application.Notifications;
 using KidsPartyVenue.Application.Notifications.EmailConfirmation;
 using KidsPartyVenue.Application.Providers;
+using KidsPartyVenue.Application.Providers.UploadProviderMedia;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace KidsPartyVenue.Application;
@@ -50,6 +51,7 @@ public static class ApplicationConfiguration
 
         services.AddScoped<IProviderSlugGenerator, ProviderSlugGenerator>();
         services.AddScoped<IProviderPlaceLookup, ProviderPlaceLookup>();
+        services.AddScoped<IProviderMediaStateLookup, ProviderMediaStateLookup>();
         services.AddScoped<IProviderOwnerLookup, ProviderOwnerLookup>();
         services.AddScoped<IProviderOwnerNotifier, ProviderOwnerNotifier>();
         services.AddScoped<IEmailConfirmationNotifier, EmailConfirmationNotifier>();

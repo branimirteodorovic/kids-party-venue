@@ -362,14 +362,16 @@ public sealed class OfferingEndpointsTests(IntegrationTestWebAppFactory factory)
     private async Task<HttpResponseMessage> SubmitAsync(Guid providerId, uint version) =>
         await SendAsync(HttpMethod.Post, $"providers/{providerId}/submit", new { version }, await AdminTokenAsync());
 
-    /// <summary>Venue details and a booking policy, everything but an offering a venue needs for review.</summary>
+    /// <summary>Venue details, a booking policy and photos, everything but an offering a venue needs for review.</summary>
     private async Task<uint> FillInAsync(Guid providerId)
     {
         uint version = await ReadVersionAsync(await PutAsAdminAsync(
             providerId, "venue-details", new { maxChildren = 30, minAge = 3, maxAge = 10, (await GetAsAdminAsync(providerId)).Version }));
 
-        return await ReadVersionAsync(await PutAsAdminAsync(
+        await ReadVersionAsync(await PutAsAdminAsync(
             providerId, "booking-policy", new { depositType = "None", finalChildCountDays = 7, version }));
+
+        return await AddPhotosAsync(providerId);
     }
 
     private async Task<PublicProviderResponse> GetPageAsync(string slug)

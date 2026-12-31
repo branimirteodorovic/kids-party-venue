@@ -37,6 +37,10 @@ public sealed record PublicProviderResponse
 
     /// <summary>Paid add-ons a parent can tick next to any offering, in order.</summary>
     public List<ExtraResponse> Extras { get; init; } = [];
+
+    /// <summary>The approved photos, in order; the first is the cover.</summary>
+    public List<MediaResponse> Media { get; init; } = [];
+
     public bool IsClaimed { get; init; }
     public BookingPolicyResponse? BookingPolicy { get; init; }
     public VenueDetailsResponse? VenueDetails { get; init; }

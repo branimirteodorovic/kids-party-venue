@@ -151,7 +151,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 1.14 Audit log and moderation
 - **1.14a** Audit log: a SaveChanges interceptor writes entity diffs as `jsonb`, with who made each change.
 - **1.14b** Name moderation: an owner's name change on a published profile goes live and sets a moderation flag; the admin approves the changes, which clears it. Replaced by 1.14c.
-- **1.14c** Review before changes go live, replacing the go-live-then-flag rule of 1.14b: on a published profile, changes to the name, the description and the photos (3.3) wait for the admin, and the public page keeps the approved version until then. The admin sees them highlighted (texts word by word, the old and new photos) and approves them or returns them with a comment.
+- **1.14c** Review before changes go live, replacing the go-live-then-flag rule of 1.14b: on a published profile, changes to the name, the description and the photos (3.3) wait for the admin, and the public page keeps the approved version until then. The admin sees them highlighted (texts word by word, new photos marked) and approves them or returns them with a comment.
 
 ### 1.15 Offerings
 - The pricing models (per child and flat for venues; per person, kg, piece and hour come with their categories), minimum quantity, duration and included items.
@@ -214,7 +214,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Auto-orient, strip EXIF, and produce WebP variants at 400, 800 and 1600 px. The original isn't kept.
 
 ### 3.3 Provider media
-- Upload, delete and reorder; on a published profile, new and removed photos wait for the admin with the name and description (1.14c); storage keys `providers/{providerId}/{mediaId}/{size}.webp`.
+- Upload, delete, reorder and captions; on a published profile, new photos wait for the admin with the name and description (1.14c), and a removed photo disappears at once. At least 3 photos before review; storage keys `providers/{providerId}/{mediaId}/{size}.webp`.
 
 ### 3.4 R2 storage
 - An S3-compatible implementation for Cloudflare R2, served from a custom media domain through the Cloudflare CDN.

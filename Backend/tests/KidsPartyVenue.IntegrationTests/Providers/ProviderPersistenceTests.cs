@@ -549,7 +549,6 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
 
     [Theory]
     [InlineData("Novo ime", null, false, false, false, null)] // a pending name without a submit time
-    [InlineData(null, null, false, true, false, null)] // a submit time with nothing pending
     [InlineData(null, "Novi opis", false, true, false, null)] // a description without its set flag
     [InlineData("Novo ime", null, false, true, false, "Ime nije dozvoljeno")] // a comment without a return time
     [InlineData("Novo ime", null, false, true, true, null)] // a return time without a comment
@@ -568,6 +567,21 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         // Assert
         PostgresException error = await ShouldFailInDatabase(act, CheckViolation);
         error.ConstraintName.Should().Be("ck_providers_pending_changes");
+    }
+
+    [Fact]
+    public async Task PendingChanges_ShouldBeStored_WhenOnlyAPhotoIsWaiting()
+    {
+        // Arrange
+        Provider provider = await CreateInCityWithoutDistrictsAsync(UniqueSlug());
+        await SaveAsync(provider);
+
+        // Act: a submit time without a pending text, because the waiting photo is another row
+        Func<Task> act = () => UpdatePendingChangesAsync(
+            provider.Id, pendingName: null, pendingDescription: null, descriptionSet: false, submitted: true, returned: false, comment: null);
+
+        // Assert
+        await act.Should().NotThrowAsync();
     }
 
     [Fact]
@@ -949,6 +963,11 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
         provider.ChangeBookingPolicy(BookingPolicy.Create(DepositType.None, null, null, 7).Value, utcNow);
         provider.ChangeVenueDetails(
             VenueDetails.Create(30, null, 3, 10).Value, utcNow);
+        for (int i = 0; i < ProviderMedia.MinCountForReview; i++)
+        {
+            provider.AddMedia(Guid.CreateVersion7(), 1600, 1200, requiresReview: false, utcNow).IsSuccess.Should().BeTrue();
+        }
+
         provider.SubmitForReview(ownersUnconfirmed: false, hasActiveOffering: true, utcNow).IsSuccess.Should().BeTrue();
         provider.RequestChanges("Dodajte opis", utcNow).IsSuccess.Should().BeTrue();
         provider.Block("Provera", utcNow).IsSuccess.Should().BeTrue();
