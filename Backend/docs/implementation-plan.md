@@ -222,9 +222,10 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Used only on servers: the code comes now, and the Cloudflare setup and the check against the real R2 with staging (8.0).
 
 ### 3.5 Search with filters
-- Dapper search within one city, by category, districts (venues just outside the chosen districts are included through a PostGIS radius and marked as nearby), number of children (parents pick a range: up to 15, 16–25, 26–35, 36+), adults (optional), age groups (up to 3, 4–6, 7–10, 11+), price per child from and to, total budget, amenities, and the answers "own cake" and "own food and drinks" (1.6b), with paging.
+- Dapper search within one city, by category, districts (venues within 2.5 km of a chosen district's center are included too and marked as nearby), number of children (parents pick a range: up to 15, 16–25, 26–35, 36+), adults (optional), age groups (up to 3, 4–6, 7–10, 11+), price per child from and to, total budget, amenities, and the answers "own cake" and "own food and drinks" (1.6b), with paging.
 - Sorting: recommended, price, and rating once reviews exist (P2.4).
 - Only publicly visible providers are searched (1.11). District names come back in the request language.
+- Each result has an estimated total for the number of children, from the weekday price of its cheapest fitting offering.
 
 ### 3.6 Full-text search
 - A generated `tsvector` column with a diacritics-insensitive normalization function (`unaccent` and đ→dj; Cyrillic letters are transliterated to Latin first), a GIN index and `websearch_to_tsquery`.
@@ -286,6 +287,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 
 ### 4.9 Search by date
 - Search (3.5) for a date and part of day: venues with an open slot that day come first, with those slots; the others follow with their next free day within three weeks.
+- With a date, the price estimate and filters use the weekend price on Saturday and Sunday.
 - A single date is in the MVP, because parents search for their party's date; several days stay in P2.1.
 
 ---
@@ -297,7 +299,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Rate limits per IP and per phone number, a honeypot field, and an allow-list of country codes.
 
 ### 5.2 Price quote and booking terms
-- Pure calculators for price (pricing models, minimum quantity, included quantity and the price of each one more, quantity discount, weekend price, variant and extras; adults are never priced) and booking terms: the deposit amount (never more than the total), the deposit due date (a number of days after acceptance, at 20:00, and never later than the day before the party) and the deadline for the final number of children. An inquiry accepted on the day before the party or later needs no deposit, and acceptance confirms the booking. The quoted price is an estimate; the final price is agreed at the party (5.6).
+- Pure calculators for price (pricing models, minimum quantity, included quantity and the price of each one more, quantity discount, weekend price, variant and extras; adults are never priced) and booking terms: the deposit amount (never more than the total), the deposit due date (a number of days after acceptance, at 20:00, and never later than the day before the party) and the deadline for the final number of children. An inquiry accepted on the day before the party or later needs no deposit, and acceptance confirms the booking. The quoted price is an estimate; the final price is agreed at the party (5.6). Without variants and extras it equals the estimate in search (3.5), and a test compares the two.
 - A public quote endpoint.
 
 ### 5.3 Create inquiry
@@ -374,7 +376,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - **7.3** Invitations overview: sent, opened, claimed and expired.
 - **7.4** Subscriptions, invoices and payments.
 - **7.5** Audit history, with restoring a package's earlier price and contents.
-- **7.6** Lookup data management (districts per city, amenities with their search-filter flag and switching one off for new profiles, plans, promo codes), with names in three languages.
+- **7.6** Lookup data management (districts per city with their center points, amenities with their search-filter flag and switching one off for new profiles, plans, promo codes), with names in three languages.
 - **7.7** City launches: every city with its providers per category and status; opening or closing a category in a city (opening needs the city's locative names); published providers there are notified when their category opens.
 - **7.8** Prospects: the admin's own list of places to bring in (name, category, contact, district, status, note and next step), with a profile created from an entry (1.8). Providers never see it.
 - **7.9** Dashboard: what waits for the admin (reviews, overdue invoices, unclaimed invitations, outbox messages that failed for good) and the searches that found nothing, from the search log (3.7).

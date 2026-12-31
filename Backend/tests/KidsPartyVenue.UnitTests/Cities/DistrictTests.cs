@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Cities;
+using KidsPartyVenue.Domain.Geography;
 using KidsPartyVenue.Domain.Localization;
 
 namespace KidsPartyVenue.UnitTests.Cities;
@@ -8,6 +9,7 @@ namespace KidsPartyVenue.UnitTests.Cities;
 public sealed class DistrictTests
 {
     private static readonly LocalizedText Name = LocalizedText.Create("Liman", ru: "Лиман").Value;
+    private static readonly GeoCoordinate Center = GeoCoordinate.Create(45.2373, 19.8420).Value;
 
     [Fact]
     public void Create_ShouldReturnDistrict_WhenInputIsValid()
@@ -16,7 +18,7 @@ public sealed class DistrictTests
         var cityId = Guid.CreateVersion7();
 
         // Act
-        Result<District> result = District.Create(cityId, "liman", Name);
+        Result<District> result = District.Create(cityId, "liman", Name, Center);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -24,6 +26,7 @@ public sealed class DistrictTests
         result.Value.CityId.Should().Be(cityId);
         result.Value.Slug.Should().Be("liman");
         result.Value.Name.Should().Be(Name);
+        result.Value.Center.Should().Be(Center);
     }
 
     [Theory]
@@ -34,7 +37,7 @@ public sealed class DistrictTests
     public void Create_ShouldFail_WhenSlugIsInvalid(string? slug)
     {
         // Act
-        Result<District> result = District.Create(Guid.CreateVersion7(), slug!, Name);
+        Result<District> result = District.Create(Guid.CreateVersion7(), slug!, Name, Center);
 
         // Assert
         result.Error.Should().Be(DistrictErrors.InvalidSlug);

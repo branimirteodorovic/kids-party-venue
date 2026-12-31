@@ -124,7 +124,7 @@ public sealed class ProviderPersistenceTests(IntegrationTestWebAppFactory factor
     {
         // Arrange
         City city = await DbContext.Cities.AsNoTracking().SingleAsync(c => c.Slug == CityWithoutDistrictsSlug);
-        District unknown = District.Create(city.Id, "nepostojeci", city.Name).Value;
+        District unknown = District.Create(city.Id, "nepostojeci", city.Name, city.Center).Value;
         Provider provider = Provider.Create(
             UniqueSlug(), Faker.Company.CompanyName(), ProviderCategory.Venue, null, Faker.Address.StreetAddress(),
             city.Id, unknown, cityHasDistricts: true, GeoCoordinate.Create(44.8125, 20.4612).Value,

@@ -29,7 +29,7 @@ The KidsPartyVenue backend (`Backend/`) is a single deployable with clean-archit
 | Query | `public sealed record *Query` implementing `IQuery<T>` |
 | Query handler | `internal sealed class *QueryHandler` |
 | Query response | `public sealed record *Response` (next to the query) |
-| Validator | `internal sealed class *Validator : AbstractValidator<TCommand>` |
+| Validator | `internal sealed class *Validator : AbstractValidator<T>`, for every command and for a query with input to check |
 | Entity | inherits `Entity`, **has a private parameterless constructor**, private setters, a static `Create(...)` factory returning `Result<T>` |
 | Errors | `public static class <FeatureArea>Errors` exposing `Error` instances |
 | Domain event | `public sealed record *DomainEvent` implementing `IDomainEvent`, holding simple values only; the entity raises it with `Raise` |

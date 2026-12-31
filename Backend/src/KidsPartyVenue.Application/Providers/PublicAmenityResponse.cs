@@ -1,6 +1,6 @@
-namespace KidsPartyVenue.Application.Providers.GetPublicProvider;
+namespace KidsPartyVenue.Application.Providers;
 
-public sealed record PublicDistrictResponse
+public sealed record PublicAmenityResponse
 {
     public Guid Id { get; init; }
     public string Slug { get; init; } = string.Empty;

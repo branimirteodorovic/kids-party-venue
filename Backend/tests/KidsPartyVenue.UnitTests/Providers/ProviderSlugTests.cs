@@ -72,6 +72,8 @@ public sealed class ProviderSlugTests
 
     [Theory]
     [InlineData("kvart", true)]
+    [InlineData("search", true)]
+    [InlineData("search-2", false)]
     [InlineData("kvartovi", false)]
     [InlineData("kvart-2", false)]
     public void IsReserved_ShouldMatchReservedWordsOnly(string slug, bool expected)

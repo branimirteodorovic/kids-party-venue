@@ -59,7 +59,7 @@ public sealed class GetCitiesTests(IntegrationTestWebAppFactory factory) : BaseI
         // Arrange: a district with only a Serbian name, in a city with none
         Guid districtId = Guid.CreateVersion7();
         await DbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO districts (id, city_id, slug, name_sr) SELECT {districtId}, id, 'zemun', 'Zemun' FROM cities WHERE slug = 'beograd'");
+            $"INSERT INTO districts (id, city_id, slug, name_sr, center) SELECT {districtId}, id, 'zemun', 'Zemun', center FROM cities WHERE slug = 'beograd'");
         await _cache.RemoveByTagAsync(LookupsCache.Tag);
 
         try

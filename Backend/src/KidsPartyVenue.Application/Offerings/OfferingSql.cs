@@ -51,6 +51,28 @@ internal static class OfferingSql
         ORDER BY op.offering_id, op.position;
         """;
 
+    /// <summary>
+    /// What an offering costs in total for <c>@Children</c> children on a weekday, without variants and extras, against the
+    /// alias <c>o</c> for <c>offerings</c>. Null when <c>@Children</c> is. The quote (5.2) must give the same total.
+    /// </summary>
+    public const string WeekdayTotal = """
+        (CASE
+            WHEN @Children IS NULL THEN NULL
+            WHEN o.pricing_model = 'PerChild' THEN
+                o.price * GREATEST(@Children, o.min_children)
+                - CASE
+                    WHEN @Children >= o.group_discount_from
+                    THEN round(o.price * GREATEST(@Children, o.min_children) * o.group_discount_percent / 100, -1)
+                    ELSE 0
+                  END
+            ELSE o.price + COALESCE(GREATEST(@Children - o.extra_child_included, 0) * o.extra_child_price, 0)
+        END)
+        """;
+
+    /// <summary>The price per child that search filters by: the listed one, or a flat total divided by <c>@Children</c>.</summary>
+    public const string PricePerChild =
+        $"(CASE WHEN o.pricing_model = 'PerChild' THEN o.price ELSE {WeekdayTotal} / @Children END)";
+
     /// <summary>Reads the four result sets of <see cref="Active"/>, with the row versions only for the editor.</summary>
     public static async Task<List<OfferingResponse>> ReadAsync(SqlMapper.GridReader grid, bool withVersion)
     {

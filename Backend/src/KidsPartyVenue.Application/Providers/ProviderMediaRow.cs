@@ -11,6 +11,8 @@ internal sealed class ProviderMediaRow
         is_pending AS {nameof(IsPending)}
         """;
 
+    /// <summary>Set only by queries that read photos of several providers.</summary>
+    public Guid ProviderId { get; init; }
     public Guid Id { get; init; }
     public string? Caption { get; init; }
     public int Width { get; init; }

@@ -14,8 +14,8 @@ namespace KidsPartyVenue.UnitTests.Providers;
 public sealed class ProviderTests
 {
     private static readonly Guid CityId = Guid.CreateVersion7();
-    private static readonly District Liman = District.Create(CityId, "liman", LocalizedText.Create("Liman").Value).Value;
     private static readonly GeoCoordinate Location = GeoCoordinate.Create(45.2389, 19.8441).Value;
+    private static readonly District Liman = District.Create(CityId, "liman", LocalizedText.Create("Liman").Value, Location).Value;
     private static readonly PhoneNumber Phone = PhoneNumber.Create("064 123 4567").Value;
     private static readonly DateTime UtcNow = DateTime.UtcNow;
     private static readonly Amenity Parking = CreateAmenity("parking");
@@ -213,7 +213,7 @@ public sealed class ProviderTests
     public void Create_ShouldFail_WhenDistrictIsInAnotherCity()
     {
         // Arrange
-        District otherCityDistrict = District.Create(Guid.CreateVersion7(), "centar", LocalizedText.Create("Centar").Value).Value;
+        District otherCityDistrict = District.Create(Guid.CreateVersion7(), "centar", LocalizedText.Create("Centar").Value, Location).Value;
 
         // Act
         Result<Provider> result = Create(district: otherCityDistrict, cityHasDistricts: true);

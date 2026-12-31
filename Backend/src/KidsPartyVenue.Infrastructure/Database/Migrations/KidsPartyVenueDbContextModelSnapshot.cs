@@ -1296,6 +1296,11 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Point>("Center")
+                        .IsRequired()
+                        .HasColumnType("geography (Point, 4326)")
+                        .HasColumnName("center");
+
                     b.Property<Guid>("CityId")
                         .HasColumnType("uuid")
                         .HasColumnName("city_id");
@@ -1309,6 +1314,11 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_districts");
 
+                    b.HasIndex("Center")
+                        .HasDatabaseName("ix_districts_center");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Center"), "gist");
+
                     b.HasIndex("CityId", "Slug")
                         .IsUnique()
                         .HasDatabaseName("ix_districts_city_id_slug");
@@ -1319,168 +1329,196 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         new
                         {
                             Id = new Guid("01a19263-5b2c-709e-8706-77eb260fee2d"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.848 45.2566)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "centar"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2c-709e-8706-77ec1bdd37cf"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.842 45.23733)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "liman"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2c-709e-8706-77ed1140406d"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.833 45.2458)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "grbavica"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2c-709e-8706-77eef1a0180e"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.78541 45.23664)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "adice"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2c-709e-8706-77ef9aaba0b1"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.80723 45.23922)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "telep"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2c-709e-8706-77f0eae90268"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.81467 45.26017)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "detelinara"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39c61220dc37"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.79806 45.25139)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "novo-naselje"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39c75f3ed123"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.79989 45.24781)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "satelit"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39c8c6aac9fa"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.84666 45.26305)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "podbara"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39c96e0e8d4a"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.8361 45.2691)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "salajka"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39ca5d0bad5f"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.8363 45.2588)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "rotkvarija"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39cb429281a5"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.82285 45.29312)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "klisa"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39cce766e02a"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.78178 45.27684)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "sajlovo"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2d-71c2-9405-39cd004d2f5e"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.80185 45.26979)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "avijaticarsko-naselje"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15ce1515b936"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.88063 45.24497)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "petrovaradin"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15cfdf9d2598"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.8431 45.223)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "sremska-kamenica"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d0ca9d5bf4"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.76083 45.25333)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "veternik"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d19f7a2e06"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.70644 45.23735)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "futog"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d2e480ce72"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.9419 45.3042)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "kac"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d377155d9b"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.9939 45.2814)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "budisava"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d4a1098a85"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (20.0217 45.2278)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "kovilj"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d5d06de373"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.80522 45.21156)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "ledinci"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d6627ae33f"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.89472 45.19111)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "bukovac"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d726a24676"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.7439 45.2931)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "rumenka"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d84cc3dc5f"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.72725 45.34784)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "kisac"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15d9ef412867"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.7978 45.3669)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "cenej"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15da0d3eaab9"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.6983 45.4139)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "stepanovicevo"
                         },
                         new
                         {
                             Id = new Guid("01a19263-5b2e-773b-8d54-15db63de12df"),
+                            Center = (NetTopologySuite.Geometries.Point)new NetTopologySuite.IO.WKTReader().Read("SRID=4326;POINT (19.6231 45.2367)"),
                             CityId = new Guid("01a19263-5b1a-7614-a6da-83063950107f"),
                             Slug = "begec"
                         });

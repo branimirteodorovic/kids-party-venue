@@ -68,6 +68,24 @@ public sealed class LookupSeedTests(IntegrationTestWebAppFactory factory) : Base
     }
 
     [Fact]
+    public async Task Migration_ShouldSeedDistrictCenters_WithinTheCitysSurroundings()
+    {
+        // Act
+        List<string> tooFar = await DbContext.Database.SqlQuery<string>(
+            $"""
+            SELECT d.slug AS "Value"
+            FROM districts d
+            JOIN cities c ON c.id = d.city_id
+            WHERE NOT ST_DWithin(d.center, c.center, 25000)
+            """).ToListAsync();
+        List<District> districts = await DbContext.Districts.AsNoTracking().ToListAsync();
+
+        // Assert
+        tooFar.Should().BeEmpty();
+        districts.Select(d => d.Center).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
     public async Task Amenities_ShouldFlagExactlyTheSearchFilters_AndPutThemFirst()
     {
         // Act

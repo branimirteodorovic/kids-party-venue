@@ -1,3 +1,4 @@
+using KidsPartyVenue.Domain.Geography;
 using KidsPartyVenue.Domain.Localization;
 using KidsPartyVenue.Domain.Slugs;
 
@@ -18,7 +19,10 @@ public sealed class District : Entity
 
     public LocalizedText Name { get; private set; } = null!;
 
-    public static Result<District> Create(Guid cityId, string slug, LocalizedText name)
+    /// <summary>Search measures from here to find venues near the district (3.5).</summary>
+    public GeoCoordinate Center { get; private set; } = null!;
+
+    public static Result<District> Create(Guid cityId, string slug, LocalizedText name, GeoCoordinate center)
     {
         if (!UrlSlug.IsValid(slug))
         {
@@ -30,7 +34,8 @@ public sealed class District : Entity
             Id = Guid.CreateVersion7(),
             CityId = cityId,
             Slug = slug,
-            Name = name
+            Name = name,
+            Center = center
         };
     }
 }

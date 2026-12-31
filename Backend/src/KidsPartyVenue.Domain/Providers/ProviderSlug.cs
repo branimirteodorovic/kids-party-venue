@@ -8,8 +8,9 @@ namespace KidsPartyVenue.Domain.Providers;
 /// </summary>
 public static class ProviderSlug
 {
-    // A provider's page is /{category}/{city}/{slug}, and district pages are /{category}/{city}/kvart/{district}
-    public static readonly FrozenSet<string> Reserved = new[] { "kvart" }.ToFrozenSet();
+    // A provider's page is /{category}/{city}/{slug}, and district pages are /{category}/{city}/kvart/{district}.
+    // The API reads a page from providers/{slug}, where providers/search would win over a provider with that slug.
+    public static readonly FrozenSet<string> Reserved = new[] { "kvart", "search" }.ToFrozenSet();
 
     public static bool IsReserved(string slug) => Reserved.Contains(slug);
 

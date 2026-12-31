@@ -1,6 +1,8 @@
 using KidsPartyVenue.Domain.Cities;
+using KidsPartyVenue.Domain.Geography;
 using KidsPartyVenue.Domain.Slugs;
 using KidsPartyVenue.Infrastructure.Database.Seed;
+using KidsPartyVenue.Infrastructure.Geography;
 using KidsPartyVenue.Infrastructure.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -35,6 +37,11 @@ internal sealed class DistrictConfiguration : IEntityTypeConfiguration<District>
         });
         builder.Navigation(d => d.Name).IsRequired();
 
+        builder.Property(d => d.Center)
+            .HasConversion(new GeoCoordinateConverter())
+            .HasColumnType(GeoCoordinateConverter.ColumnType);
+        builder.HasIndex(d => d.Center).HasMethod("gist");
+
         builder.HasOne<City>()
             .WithMany()
             .HasForeignKey(d => d.CityId)
@@ -44,7 +51,8 @@ internal sealed class DistrictConfiguration : IEntityTypeConfiguration<District>
         {
             Id = row.Guid("id"),
             CityId = cityIds[row.Text("city_slug")],
-            Slug = row.Text("slug")
+            Slug = row.Text("slug"),
+            Center = GeoCoordinate.Create(row.Double("latitude"), row.Double("longitude")).Value
         }));
     }
 }
