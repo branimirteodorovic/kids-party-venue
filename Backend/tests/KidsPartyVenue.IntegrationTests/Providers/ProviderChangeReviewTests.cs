@@ -17,6 +17,8 @@ namespace KidsPartyVenue.IntegrationTests.Providers;
 
 public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory factory) : ProviderEditorTestBase(factory)
 {
+    private readonly IntegrationTestWebAppFactory _factory = factory;
+
     [Fact]
     public async Task OwnerRename_ShouldWaitForAdmin_WhenProfileIsPublished()
     {
@@ -318,7 +320,7 @@ public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory facto
 
     private Task<Guid> GetAdminIdAsync()
     {
-        string email = factory.Services.GetRequiredService<IConfiguration>()["Seed:AdminEmail"]!;
+        string email = _factory.Services.GetRequiredService<IConfiguration>()["Seed:AdminEmail"]!;
 
         return DbContext.Users.AsNoTracking().Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
     }

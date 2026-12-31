@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <UserSecretsId>9ec3b9ad-fe86-49ba-88f3-99f3e842be54</UserSecretsId>
+    <!-- Hangfire.PostgreSql brings in the Dapper.AOT analyzer, which suggests turning AOT on; we don't use it -->
+    <NoWarn>$(NoWarn);DAP005</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

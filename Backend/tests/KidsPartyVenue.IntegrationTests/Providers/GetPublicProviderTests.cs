@@ -387,7 +387,7 @@ public sealed class GetPublicProviderTests(IntegrationTestWebAppFactory factory)
         }));
         await ReadVersionAsync(await PutAsAdminAsync(providerId, "extras", new
         {
-            extras = new[] { new { name = "Torta", note = "2 kg", price = 5000 }, new { name = "Baloni", note = (string?)null, price = 2500 } },
+            extras = new[] { new { name = "Torta", note = (string?)"2 kg", price = 5000 }, new { name = "Baloni", note = (string?)null, price = 2500 } },
             version
         }));
     }
