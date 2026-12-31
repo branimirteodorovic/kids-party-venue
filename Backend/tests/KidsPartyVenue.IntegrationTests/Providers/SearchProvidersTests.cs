@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AwesomeAssertions;
+using KidsPartyVenue.Application.Caching;
+using KidsPartyVenue.Application.Lookups;
 using KidsPartyVenue.Application.Paging;
 using KidsPartyVenue.Application.Providers.SearchProviders;
 using KidsPartyVenue.Domain;
@@ -16,6 +18,7 @@ using KidsPartyVenue.Domain.Venues;
 using KidsPartyVenue.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KidsPartyVenue.IntegrationTests.Providers;
 
@@ -35,6 +38,8 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
         Converters = { new JsonStringEnumConverter() }
     };
 
+    private readonly ICacheService _cache = factory.Services.GetRequiredService<ICacheService>();
+
     private Guid _cityId;
     private District _center = null!;
     private District _far = null!;
@@ -43,19 +48,21 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
     public async Task InitializeAsync()
     {
         _cityId = await DbContext.Cities.Where(c => c.Slug == CitySlug).Select(c => c.Id).SingleAsync();
-        await DbContext.Database.ExecuteSqlAsync(
-            $"INSERT INTO city_categories (city_id, category, opened_at_utc) VALUES ({_cityId}, 'Venue', now())");
+        await OpenCategoryAsync();
         _center = District.Create(_cityId, "centar", LocalizedText.Create("Centar", "City Centre", "Центр").Value, At(0)).Value;
         _far = District.Create(_cityId, "palic", LocalizedText.Create("Palić", ru: "Палич").Value, At(10)).Value;
         DbContext.Districts.AddRange(_center, _far);
         await DbContext.SaveChangesAsync();
+
+        // The tests search with the same parameters, so a page of the previous test would answer
+        await ClearCacheAsync();
     }
 
     public async Task DisposeAsync()
     {
         await DbContext.Database.ExecuteSqlAsync($"DELETE FROM providers WHERE city_id = {_cityId}");
         await DbContext.Database.ExecuteSqlAsync($"DELETE FROM districts WHERE city_id = {_cityId}");
-        await DbContext.Database.ExecuteSqlAsync($"DELETE FROM city_categories WHERE city_id = {_cityId}");
+        await CloseCategoryAsync();
     }
 
     [Fact]
@@ -750,6 +757,111 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
         paged.Should().Equal(Names(recommended));
     }
 
+    [Fact]
+    public async Task Search_ShouldServeTheCachedPage_UntilTheLookupsTagIsRemoved()
+    {
+        // Arrange
+        Guid id = await AddVenueAsync("Staro ime");
+        await SearchAsync("children=20&districts=centar&districts=palic");
+        await SetAsync(id, "name = 'Novo ime'");
+
+        // Act: the second search means the same as the first
+        PagedResponse<ProviderSearchResponse> cached = await SearchAsync("districts=palic&districts=centar&children=20&page=1");
+        PagedResponse<ProviderSearchResponse> different = await SearchAsync("children=21&districts=centar&districts=palic");
+        await ClearCacheAsync();
+        PagedResponse<ProviderSearchResponse> cleared = await SearchAsync("children=20&districts=centar&districts=palic");
+
+        // Assert
+        Names(cached).Should().Equal("Staro ime");
+        cached.TotalCount.Should().Be(1);
+        cached.Items.Single().Estimate!.Total.Should().Be(20_000m);
+        Names(different).Should().Equal("Novo ime");
+        Names(cleared).Should().Equal("Novo ime");
+    }
+
+    [Fact]
+    public async Task Search_ShouldCacheEachLanguageApart()
+    {
+        // Arrange
+        await AddVenueAsync("Kockica");
+
+        // Act
+        string[] first = [await DistrictNameAsync("sr"), await DistrictNameAsync("en"), await DistrictNameAsync("ru")];
+        string[] second = [await DistrictNameAsync("sr"), await DistrictNameAsync("en"), await DistrictNameAsync("ru")];
+
+        // Assert
+        first.Should().Equal("Centar", "City Centre", "Центр");
+        second.Should().Equal(first);
+
+        async Task<string> DistrictNameAsync(string language) =>
+            (await SearchAsync(language: language)).Items.Single().District!.Name;
+    }
+
+    [Fact]
+    public async Task Search_ShouldFollowTheOpenCategories_OnceTheLookupsTagIsRemoved()
+    {
+        // Arrange
+        await AddVenueAsync("Kockica");
+        await SearchAsync();
+
+        // Act
+        await CloseCategoryAsync();
+        await ClearCacheAsync();
+        HttpResponseMessage closed = await GetSearchAsync();
+        await OpenCategoryAsync();
+        await ClearCacheAsync();
+        PagedResponse<ProviderSearchResponse> opened = await SearchAsync();
+
+        // Assert
+        await ShouldFailWith(closed, HttpStatusCode.NotFound, "Search.CategoryNotOpen");
+        Names(opened).Should().Equal("Kockica");
+    }
+
+    [Fact]
+    public async Task Search_ShouldCheckAgain_AfterItFailed()
+    {
+        // Arrange: nothing removes the tag between a failed search and the next one
+        await AddVenueAsync("Kockica");
+        await CloseCategoryAsync();
+        HttpResponseMessage closed = await GetSearchAsync();
+        await OpenCategoryAsync();
+        HttpResponseMessage unknownDistrict = await GetSearchAsync("districts=centar&districts=novi");
+        HttpResponseMessage unknownAmenity = await GetSearchAsync("amenities=nova-pogodnost");
+
+        // Act
+        PagedResponse<ProviderSearchResponse> opened = await SearchAsync();
+        DbContext.Districts.Add(District.Create(_cityId, "novi", LocalizedText.Create("Novi").Value, At(5)).Value);
+        Amenity amenity = Amenity.Create("nova-pogodnost", LocalizedText.Create("Nova").Value, 1000, isSearchFilter: false).Value;
+        DbContext.Amenities.Add(amenity);
+        await DbContext.SaveChangesAsync();
+        HttpResponseMessage knownDistrict = await GetSearchAsync("districts=centar&districts=novi");
+        HttpResponseMessage knownAmenity = await GetSearchAsync("amenities=nova-pogodnost");
+        await DbContext.Database.ExecuteSqlAsync($"DELETE FROM amenities WHERE id = {amenity.Id}");
+
+        // Assert
+        await ShouldFailWith(closed, HttpStatusCode.NotFound, "Search.CategoryNotOpen");
+        await ShouldFailWith(unknownDistrict, HttpStatusCode.BadRequest, "Search.UnknownDistrict");
+        await ShouldFailWith(unknownAmenity, HttpStatusCode.BadRequest, "Search.UnknownAmenity");
+        Names(opened).Should().Equal("Kockica");
+        knownDistrict.StatusCode.Should().Be(HttpStatusCode.OK);
+        knownAmenity.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Search_ShouldBeRefused_WhenItIsInvalidButAnEqualOneIsCached()
+    {
+        // Arrange
+        await AddVenueAsync("Kockica");
+        await SearchAsync("districts=centar");
+        string tooLong = string.Join('&', Enumerable.Repeat("districts=centar", SearchProvidersQuery.MaxListLength + 1));
+
+        // Act
+        HttpResponseMessage response = await GetSearchAsync(tooLong);
+
+        // Assert
+        await ShouldFailWith(response, HttpStatusCode.BadRequest, "General.Validation");
+    }
+
     /// <summary>A point this many kilometers north of the first district's center.</summary>
     private static GeoCoordinate At(double kilometers) =>
         GeoCoordinate.Create(Latitude + (kilometers * DegreesPerKilometer), Longitude).Value;
@@ -878,6 +990,17 @@ public sealed class SearchProvidersTests(IntegrationTestWebAppFactory factory) :
 
         return (await response.Content.ReadFromJsonAsync<PagedResponse<ProviderSearchResponse>>(JsonOptions))!;
     }
+
+    private Task<HttpResponseMessage> GetSearchAsync(string query = "") =>
+        HttpClient.GetAsync($"providers/search?city={CitySlug}&category=Venue&{query}");
+
+    private async Task ClearCacheAsync() => await _cache.RemoveByTagAsync(LookupsCache.Tag);
+
+    private Task OpenCategoryAsync() => DbContext.Database.ExecuteSqlAsync(
+        $"INSERT INTO city_categories (city_id, category, opened_at_utc) VALUES ({_cityId}, 'Venue', now())");
+
+    private Task CloseCategoryAsync() =>
+        DbContext.Database.ExecuteSqlAsync($"DELETE FROM city_categories WHERE city_id = {_cityId}");
 
     private Task<PagedResponse<ProviderSearchResponse>> SearchTextAsync(string text, string query = "") =>
         SearchAsync($"text={Uri.EscapeDataString(text)}&{query}");

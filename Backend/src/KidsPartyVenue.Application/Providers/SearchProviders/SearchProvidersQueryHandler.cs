@@ -2,6 +2,7 @@ using System.Data.Common;
 using Dapper;
 using KidsPartyVenue.Application.Abstractions.Localization;
 using KidsPartyVenue.Application.Abstractions.Storage;
+using KidsPartyVenue.Application.Caching;
 using KidsPartyVenue.Application.Clock;
 using KidsPartyVenue.Application.Data;
 using KidsPartyVenue.Application.Lookups;
@@ -19,7 +20,8 @@ internal sealed class SearchProvidersQueryHandler(
     IDbConnectionFactory dbConnectionFactory,
     ILanguageContext languageContext,
     IFileStorage fileStorage,
-    IDateTimeProvider dateTimeProvider) : IQueryHandler<SearchProvidersQuery, PagedResponse<ProviderSearchResponse>>
+    IDateTimeProvider dateTimeProvider,
+    ICacheService cacheService) : IQueryHandler<SearchProvidersQuery, PagedResponse<ProviderSearchResponse>>
 {
     /// <summary>How far from a chosen district's center a venue outside it still counts as nearby.</summary>
     private const int NearbyMeters = 2_500;
@@ -149,12 +151,36 @@ internal sealed class SearchProvidersQueryHandler(
         SearchProvidersQuery query,
         CancellationToken cancellationToken)
     {
+        string language = languageContext.Current.ToCode();
+        string key = ProviderSearchCache.Key(query, language);
+        SearchOutcome outcome = await cacheService.GetOrCreateAsync(
+            key,
+            token => LoadAsync(query, language, token),
+            ProviderSearchCache.Expiration,
+            [LookupsCache.Tag],
+            cancellationToken);
+
+        if (outcome.Page is null)
+        {
+            // Removed right after, so a city that opens shows up at once
+            await cacheService.RemoveAsync(key, cancellationToken);
+            return Result.Failure<PagedResponse<ProviderSearchResponse>>(outcome.Error!);
+        }
+
+        return outcome.Page;
+    }
+
+    private async ValueTask<SearchOutcome> LoadAsync(
+        SearchProvidersQuery query,
+        string language,
+        CancellationToken cancellationToken)
+    {
         await using DbConnection dbConnection = await dbConnectionFactory.OpenConnectionAsync();
 
         Result<Place> place = await ResolvePlaceAsync(dbConnection, query, cancellationToken);
         if (place.IsFailure)
         {
-            return Result.Failure<PagedResponse<ProviderSearchResponse>>(place.Error);
+            return new SearchOutcome(null, place.Error);
         }
 
         AgeGroupRange[] ages = [.. query.Ages.Select(AgeGroupRange.Of)];
@@ -191,9 +217,9 @@ internal sealed class SearchProvidersQueryHandler(
         int totalCount = rows[0].TotalCount;
         rows.RemoveAll(r => r.Id is null);
 
-        List<ProviderSearchResponse> items = rows.Count == 0 ? [] : await AddDetailsAsync(dbConnection, rows, cancellationToken);
+        List<ProviderSearchResponse> items = rows.Count == 0 ? [] : await AddDetailsAsync(dbConnection, rows, language, cancellationToken);
 
-        return new PagedResponse<ProviderSearchResponse>(items, query.Page, query.PageSize, totalCount);
+        return new SearchOutcome(new PagedResponse<ProviderSearchResponse>(items, query.Page, query.PageSize, totalCount), null);
     }
 
     private static async Task<Result<Place>> ResolvePlaceAsync(
@@ -231,11 +257,12 @@ internal sealed class SearchProvidersQueryHandler(
     private async Task<List<ProviderSearchResponse>> AddDetailsAsync(
         DbConnection dbConnection,
         List<ResultRow> rows,
+        string language,
         CancellationToken cancellationToken)
     {
         await using SqlMapper.GridReader grid = await dbConnection.QueryMultipleAsync(new CommandDefinition(
             DetailsSql,
-            new { ProviderIds = rows.Select(r => r.Id!.Value).ToArray(), Language = languageContext.Current.ToCode() },
+            new { ProviderIds = rows.Select(r => r.Id!.Value).ToArray(), Language = language },
             cancellationToken: cancellationToken));
 
         Dictionary<Guid, DistrictRow> districts = (await grid.ReadAsync<DistrictRow>()).ToDictionary(d => d.ProviderId);
@@ -280,6 +307,9 @@ internal sealed class SearchProvidersQueryHandler(
                 : null
         };
     }
+
+    /// <summary>What a search found, or why it failed. This is what the cache holds.</summary>
+    private sealed record SearchOutcome(PagedResponse<ProviderSearchResponse>? Page, Error? Error);
 
     private sealed record Place(Guid CityId, Guid[] DistrictIds, Guid[] AmenityIds);
 

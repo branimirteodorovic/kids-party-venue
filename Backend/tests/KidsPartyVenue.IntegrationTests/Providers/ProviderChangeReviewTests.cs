@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using KidsPartyVenue.Application.Caching;
+using KidsPartyVenue.Application.Lookups;
 using KidsPartyVenue.Application.Providers.GetProviderForEditing;
 using KidsPartyVenue.Domain.BookingPolicies;
 using KidsPartyVenue.Domain.Cities;
@@ -98,6 +100,7 @@ public sealed class ProviderChangeReviewTests(IntegrationTestWebAppFactory facto
         // Act
         int whilePending = await CountFoundAsync(nameWord) + await CountFoundAsync(descriptionWord);
         await ReadVersionAsync(await ApproveChangesAsync(providerId, version));
+        await _factory.Services.GetRequiredService<ICacheService>().RemoveByTagAsync(LookupsCache.Tag); // the stored search pages
 
         // Assert
         whilePending.Should().Be(0);
