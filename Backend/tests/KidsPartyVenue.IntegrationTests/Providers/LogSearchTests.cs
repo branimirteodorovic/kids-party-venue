@@ -313,6 +313,7 @@ public sealed class LogSearchTests(IntegrationTestWebAppFactory factory) : BaseI
         {
             BaseAddress = new Uri("http://localhost/api/")
         });
+        client.DefaultRequestHeaders.Add("User-Agent", BrowserUserAgent);
 
         // Act
         List<HttpStatusCode> statusCodes = [];

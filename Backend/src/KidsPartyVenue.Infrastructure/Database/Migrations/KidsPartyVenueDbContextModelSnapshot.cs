@@ -1525,6 +1525,45 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KidsPartyVenue.Domain.Engagement.EngagementEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_engagement_events");
+
+                    b.HasIndex("OccurredAtUtc")
+                        .HasDatabaseName("ix_engagement_events_occurred_at_utc");
+
+                    b.HasIndex("ProviderId", "Type", "OccurredAtUtc")
+                        .HasDatabaseName("ix_engagement_events_provider_id_type_occurred_at_utc");
+
+                    b.ToTable("engagement_events", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_engagement_events_position", "(type = 'SearchImpression') = (position IS NOT NULL) AND (position IS NULL OR position >= 1)");
+                        });
+                });
+
             modelBuilder.Entity("KidsPartyVenue.Domain.Invitations.ProviderInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4356,6 +4395,16 @@ namespace KidsPartyVenue.Infrastructure.Database.Migrations
 
                     b.Navigation("Name")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("KidsPartyVenue.Domain.Engagement.EngagementEvent", b =>
+                {
+                    b.HasOne("KidsPartyVenue.Domain.Providers.Provider", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_engagement_events_providers_provider_id");
                 });
 
             modelBuilder.Entity("KidsPartyVenue.Domain.Invitations.ProviderInvitation", b =>

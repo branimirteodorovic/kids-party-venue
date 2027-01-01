@@ -4,6 +4,7 @@ using KidsPartyVenue.Application.Providers.SearchProviders;
 using KidsPartyVenue.Domain;
 using KidsPartyVenue.Domain.Localization;
 using KidsPartyVenue.Domain.Providers;
+using KidsPartyVenue.Presentation.Bots;
 using KidsPartyVenue.Presentation.Endpoints;
 using KidsPartyVenue.Presentation.RateLimiting;
 using Microsoft.AspNetCore.Builder;
@@ -26,6 +27,7 @@ internal sealed class LogSearch : IEndpoint
             return result.Match(Results.NoContent, ApiResults.Problem);
         })
         .AllowAnonymous()
+        .AddEndpointFilter<SkipBotsFilter>()
         .RequireRateLimiting(RateLimitPolicies.SearchLog)
         .WithTags(Tags.Providers);
     }

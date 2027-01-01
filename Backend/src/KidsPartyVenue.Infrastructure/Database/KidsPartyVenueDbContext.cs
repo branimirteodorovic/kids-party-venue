@@ -2,6 +2,7 @@ using KidsPartyVenue.Application.Abstractions.Data;
 using KidsPartyVenue.Application.Exceptions;
 using KidsPartyVenue.Domain.Amenities;
 using KidsPartyVenue.Domain.Cities;
+using KidsPartyVenue.Domain.Engagement;
 using KidsPartyVenue.Domain.Invitations;
 using KidsPartyVenue.Domain.Notifications;
 using KidsPartyVenue.Domain.Offerings;
@@ -34,6 +35,8 @@ public class KidsPartyVenueDbContext(DbContextOptions<KidsPartyVenueDbContext> o
     public DbSet<Offering> Offerings { get; set; }
 
     public DbSet<SearchLogEntry> SearchLogEntries { get; set; }
+
+    public DbSet<EngagementEvent> EngagementEvents { get; set; }
 
     public DbSet<Notification> Notifications { get; set; }
 

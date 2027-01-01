@@ -26,6 +26,7 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
         // The admin uploads for many tests, more than one user may in ten minutes
         Environment.SetEnvironmentVariable("RateLimiting__Uploads__PermitLimit", "100000");
         Environment.SetEnvironmentVariable("RateLimiting__SearchLog__PermitLimit", "100000");
+        Environment.SetEnvironmentVariable("RateLimiting__Events__PermitLimit", "100000");
         // Lets the development seeder create the admin; Identity needs a digit and a lowercase letter
         Environment.SetEnvironmentVariable(
             "Seed__AdminPassword",

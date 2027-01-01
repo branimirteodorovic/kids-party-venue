@@ -238,8 +238,9 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
   - A random search ID lets the browser update the entry when the parent refines the search; a search that found nothing is kept as it was. There is no session ID, so a parent's separate searches can't be connected.
 
 ### 3.8 Engagement events
-- Anonymous events per provider: search impression (with position), profile view, slot click, inquiry started and inquiry sent.
-- Recorded asynchronously, with bot traffic filtered out at request time. Used for provider statistics (P2.7) and provider suggestions (P3.7).
+- Anonymous events per provider: search impression (with position) and profile view. Slot clicks join them with 4.7, and inquiry events with 5.3.
+- The browser sends them in batches, in their own request. An impression is at least half of a card on screen for 1 second, once per venue and search; a view is an opened profile, once per venue in a browser tab. Nothing is sent while a provider member or an admin is signed in.
+- Bot traffic is filtered out at request time, here and in the search log (3.7c). Used for provider statistics (P2.7) and provider suggestions (P3.7).
 
 ### 3.9 Natural-language search
 - A parent describes the party in their own words, for example "rođendan za 15 dece od 6 godina, Liman, subota popodne, do 20.000 din". `POST /search/parse` turns the text into the filter set of 3.5. It returns filters only, never providers: the frontend shows them as editable chips and then runs the normal search, so ranking and visibility rules stay in one place.
@@ -280,6 +281,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 
 ### 4.7 Free slots
 - A public query for a provider's open slots, in UTC and local time.
+- The engagement event (3.8) for a slot click, with what P3.7 needs about the chosen slot: its weekday, part of day and start time.
 
 ### 4.8 Daily capacity
 - Moved after the MVP with the service categories; see P2.11.
@@ -305,6 +307,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 ### 5.3 Create inquiry
 - Anonymous inquiries for an open slot of a publicly visible provider, with a verified phone. Sending holds the slot: one live inquiry per slot, and a second one fails with a conflict. The provider has 24 hours to answer.
 - Capacity and age checks, a policy snapshot, the quoted price as lines (offering with its variant and chosen option, extras, quantity and price snapshot), the approximate number of children, the child's name and age, the child's birthday if the parent gives it (never shown to the provider; for the reminder in P3.6), and the parent's language. Lead-time and daily-capacity checks come with the service categories (P2.11).
+- The engagement event (3.8) for an inquiry started, and for an inquiry sent if the inquiries themselves don't already answer what it would.
 
 ### 5.4 Inquiry tracking
 - Private tracking links for parents (hashed tokens), opening in the parent's language.

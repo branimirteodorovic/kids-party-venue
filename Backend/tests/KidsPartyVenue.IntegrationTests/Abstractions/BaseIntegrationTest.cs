@@ -12,6 +12,9 @@ namespace KidsPartyVenue.IntegrationTests.Abstractions;
 [Collection(nameof(IntegrationTestCollection))]
 public abstract class BaseIntegrationTest : IDisposable
 {
+    protected const string BrowserUserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+
     protected static readonly Faker Faker = new();
     private readonly IServiceScope _scope;
     protected readonly KidsPartyVenueDbContext DbContext;
@@ -29,6 +32,8 @@ public abstract class BaseIntegrationTest : IDisposable
             HandleCookies = false,
             BaseAddress = new Uri("http://localhost/api/")
         });
+        // Without a user agent the endpoints that count visits take the caller for a bot
+        HttpClient.DefaultRequestHeaders.Add("User-Agent", BrowserUserAgent);
     }
 
     protected async Task<Result<TResult>> SendCommand<TCommand, TResult>(TCommand command)

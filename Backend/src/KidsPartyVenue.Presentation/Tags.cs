@@ -7,4 +7,5 @@ internal static class Tags
     internal const string Providers = "Providers";
     internal const string Invitations = "Invitations";
     internal const string Offerings = "Offerings";
+    internal const string Events = "Events";
 }
