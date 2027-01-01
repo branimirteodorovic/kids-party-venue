@@ -7,6 +7,7 @@ namespace KidsPartyVenue.Infrastructure.Storage;
 /// <summary>Keeps the files in a folder on the disk, for development.</summary>
 internal sealed class LocalFileStorage : IFileStorage
 {
+    private readonly Lock _moveLock = new();
     private readonly MediaOptions _options;
 
     public LocalFileStorage(IOptions<MediaOptions> options, IHostEnvironment environment)
@@ -33,8 +34,12 @@ internal sealed class LocalFileStorage : IFileStorage
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-            // Fails when the file exists, so of two saves at the same time only one succeeds
-            File.Move(temporaryPath, path, overwrite: false);
+            // Fails when the file exists. On Linux the check and the move are two steps, so without the lock two saves
+            // at the same time could both succeed
+            lock (_moveLock)
+            {
+                File.Move(temporaryPath, path, overwrite: false);
+            }
         }
         finally
         {
