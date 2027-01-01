@@ -39,6 +39,9 @@ public record Error
     public static Error Forbidden(string code, string description) =>
         new(code, description, ErrorType.Forbidden);
 
+    public static Error Unavailable(string code, string description) =>
+        new(code, description, ErrorType.Unavailable);
+
     public static Error Validation(string code, string description) =>
         new(code, description, ErrorType.Validation);
 }

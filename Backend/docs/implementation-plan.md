@@ -243,12 +243,14 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Bot traffic is filtered out at request time, here and in the search log (3.7c). Used for provider statistics (P2.7) and provider suggestions (P3.7).
 
 ### 3.9 Natural-language search
-- A parent describes the party in their own words, for example "rođendan za 15 dece od 6 godina, Liman, subota popodne, do 20.000 din". `POST /search/parse` turns the text into the filter set of 3.5. It returns filters only, never providers: the frontend shows them as editable chips and then runs the normal search, so ranking and visibility rules stay in one place.
-- **3.9a** Parser: `IVenueQueryParser` in Application, an Anthropic implementation in Infrastructure (a small, fast model, set in configuration). The text is limited to 300 characters and the city comes from the page, not the text. The prompt gets the open city's district and amenity names, the request language and today's date in Belgrade (to resolve "subota" or "next Saturday"), and nothing else: no provider data and no database access.
-- **3.9b** Validation: structured output (a JSON schema) mapped to the 3.5 filters and checked by the same validator. District and amenity names are matched to lookup data on the server; anything unmatched is dropped. The response also lists the parts of the text that weren't understood, so the frontend can show them.
-- **3.9c** Guardrails: a short timeout. If the model fails, times out or returns invalid output, the endpoint returns an error, and the frontend keeps the filters already chosen and says the text wasn't understood. It doesn't search with the sentence, because full-text search (3.6) needs every word to match. Rate limits per IP, and results cached for a day by normalized text, city, language and date.
-- **3.9d** Observability and privacy: model, tokens, latency, estimated cost and outcome are logged to Seq. The raw text is never logged or stored, because parents may type names or phone numbers. The search log (3.7) records the parsed filters with the source `natural_language`.
-- **3.9e** Evals: a hand-written set of 50 or more cases in Serbian (Latin and Cyrillic), English and Russian, each with the expected filters, including cases where the right answer is to leave a filter empty. A scorer reports accuracy per filter and per language. Evals run against the real model on demand and before any prompt or model change, not on every push; the results are committed so changes can be compared. Handler tests use a fake parser and run in CI as usual.
+- A parent describes the party in their own words, for example "rođendan za 15 dece od 6 godina, Liman, do 20.000 din". `POST /providers/search/parse` turns the text into the filters of 3.5. It returns filters only, never providers: the frontend shows them as editable chips and then runs the normal search, so ranking and visibility rules stay in one place.
+- **3.9a** Parsing: `IVenueQueryParser` in Application, an Anthropic implementation in Infrastructure (a small, fast model, set in configuration).
+  - The text is limited to 300 characters; the city and category come from the page. The prompt gets the city's districts, the amenities and the request language, and nothing else: no provider data and no database access.
+  - Structured output (a JSON schema), checked by the validator of 3.5. The model returns slugs, which are matched to lookup data on the server; anything unmatched is dropped. The response also lists the parts of the text that weren't understood, so the frontend can show them.
+  - A short timeout. If the model fails, times out or returns invalid output, the endpoint returns an error, and the frontend keeps the filters already chosen and says the text wasn't understood. It doesn't search with the sentence, because full-text search (3.6) needs every word to match. Rate limits per IP, and results cached for a day by normalized text, city, category and language.
+  - Model, tokens, latency, estimated cost and outcome are logged to Seq. The raw text is never logged or stored, because parents may type names or phone numbers.
+- **3.9b** The search log (3.7c) records the searches that came from a parsed text, with the source `natural_language`.
+- **3.9c** Evals: a hand-written set of 50 or more cases in Serbian (Latin and Cyrillic), English and Russian, each with the expected filters, including cases where the right answer is to leave a filter empty. A scorer reports accuracy per filter and per language, and the latency. Evals run against the real model on demand and before any prompt or model change, not on every push; the results are committed so changes can be compared. Handler tests use a fake parser and run in CI as usual.
 
 ---
 
@@ -290,6 +292,7 @@ Steps with a letter after a finished step (1.5b, 1.6b, 1.7b, 1.9b, 1.13b, 1.14c)
 - Search (3.5) for a date and part of day: venues with an open slot that day come first, with those slots; the others follow with their next free day within three weeks.
 - With a date, the price estimate and filters use the weekend price on Saturday and Sunday.
 - The search log (3.7c) gets the requested date, part of day and days ahead.
+- Parsing (3.9) gets the date and part of day too: today's date in Belgrade joins the prompt (to resolve "subota" or "next Saturday") and the cache key, and the evals get cases for them.
 - A single date is in the MVP, because parents search for their party's date; several days stay in P2.1.
 
 ---

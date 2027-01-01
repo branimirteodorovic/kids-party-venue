@@ -11,6 +11,7 @@ services:
       - Email__Host=kidspartyvenue.mailpit
       - Media__BaseUrl=http://localhost:8080/media
       - Seed__AdminPassword=${SEED_ADMIN_PASSWORD:-}
+      - Anthropic__ApiKey=${ANTHROPIC_API_KEY:-}
     volumes:
       - ./.containers/media:/app/media
     depends_on:

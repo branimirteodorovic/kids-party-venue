@@ -32,6 +32,7 @@ using KidsPartyVenue.Infrastructure.Notifications;
 using KidsPartyVenue.Infrastructure.Offerings;
 using KidsPartyVenue.Infrastructure.Outbox;
 using KidsPartyVenue.Infrastructure.Providers;
+using KidsPartyVenue.Infrastructure.Search;
 using KidsPartyVenue.Infrastructure.Storage;
 using KidsPartyVenue.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
@@ -106,6 +107,8 @@ public static class InfrastructureConfiguration
         services.AddFileStorage();
 
         services.AddImaging();
+
+        services.AddSearch();
 
         services.AddSingleton<OutboxProcessor>();
 

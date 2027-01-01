@@ -29,6 +29,11 @@ internal static class RateLimitingExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<ParseSearchRateLimitOptions>()
+            .BindConfiguration(ParseSearchRateLimitOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -68,6 +73,21 @@ internal static class RateLimitingExtensions
             {
                 EventsRateLimitOptions limits = httpContext.RequestServices
                     .GetRequiredService<IOptions<EventsRateLimitOptions>>().Value;
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limits.PermitLimit,
+                        Window = TimeSpan.FromSeconds(limits.WindowSeconds),
+                        QueueLimit = 0
+                    });
+            });
+
+            options.AddPolicy(RateLimitPolicies.ParseSearch, httpContext =>
+            {
+                ParseSearchRateLimitOptions limits = httpContext.RequestServices
+                    .GetRequiredService<IOptions<ParseSearchRateLimitOptions>>().Value;
 
                 return RateLimitPartition.GetFixedWindowLimiter(
                     httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",

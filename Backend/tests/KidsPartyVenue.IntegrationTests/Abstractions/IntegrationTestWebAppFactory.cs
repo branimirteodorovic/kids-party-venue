@@ -27,6 +27,9 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
         Environment.SetEnvironmentVariable("RateLimiting__Uploads__PermitLimit", "100000");
         Environment.SetEnvironmentVariable("RateLimiting__SearchLog__PermitLimit", "100000");
         Environment.SetEnvironmentVariable("RateLimiting__Events__PermitLimit", "100000");
+        Environment.SetEnvironmentVariable("RateLimiting__ParseSearch__PermitLimit", "100000");
+        // Wins over a key in the developer's user secrets, so no test calls the real API
+        Environment.SetEnvironmentVariable("Anthropic__ApiKey", "");
         // Lets the development seeder create the admin; Identity needs a digit and a lowercase letter
         Environment.SetEnvironmentVariable(
             "Seed__AdminPassword",
